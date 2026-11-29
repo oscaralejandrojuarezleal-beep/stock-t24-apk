@@ -7,14 +7,15 @@
  *
  * Este archivo lo usan la página de carga (index.html) y la app guardada (app.html):
  *   - T24Web.bajar()   baja la app y la guarda.
- *   - Revisa cada 10 minutos si hay una versión nueva publicada y la deja lista.
+ *   - Revisa cada 3 minutos si hay una versión nueva publicada y la deja lista.
+ *   - Si la pestaña estaba en segundo plano, al volver se actualiza sola (si no hay nada abierto a medio cargar).
  */
 (function () {
   'use strict';
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec';
   var CACHE = 't24-contenido';
-  var CADA_MS = 10 * 60 * 1000;
+  var CADA_MS = 3 * 60 * 1000;
 
   // La app usa esta dirección para hablar con el servidor (igual que la APK).
   window.T24_API_URL = API_URL;
@@ -99,6 +100,24 @@
     document.getElementById('t24WebAhora').onclick = function () { location.reload(); };
   }
 
+  // Versión nueva ya bajada: se aplica sola cuando el usuario vuelve a la pestaña
+  // y no tiene ninguna ventana ni campo en uso (así no se pierde nada a medio cargar).
+  var pendiente = false;
+  function sePuedeRecargar() {
+    if (document.querySelector('.modal.show, .swal2-container, [role="dialog"][aria-modal="true"]')) return false;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+    return true;
+  }
+  function nuevaLista() {
+    pendiente = true;
+    if (document.hidden) return;
+    cartel();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && pendiente && sePuedeRecargar()) location.reload();
+  });
+
   var ultima = 0, revisando = false;
   function revisar(forzar) {
     if (revisando || navigator.onLine === false) return;
@@ -109,7 +128,7 @@
     llamar('T24_apiHuellaApp', 2 * 60 * 1000).then(function (r) {
       var actual = leer('T24_WEB_BUILD');
       if (!r.huella || r.huella === actual) return;
-      return bajar().then(cartel);
+      return bajar().then(nuevaLista);
     }).catch(function () { /* sin internet o servidor ocupado: se reintenta más tarde */ })
       .then(function () { revisando = false; });
   }

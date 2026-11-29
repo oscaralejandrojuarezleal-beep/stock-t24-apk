@@ -5,7 +5,7 @@
  * - Librerías externas (Bootstrap, íconos, fuentes, jsPDF…): se guardan la primera vez que se usan.
  * Los pedidos al servidor (Apps Script) NUNCA se guardan: siempre van directo.
  */
-var VERSION = 'v2';
+var VERSION = 'v3';
 var CASCARA = 't24-cascara-' + VERSION;
 var EXTERNOS = 't24-externos';
 var CONTENIDO = 't24-contenido';
