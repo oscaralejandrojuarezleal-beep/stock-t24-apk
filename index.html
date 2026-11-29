@@ -64,8 +64,11 @@
   function iniciar() {
     mostrar('Abriendo…', false);
     esperarControl().then(function (conSw) {
-      return (conSw ? T24Web.tieneApp() : Promise.resolve(false)).then(function (hay) {
-        if (hay) return abrirApp();
+      // La app guardada se busca SIEMPRE (aunque el service worker tarde en arrancar):
+      // si ya se bajó en este navegador, no se vuelve a bajar.
+      return T24Web.tieneApp().then(function (hay) {
+        if (hay && conSw) return abrirApp();
+        if (hay) return T24Web.abrirGuardada();
         if (navigator.onLine === false) return mostrar('La primera vez necesitás internet. Conectate y tocá Reintentar.', true);
         mostrar('Descargando la app… (sólo la primera vez)', false);
         return T24Web.bajar().then(function (r) {

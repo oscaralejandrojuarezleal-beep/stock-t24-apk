@@ -133,7 +133,17 @@
       .then(function () { revisando = false; });
   }
 
-  window.T24Web = { apiUrl: API_URL, bajar: bajar, tieneApp: tieneApp, revisar: revisar };
+  // Abre la copia guardada sin pasar por el service worker (por si todavía no tomó el control).
+  function abrirGuardada() {
+    return caches.open(CACHE).then(function (c) { return c.match('app.html'); }).then(function (r) { return r.text(); }).then(function (html) {
+      document.open(); document.write(html); document.close();
+    });
+  }
+
+  // Pedirle al navegador que no borre la app guardada cuando le falta espacio.
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  window.T24Web = { apiUrl: API_URL, bajar: bajar, tieneApp: tieneApp, revisar: revisar, abrirGuardada: abrirGuardada };
 
   // Dentro de la app guardada: revisar al rato de abrir, cada 10 min y al volver a la pestaña.
   if (/app\.html(\?|#|$)/.test(location.pathname + location.search + location.hash) || /app\.html$/.test(location.pathname)) {
