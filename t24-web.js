@@ -8,7 +8,7 @@
  * Este archivo lo usan la página de carga (index.html) y la app guardada (app.html):
  *   - T24Web.bajar()   baja la app y la guarda.
  *   - Revisa cada 3 minutos si hay una versión nueva publicada y la deja lista.
- *   - Si la pestaña estaba en segundo plano, al volver se actualiza sola (si no hay nada abierto a medio cargar).
+ *   - La versión nueva queda bajada y se usa al próximo abrir (o con el botón Actualizar del aviso).
  */
 (function () {
   'use strict';
@@ -114,8 +114,10 @@
     if (document.hidden) return;
     cartel();
   }
+  // 29/11/2026: NO se recarga sola (cortaba lo que se estaba haciendo, por ejemplo al cerrar un cartel en el celular).
+  // La versión nueva ya quedó bajada: se usa al próximo abrir, o tocando "Actualizar" en el aviso.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && pendiente && sePuedeRecargar()) location.reload();
+    if (!document.hidden && pendiente) cartel();
   });
 
   var ultima = 0, revisando = false;
