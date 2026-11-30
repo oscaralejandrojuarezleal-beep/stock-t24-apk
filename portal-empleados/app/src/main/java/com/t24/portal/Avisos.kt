@@ -93,7 +93,7 @@ class AvisosWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
         if (token.isEmpty()) return Result.success()
         return try {
             val desde = p.getLong("desde", System.currentTimeMillis() - 3_600_000L)
-            val url = URL(Config.URL_PORTAL + "?api=avisos&t=" + URLEncoder.encode(token, "UTF-8") + "&desde=" + desde)
+            val url = URL(Config.URL_PORTAL + "&api=avisos&t=" + URLEncoder.encode(token, "UTF-8") + "&desde=" + desde)
             val c = url.openConnection() as HttpURLConnection
             c.connectTimeout = 20000; c.readTimeout = 30000; c.instanceFollowRedirects = true
             val texto = c.inputStream.bufferedReader().use { it.readText() }
