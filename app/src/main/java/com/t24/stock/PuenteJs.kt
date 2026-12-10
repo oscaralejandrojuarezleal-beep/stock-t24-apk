@@ -90,6 +90,18 @@ class PuenteJs(private val act: MainActivity) {
     @JavascriptInterface
     fun notificacionesPermitidas(): Boolean = Notificaciones.permitido(act)
 
+    /** Avisos con la app cerrada: la web pasa la sesión del dispositivo y el depósito activo. */
+    @JavascriptInterface
+    fun avisosRegistrar(datosJson: String?) {
+        AvisosStock.registrar(act.applicationContext, datosJson ?: "")
+    }
+
+    /** Al cerrar sesión: deja de preguntar por avisos. */
+    @JavascriptInterface
+    fun avisosCerrar() {
+        AvisosStock.cerrar(act.applicationContext)
+    }
+
     @JavascriptInterface
     fun hayInternet(): Boolean {
         val cm = act.getSystemService(ConnectivityManager::class.java) ?: return false

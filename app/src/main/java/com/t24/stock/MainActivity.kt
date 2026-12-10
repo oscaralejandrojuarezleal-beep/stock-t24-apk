@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         Notificaciones.crearCanal(this)
+        AvisosStock.programar(this)
 
         val contenedor = FrameLayout(this)
         contenedor.setBackgroundColor(Color.parseColor("#003D32"))
