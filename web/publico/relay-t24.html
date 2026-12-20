@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>relay</title><script>
+// Puente temporal para pasar archivos entre pestañas de Google (Drive / Apps Script) del mismo navegador.
+var OK=/^https:\/\/(drive|script)\.google\.com$/;
+addEventListener('message',function(e){if(!OK.test(e.origin))return;var d=e.data||{};try{if(d.op==='put'){localStorage.setItem('T24R:'+d.k,d.v);e.source.postMessage({op:'ok',k:d.k,id:d.id},e.origin);}else if(d.op==='get'){e.source.postMessage({op:'val',k:d.k,v:localStorage.getItem('T24R:'+d.k),id:d.id},e.origin);}else if(d.op==='del'){Object.keys(localStorage).forEach(function(x){if(x.indexOf('T24R:')===0)localStorage.removeItem(x);});e.source.postMessage({op:'ok',id:d.id},e.origin);}}catch(x){e.source.postMessage({op:'err',m:String(x),id:d.id},e.origin);}});
+</script>

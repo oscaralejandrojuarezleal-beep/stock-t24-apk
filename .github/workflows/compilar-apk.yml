@@ -18,6 +18,11 @@ on:
       - '**.md'
       - 'portal-empleados/**'
       - '.github/workflows/portal-empleados.yml'
+      # La web (rama gh-pages) se publica aparte con "Publicar web": no hace falta una APK nueva.
+      - 'web/**'
+      - '.github/workflows/publicar-web.yml'
+      # Cambiar SOLO este archivo tampoco compila (si hace falta, Run workflow a mano).
+      - '.github/workflows/compilar-apk.yml'
   workflow_dispatch:
 
 permissions:
