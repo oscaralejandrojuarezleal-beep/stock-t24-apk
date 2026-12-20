@@ -10,3 +10,5 @@ La app se sigue programando y publicando igual que siempre (Apps Script / Drive)
 "Publicar web" pregunta cada 10 minutos la versión publicada; si cambió, arma la nueva.
 Los equipos bajan solo las partes que cambiaron. Si GitHub todavía no la armó, la bajan entera de Apps Script, como antes.
 Cambiar algo de `web/` NO compila una APK nueva.
+
+Si GitHub tarda en armar una versión nueva, la app la baja entera de Apps Script (como antes): nunca se queda sin actualizar.
