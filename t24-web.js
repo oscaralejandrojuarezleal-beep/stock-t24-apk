@@ -5,6 +5,10 @@
  * y queda guardada en el navegador. Así abre al instante y no pasa por el link de Google.
  * Los datos siguen yendo y viniendo de Apps Script como siempre.
  *
+ * 20/12/2026: si GitHub ya tiene armada esa misma versión (a/v-<huella>.json), se baja POR PARTES:
+ * cada script y estilo es un archivo propio que queda guardado, y en cada actualización
+ * se bajan solo los que cambiaron. Si GitHub todavía no la armó, se baja entera de Apps Script como siempre.
+ *
  * Este archivo lo usan la página de carga (index.html) y la app guardada (app.html):
  *   - T24Web.bajar()   baja la app y la guarda.
  *   - Revisa cada 3 minutos si hay una versión nueva publicada y la deja lista.
@@ -15,6 +19,7 @@
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec';
   var CACHE = 't24-contenido';
+  var PARTES = 't24-partes';
   var CADA_MS = 3 * 60 * 1000;
 
   // La app usa esta dirección para hablar con el servidor (igual que la APK).
@@ -58,21 +63,81 @@
     return etiqueta + html;
   }
 
-  var bajando = null;
-  function bajar() {
-    if (bajando) return bajando;
-    bajando = llamar('T24_apiAppApk', 7 * 60 * 1000).then(function (r) {
-      if (!r.html || r.html.length < 1000) throw new Error('La app llegó vacía');
-      var html = prepararHtml(r.html);
-      var listo = window.caches
-        ? caches.open(CACHE).then(function (c) {
-            return c.put('app.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-          })
-        : Promise.resolve();
-      return listo.then(function () {
-        guardar('T24_WEB_BUILD', r.build || '');
-        return { build: r.build || '', html: html };
+  function guardarApp(html, build) {
+    var listo = window.caches
+      ? caches.open(CACHE).then(function (c) {
+          return c.put('app.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+        })
+      : Promise.resolve();
+    return listo.then(function () {
+      guardar('T24_WEB_BUILD', build || '');
+      return { build: build || '', html: html };
+    });
+  }
+
+  // Baja de a 6 archivos a la vez los que todavía no están guardados en el equipo.
+  function traerPartes(cache, lista) {
+    var i = 0, nuevas = 0;
+    function siguiente() {
+      if (i >= lista.length) return Promise.resolve();
+      var url = lista[i++];
+      return cache.match(url).then(function (ya) {
+        if (ya) return;
+        return fetch(url).then(function (res) {
+          if (!res.ok) throw new Error('Falta ' + url);
+          nuevas++;
+          return cache.put(url, res);
+        });
+      }).then(siguiente);
+    }
+    var hilos = [];
+    for (var k = 0; k < 6; k++) hilos.push(siguiente());
+    return Promise.all(hilos).then(function () { return nuevas; });
+  }
+
+  function bajarPorPartes(huella) {
+    if (!window.caches || !huella) return Promise.reject(new Error('sin partes'));
+    return fetch('a/v-' + huella + '.json').then(function (res) {
+      if (!res.ok) throw new Error('GitHub todavía no armó esta versión');
+      return res.json();
+    }).then(function (v) {
+      if (!v || v.build !== huella || !v.app || !Array.isArray(v.partes)) throw new Error('Versión incompleta');
+      return caches.open(PARTES).then(function (c) {
+        return traerPartes(c, v.partes).then(function () {
+          return fetch(v.app).then(function (res) {
+            if (!res.ok) throw new Error('Falta la página de la app');
+            return res.text();
+          });
+        }).then(function (html) {
+          if (!html || html.length < 1000) throw new Error('La app llegó vacía');
+          return guardarApp(html, huella);
+        }).then(function (r) {
+          // Se borran las partes que ya no usa ninguna versión (la que está abierta ya las cargó).
+          var vivas = {};
+          v.partes.concat(['a/v-' + huella + '.json', v.app]).forEach(function (p) { vivas[new URL(p, location.href).href] = 1; });
+          c.keys().then(function (ks) { ks.forEach(function (k) { if (!vivas[k.url]) c.delete(k); }); });
+          return r;
+        });
       });
+    });
+  }
+
+  function bajarEntera() {
+    return llamar('T24_apiAppApk', 7 * 60 * 1000).then(function (r) {
+      if (!r.html || r.html.length < 1000) throw new Error('La app llegó vacía');
+      return guardarApp(prepararHtml(r.html), r.build);
+    });
+  }
+
+  var bajando = null;
+  // huella: la versión publicada en Apps Script (si no se sabe, se pregunta).
+  function bajar(huella) {
+    if (bajando) return bajando;
+    bajando = (huella
+      ? Promise.resolve(huella)
+      : llamar('T24_apiHuellaApp', 60 * 1000).then(function (r) { return r.huella || ''; }, function () { return ''; })
+    ).then(function (h) {
+      return bajarPorPartes(h).catch(function () { return bajarEntera(); });
     });
     bajando.then(function () { bajando = null; }, function () { bajando = null; });
     return bajando;
@@ -130,7 +195,7 @@
     llamar('T24_apiHuellaApp', 2 * 60 * 1000).then(function (r) {
       var actual = leer('T24_WEB_BUILD');
       if (!r.huella || r.huella === actual) return;
-      return bajar().then(nuevaLista);
+      return bajar(r.huella).then(nuevaLista);
     }).catch(function () { /* sin internet o servidor ocupado: se reintenta más tarde */ })
       .then(function () { revisando = false; });
   }

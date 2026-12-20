@@ -3,12 +3,14 @@
  * - app.html: la app completa, guardada por t24-web.js (caché "t24-contenido").
  * - Archivos de esta página: se guardan para abrir sin internet.
  * - Librerías externas (Bootstrap, íconos, fuentes, jsPDF…): se guardan la primera vez que se usan.
+ * - a/: partes de la app armada en GitHub (cada nombre es único y no cambia nunca): se guardan la primera vez.
  * Los pedidos al servidor (Apps Script) NUNCA se guardan: siempre van directo.
  */
-var VERSION = 'v5';
+var VERSION = 'v6';
 var CASCARA = 't24-cascara-' + VERSION;
 var EXTERNOS = 't24-externos';
 var CONTENIDO = 't24-contenido';
+var PARTES = 't24-partes';
 var ARCHIVOS = ['./', 'index.html', 't24-web.js', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -40,6 +42,21 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(
       caches.open(CONTENIDO).then(function (c) { return c.match('app.html'); }).then(function (r) {
         return r || Response.redirect('./', 302);
+      })
+    );
+    return;
+  }
+
+  // Partes de la app (a/...): lo guardado primero; si falta, se baja y se guarda.
+  if (url.origin === location.origin && /\/a\/[^/]+$/.test(url.pathname)) {
+    e.respondWith(
+      caches.open(PARTES).then(function (c) {
+        return c.match(req, { ignoreSearch: true }).then(function (guardado) {
+          return guardado || fetch(req).then(function (res) {
+            if (res && res.ok) c.put(req, res.clone());
+            return res;
+          });
+        });
       })
     );
     return;

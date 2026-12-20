@@ -1,0 +1,171 @@
+
+  #audModulo {
+    --aud-verde: #198754;
+    --aud-borde: #dfe7e2;
+    --aud-fondo: #f8faf9;
+  }
+
+  #audModulo .aud-card {
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  #audModulo .aud-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--aud-borde);
+  }
+
+  #audModulo .aud-titulo {
+    color: #18251d;
+    font-weight: 800;
+  }
+
+  #audModulo .aud-subtitulo {
+    color: #6c757d;
+    font-size: .82rem;
+  }
+
+  #audModulo .aud-filtros {
+    background: var(--aud-fondo);
+    border: 1px solid var(--aud-borde);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  #audModulo .aud-filtros label {
+    font-size: .72rem;
+    font-weight: 800;
+    color: #495057;
+    margin-bottom: 3px;
+  }
+
+  #audModulo .aud-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #audModulo .aud-chip {
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--aud-borde);
+    background: #ffffff;
+    font-size: .76rem;
+  }
+
+  #audModulo .aud-chip strong {
+    color: var(--aud-verde);
+  }
+
+  #audModulo .aud-tabla-wrap {
+    max-height: 66vh;
+    overflow: auto;
+    border: 1px solid var(--aud-borde);
+    border-radius: 12px;
+  }
+
+  #audModulo #audTabla {
+    font-size: .76rem;
+  }
+
+  #audModulo #audTabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #212529;
+    color: #ffffff;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  #audModulo #audTabla tbody tr:hover {
+    background: #f1f8f4;
+  }
+
+  #audModulo .aud-detalle-resumen {
+    min-width: 220px;
+    max-width: 420px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  #audModulo .aud-codigo {
+    font-family: monospace;
+    font-weight: 800;
+  }
+
+  #audModulo .aud-fecha {
+    white-space: nowrap;
+  }
+
+  #audModulo .aud-usuario {
+    font-weight: 800;
+  }
+
+  #audModulo .aud-progress-box {
+    border: 1px solid #cfe5d8;
+    background: #f3faf6;
+    border-radius: 10px;
+    padding: 9px;
+  }
+
+  #audModulo .aud-paginacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  #audModulo .aud-json {
+    background: #111827;
+    color: #d1fae5;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: .75rem;
+    max-height: 350px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #audModulo .aud-detalle-grid {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 4px 10px;
+    font-size: .82rem;
+  }
+
+  #audModulo .aud-detalle-grid .aud-k {
+    font-weight: 800;
+    color: #59636a;
+  }
+
+  #audModulo .aud-detalle-grid .aud-v {
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  @media (max-width: 767.98px) {
+    #audModulo .aud-tabla-wrap {
+      max-height: 62vh;
+    }
+
+    #audModulo #audTabla {
+      font-size: .7rem;
+    }
+
+    #audModulo .aud-detalle-resumen {
+      min-width: 180px;
+    }
+
+    #audModulo .aud-detalle-grid {
+      grid-template-columns: 1fr;
+      gap: 1px;
+    }
+
+    #audModulo .aud-detalle-grid .aud-k {
+      margin-top: 8px;
+    }
+  }

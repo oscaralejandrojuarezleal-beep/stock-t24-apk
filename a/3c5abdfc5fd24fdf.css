@@ -1,0 +1,3 @@
+
+  body.t24-rev-visible #menuItemRevisionesInventario{display:list-item!important}
+  body.t24-rev-visible [onclick*="cambiarSeccion('revisiones-inventario')"]{display:block!important}

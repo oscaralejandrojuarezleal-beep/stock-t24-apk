@@ -1,0 +1,12 @@
+
+  .rbc-fila{display:grid;grid-template-columns:minmax(200px,1fr) 120px 104px 86px 96px;gap:8px;align-items:center;border:1px solid #e6ece9;border-radius:12px;padding:8px}
+  .rbc-fila.nueva{border-style:dashed;border-color:#c8102e;background:#fff8f8}
+  .rbc-fila.inactiva{opacity:.55}
+  .rbc-fila .form-control{min-height:38px}
+  .rbc-cab{display:grid;grid-template-columns:minmax(200px,1fr) 120px 104px 86px 96px;gap:8px;padding:0 9px;font-size:.72rem;font-weight:800;color:#6c757d;text-transform:uppercase}
+  .rbc-aviso{grid-column:1/-1;font-size:.76rem;font-weight:700;color:#8a5a00}
+  @media(max-width:760px){
+    .rbc-cab{display:none}
+    .rbc-fila{grid-template-columns:1fr 1fr}
+    .rbc-fila .rbc-desc{grid-column:1/-1}
+  }

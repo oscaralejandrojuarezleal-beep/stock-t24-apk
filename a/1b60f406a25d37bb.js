@@ -1,0 +1,3 @@
+
+setTimeout(cargarDiagnosticoConfigLocal,0);
+

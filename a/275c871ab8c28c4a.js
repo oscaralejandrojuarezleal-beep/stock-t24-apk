@@ -1,0 +1,32 @@
+
+
+function mapaPasillosNorm_(v){return String(v==null?"":v).trim().toUpperCase();}
+
+function mapaPasillosTiene_(a){return! !(a&&String(a.codigo||"").trim()&&(Number(a.cantPallets||0)>0||Number(a.pallets||0)>0||Number(a.bultos||0)>0));}
+
+function mapaPasillosPal_(a){var n=Number(a&&(a.cantPallets!==undefined?a.cantPallets:a.pallets));return isFinite(n)?Math.max(0,n):0;}
+
+function mapaPasillosArts_(nave,pasillo,posicion){var a=movMapaArticulos_(String(nave),String(pasillo),String(posicion));return Array.isArray(a)?a.filter(mapaPasillosTiene_):[];}
+
+function mapaPasillosCfg_(nave){nave=String(nave||"");if(nave==="1"){return[{gap:0,sourcePas:"A",sourcePos:"PASILLO A",label:"PASILLO A"},{gap:1,sourcePas:"C",sourcePos:"PASILLO C",label:"PASILLO D"}];}if(nave==="2"){return[{gap:0,sourcePas:"C",sourcePos:"PASILLO C",label:"PASILLO C"},{gap:1,sourcePas:"B",sourcePos:"PASILLO B",label:"PASILLO A"}];}if(nave==="3"){return[{gap:0,sourcePas:"C",sourcePos:"PASILLO C",label:"PASILLO C"},{gap:1,sourcePas:"A",sourcePos:"PASILLO A",label:"PASILLO A"}];}if(nave==="4"){return[{gap:0,sourcePas:"A",sourcePos:"PASILLO A",label:"PASILLO A"}];}return[];}
+
+function mapaPasillosUnidades_(arts){var out=[];(arts||[]).forEach(function(a){var pallets=Math.floor(mapaPasillosPal_(a)),bultos=Number(a.bultos)||0,dato={codigo:String(a.codigo||""),bloqueado:mapaPasillosNorm_(a.bloqueado)==="SI",parcial:false,bultos:0};for(var i=0;i<pallets;i++){out.push({codigo:dato.codigo,bloqueado:dato.bloqueado,parcial:false,bultos:0});}if(bultos>0){out.push({codigo:dato.codigo,bloqueado:dato.bloqueado,parcial:true,bultos:bultos});}});return out;}
+
+function mapaPasillosFilas_(arts){var unidades=mapaPasillosUnidades_(arts),filas=[];for(var i=0;i<unidades.length;i+=8){filas.push(unidades.slice(i,i+8));}return filas;}
+
+function mapaPasillosStack_(fila,col){var out=[],abajo=fila[col],arriba=fila[col+4];if(abajo)out.push(abajo);if(arriba)out.push(arriba);return out;}
+
+function mapaPasillosSlotHtml_(stack){if(!stack.length){return'<div class="t24-pas-slot t24-pas-slot-vacio"></div>';}var bloqueado=stack.some(function(x){return x.bloqueado;}),parcial=stack.some(function(x){return x.parcial;}),codigos=[];stack.forEach(function(x){if(x.codigo&&codigos.indexOf(x.codigo)<0){codigos.push(x.codigo);}});var cls=bloqueado?"mov-mapa-bloqueada":(stack.length>=2&& !parcial?"mov-mapa-completa":"mov-mapa-baja"),codigo=codigos.length===1?codigos[0]:"MIX",qty="";if(stack.length===2&& !parcial){qty="2 plt";}else if(stack.length===1&& !parcial){qty="1 plt";}else{var plt=stack.filter(function(x){return!x.parcial;}).length,bul=stack.reduce(function(s,x){return s+(x.parcial?Number(x.bultos)||0:0);},0),partes=[];if(plt)partes.push(plt+" plt");if(bul)partes.push(bul+" bul");qty=partes.join("+");}return'<div class="t24-pas-slot '+cls+'" title="'+movMapaHtml_(codigo+" · "+qty)+'">'+'<div class="t24-pas-cod">'+movMapaHtml_(codigo)+'</div>'+'<div class="t24-pas-qty">'+movMapaHtml_(qty)+'</div>'+'</div>';}
+
+function mapaPasillosFilaHtml_(fila,label,primera){var h='<div class="t24-pasillo-grid">';for(var c=0;c<4;c++){h+=mapaPasillosSlotHtml_(mapaPasillosStack_(fila,c));}h+='</div>';if(primera){h+='<div class="t24-pas-etq">'+movMapaHtml_(label)+'</div>';}return h;}
+
+function mapaPasillosDecorarPasillos_(){if(MOV_MAPA_ESTADO_.dep!=="CAMPANA"){return;}if(MOV_MAPA_ESTADO_.filtroCodigo||MOV_MAPA_ESTADO_.soloVacios||MOV_MAPA_ESTADO_.soloBloqueados){return;}var plano=document.getElementById("movMapaPlano");if(!plano)return;var filas=Array.prototype.filter.call(plano.children,function(x){return x.classList&&x.classList.contains("mov-mapa-fila");}),nave=String(MOV_MAPA_ESTADO_.nave||"1"),cfg=mapaPasillosCfg_(nave);if(!filas.length|| !cfg.length){return;}cfg.forEach(function(c){var arts=mapaPasillosArts_(nave,c.sourcePas,c.sourcePos),filasStock=mapaPasillosFilas_(arts);if(!filasStock.length){return;}filas.forEach(function(fila,idx){var gaps=fila.querySelectorAll(".mov-mapa-gap"),gap=gaps[c.gap];if(!gap)return;gap.classList.add("t24-pasillo-activo");if(idx<filasStock.length){gap.innerHTML=mapaPasillosFilaHtml_(filasStock[idx],c.label,idx===0);}else{gap.innerHTML="";}});});}
+
+function mapaPasillosEspecialCfg_(nave){nave=String(nave||"");if(nave==="1"){return{pasillo:"D",piso:14};}if(nave==="2"){return{pasillo:"B",piso:6};}if(nave==="4"){return{pasillo:"B",piso:11};}return null;}
+
+function mapaPasillosEspecialSlots_(arts,capacidad){var unidades=mapaPasillosUnidades_(arts),maxPorPos=Math.max(1,Number(capacidad||0)*2),slots=[];for(var s=0;s<4;s++){var desde=s*maxPorPos,hasta=desde+maxPorPos;slots.push(unidades.slice(desde,hasta));}if(unidades.length>maxPorPos*4){slots[3]=slots[3].concat(unidades.slice(maxPorPos*4));}return{slots:slots,capacidad:maxPorPos};}
+
+function mapaPasillosEspecialSlotHtml_(unidades,cap){if(!unidades.length){return'<div class="t24-especial-slot t24-pas-slot-vacio"></div>';}var bloqueado=unidades.some(function(x){return x.bloqueado;}),parcial=unidades.some(function(x){return x.parcial;}),codigos=[];unidades.forEach(function(x){if(x.codigo&&codigos.indexOf(x.codigo)<0){codigos.push(x.codigo);}});var cantidad=unidades.length,cls=bloqueado?"mov-mapa-bloqueada":(cantidad>=cap&& !parcial?"mov-mapa-completa":"mov-mapa-baja"),cod=codigos.length===1?codigos[0]:(codigos.length>1?"MIX":"");return'<div class="t24-especial-slot '+cls+'" title="'+movMapaHtml_(cod+" · "+cantidad+"/"+cap+" plt")+'">'+'<b>'+movMapaHtml_(cantidad+"/"+cap)+'</b>'+'<small>'+movMapaHtml_(cod)+'</small>'+'</div>';}
+
+function mapaPasillosDecorarEspeciales_(){if(MOV_MAPA_ESTADO_.dep!=="CAMPANA"){return;}if(MOV_MAPA_ESTADO_.filtroCodigo||MOV_MAPA_ESTADO_.soloVacios||MOV_MAPA_ESTADO_.soloBloqueados){return;}var nave=String(MOV_MAPA_ESTADO_.nave||"1"),cfg=mapaPasillosEspecialCfg_(nave);if(!cfg)return;var plano=document.getElementById("movMapaPlano");if(!plano)return;Array.prototype.forEach.call(plano.querySelectorAll(".mov-mapa-especial"),function(el){var tipo=mapaPasillosNorm_(el.textContent);if(tipo!=="PRI"&&tipo!=="DERRAME"){return;}var arts=mapaPasillosArts_(nave,cfg.pasillo,tipo);if(!arts.length){return;}var dist=mapaPasillosEspecialSlots_(arts,cfg.piso);var h='<div class="t24-especial-titulo">'+movMapaHtml_(tipo)+'</div>'+'<div class="t24-especial-grid">';dist.slots.forEach(function(slot){h+=mapaPasillosEspecialSlotHtml_(slot,dist.capacidad);});h+='</div>';el.classList.add("t24-especial-stock");el.innerHTML=h;});}
+
