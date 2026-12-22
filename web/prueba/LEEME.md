@@ -54,3 +54,9 @@ No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: 
 - `muestra/acciones.js`: el mapa `AX['menú|botón']` dice qué función del servidor corresponde a cada botón y con qué datos. En la muestra queda como práctica; en la app lo manda `app/guarda.js`.
 - `ovl()` aplica esos cambios sobre las tablas y los saca al deshacer.
 - No conectado a propósito: `vpsAnalisisApp`, `consultarRedBullStockDiarioWebHtml`, `fefoGenerarAnalisisApp`, `rcoListaAdminApp` y el cumplimiento anual, porque al consultar también escriben. Avisos y notificaciones: apagados.
+
+## Control completo y resto de la clásica (22/12)
+- `muestra/control.js`: mapa de matafuegos y trampas (ubicaciones en % por nave, arrastrar, ubicar faltantes), calendario de cumplimiento por mes y año, historial de autoelevadores, histórico por fechas y configuración de todas las listas. La configuración se manda como cambios por id y `ENVI.CO_guardarConfigApp` los aplica sobre lo que dice la base en ese momento.
+- Los números de matafuego se repiten entre naves: el recorrido va por nave y manda el id del equipo, nunca el número solo.
+- `muestra/completo.js`: archivos que arma el servidor, consultas por período y resoluciones que faltaban en los demás menús.
+- No incluido: asistente de IA, trabajo sin conexión, Portal de Empleados y las publicaciones de KPI que mandan avisos (apagadas a pedido).
