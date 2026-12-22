@@ -251,3 +251,4 @@ function pasoRevision() {
 }
 
 let tr; addEventListener('resize', () => { clearTimeout(tr); tr = setTimeout(() => { if (vista === 'inicio' && $('#calesita')) calesita(); }, 150); });
+export const soltar = () => clearInterval(girar);

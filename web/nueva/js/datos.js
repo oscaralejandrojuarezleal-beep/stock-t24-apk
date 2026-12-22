@@ -20,8 +20,8 @@ export async function servidor(fn, ...args) {
 // ---------- Copia en el equipo ----------
 let base;
 const abrir = () => base || (base = new Promise((ok, mal) => { const r = indexedDB.open('T24_NUEVA', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }));
-const leer = async (k) => { try { const db = await abrir(); return await new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); } catch { return undefined; } };
-const guardar = async (k, v) => { try { const db = await abrir(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => mal(t.error); }); } catch (e) { console.warn('No se guardó en el equipo:', k, e); } };
+export const leer = async (k) => { try { const db = await abrir(); return await new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); } catch { return undefined; } };
+export const guardar = async (k, v) => { try { const db = await abrir(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => mal(t.error); }); } catch (e) { console.warn('No se guardó en el equipo:', k, e); } };
 
 // ---------- Sesión ----------
 const S = 'T24_USUARIO_ACTIVO';
@@ -103,3 +103,5 @@ async function latido() {
 function poner(ok, error) { const antes = estado.sinc.ok; estado.sinc = { ok, ts: ok ? Date.now() : estado.sinc.ts, error }; if (antes !== ok) avisar('sinc'); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) latido(); });
 addEventListener('online', latido);
+export const contexto = () => ({ usuario: String(estado.usuario.clave || estado.usuario.nombre || '').trim().toUpperCase(), deviceId: String(estado.usuario._deviceId || ''), sessionToken: String(estado.usuario._deviceSessionToken || '') });
+export const esAdmin = () => !!(estado.usuario && (estado.usuario.clave === 'ADMIN' || /^ADMIN/i.test(estado.usuario.rol || '')));
