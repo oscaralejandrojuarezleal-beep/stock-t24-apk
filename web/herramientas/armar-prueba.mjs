@@ -72,3 +72,13 @@ writeFileSync(join(SAL, "portal", "index.html"), carga.replace("%%BASE%%", "../"
 const sobran = Object.keys(src).filter((n) => !usados.has(n));
 console.log(`Pantallas en GitHub: ${Object.keys(src).length} · usadas: ${usados.size} · partes: ${partes.size} · versión ${build}`);
 if (sobran.length) { console.log("No las pide ninguna pantalla: " + sobran.join(", ")); if (!process.env.PERMITIR_SOBRANTES) process.exit(2); }
+
+// ---------- App nueva (escrita de cero): web/nueva → /prueba/nueva/ ----------
+{
+  const NUE = join(PRU, "..", "nueva"), cuales = ["estilo.css", "js/app.js", "js/datos.js", "js/util.js", "js/ingresos.js", "js/movimiento.js", "js/ubicaciones.js", "img/barlow600.woff2"];
+  const v = "v/" + hash(cuales.map((f) => readFileSync(join(NUE, f)).toString("base64")).join("|")), des = join(SAL, "nueva");
+  for (const f of cuales) cpSync(join(NUE, f), join(des, v, f), { recursive: true });
+  const h = readFileSync(join(NUE, "index.html"), "utf8");
+  if (!h.includes("<!--RESGUARDO-->")) throw new Error("La app nueva perdió el resguardo de solo lectura");
+  writeFileSync(join(des, "index.html"), h.replace("<!--RESGUARDO-->", () => `<script>window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/nueva\\/[^/]*$/,'');</script>\n<script>${resguardo}</script>`).replaceAll("%%V%%", v));
+}

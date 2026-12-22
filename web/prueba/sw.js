@@ -21,11 +21,21 @@ function actualizar() {
     if (antes) (await self.clients.matchAll()).forEach(function (w) { w.postMessage({ t24: 'nueva', build: v.build }); });
   })().catch(function () {}).then(function () { enCurso = null; }));
 }
+async function nueva() {
+  var c = await caches.open(C), r = await fetch(B + 'nueva/index.html?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('nueva ' + r.status);
+  var t = await r.text(), l = Array.from(new Set(t.match(/v\/[0-9a-f]+\/[\w.\/-]+/g) || [])).map(function (p) { return B + 'nueva/' + p; });
+  await Promise.all(l.map(async function (p) { if (await c.match(p)) return; var x = await fetch(p); if (!x.ok) throw new Error('Falta ' + p); await c.put(p, x); }));
+  await c.put(B + 'nueva/', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  return t;
+}
 self.addEventListener('message', function (e) { if (e.data === 'revisar') e.waitUntil(actualizar()); });
 self.addEventListener('fetch', function (e) {
   var q = e.request; if (q.method !== 'GET') return; var u = q.url.split(/[?#]/)[0];
   if (u === B || u === B + 'index.html') { e.waitUntil(actualizar()); e.respondWith(caches.open(C).then(function (c) { return c.match(B); }).then(function (r) { return r || fetch(q); })); return; }
   if (u.indexOf(B + 'p/') === 0 || u.indexOf(B + 'img/') === 0) { e.respondWith(caches.open(C).then(function (c) { return c.match(u).then(function (r) { return r || fetch(q).then(function (x) { if (x.ok) c.put(u, x.clone()); return x; }); }); })); return; }
+  // App nueva: abre lo guardado y trae la versión siguiente entera antes de cambiarla.
+  if (u.indexOf(B + 'nueva/v/') === 0) { e.respondWith(caches.open(C).then(function (c) { return c.match(u).then(function (r) { return r || fetch(q).then(function (x) { if (x.ok) c.put(u, x.clone()); return x; }); }); })); return; }
+  if (u === B + 'nueva/' || u === B + 'nueva/index.html') { var N = nueva(); e.waitUntil(N.catch(function () {})); e.respondWith(caches.open(C).then(function (c) { return c.match(B + 'nueva/'); }).then(function (r) { return r || N.then(function (t) { return new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }).catch(function () { return fetch(q); }); })); return; }
   if (u.indexOf(B) === 0) { e.respondWith(fetch(q).then(function (x) { if (x.ok) { var y = x.clone(); caches.open(C).then(function (c) { c.put(u, y); }); } return x; }).catch(function () { return caches.open(C).then(function (c) { return c.match(u); }).then(function (r) { return r || Response.error(); }); })); return; }
   if (FIJOS.test(q.url)) e.respondWith(caches.open(X).then(function (c) { return c.match(q.url).then(function (r) { return r || fetch(q).then(function (x) { if (x.ok || x.type === 'opaque') c.put(q.url, x.clone()); return x; }); }); }));
 });

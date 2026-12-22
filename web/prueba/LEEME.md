@@ -14,3 +14,7 @@ los movimientos hechos en la prueba quedarían en cola y se mandarían como real
 1. Traer de Drive las pantallas que hayan cambiado.
 2. Armar sin `prueba.js` y publicar en la dirección de siempre.
 3. Apps Script queda sólo para los datos.
+
+## App nueva (`web/nueva` → `/prueba/nueva/`)
+Escrita de cero, sin las pantallas viejas. `datos.js` sesión, servidor y copia en el equipo · `movimiento.js` y `ubicaciones.js` reglas sin pantalla · `ingresos.js` pantalla · `estilo.css` diseño.
+Guardar está cortado: arma el registro y no lo envía. Falta en Ingresos y Egresos: editar, anular y reabrir DT, control de precargas, fotos de rotura, impresión de carteles, alta de código nuevo, histórico de más de 7 días. Precargar despacho va con el menú Despachos.
