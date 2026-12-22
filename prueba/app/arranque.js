@@ -1,5 +1,5 @@
 // Marco: menús, novedades y arranque
-let ta;function avisar(t){const h=$('.dlg[open]')||document.body;h.append($('#nt'));$('#nt').textContent=t;clearTimeout(ta);ta=setTimeout(()=>{document.body.append($('#nt'));$('#nt').textContent=RE?'Datos reales · solo lectura':'Muestra · datos de ejemplo'},3200)}
+let ta,NT;function avisar(t){NT=NT||$('#nt');([...$$('.dlg[open]')].pop()||document.body).append(NT);NT.textContent=t;clearTimeout(ta);ta=setTimeout(()=>{document.body.append(NT);NT.textContent=RE?'Datos reales · solo lectura':'Muestra · datos de ejemplo'},3200)}
 function dibujaVista(){girasola=0;(vista==='kpis'?kpis:vista==='resumen'?resumen:vista==='criticos'?criticos:pagina)()}
 const kpKP={};function ir(v){if(!MEN[v])return;cierra();kpKP[vista]=kp;vista=v;kp=['kpis','resumen'].includes(v)?(kpKP[v]||0):0;giro=0;history.pushState(null,'','#'+v);pinta();scrollTo(0,0)}
 // Vista: nueva oscura, nueva clara o la clásica (la app de siempre, en su propia dirección)
