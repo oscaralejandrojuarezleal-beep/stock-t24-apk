@@ -27,3 +27,4 @@ html[data-tema=claro]{--m:#147a4c;--ro:#d9363e;--am:#e6a700}
 [data-tema=claro] .b.pe{color:#b42318}[data-tema=claro] .tbx tr:hover td{background:#eef8f2}[data-tema=claro] .pts button::after{background:#b9cdc1}[data-tema=claro] .pts .on::after{background:#147a4c}[data-tema=claro] .pts .ok::after{background:#1c9b63}[data-tema=claro] .pts .fa::after{background:#d9363e}
 [data-tema=claro] .op{background:#fff}[data-tema=claro] .op .it.on small{color:#33483e}
 .bt2{width:44px;height:44px;border:1px solid var(--r);border-radius:12px;display:grid;place-items:center;font-size:18px}
+[data-tema=claro] :is(input,select,textarea){color-scheme:light!important}

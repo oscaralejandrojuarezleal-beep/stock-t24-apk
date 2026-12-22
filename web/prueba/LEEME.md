@@ -30,3 +30,9 @@ No usar `ccVerTodoApp` ni `ccResEstadoApp`: ponen en marcha la actualización de
 Clara y oscura: `web/muestra/tema.css`. Saludo de enero: `web/muestra/saludo.js`.
 El saludo usa el año que termina (en enero y febrero, el anterior): `ANS()`. Los pallets se suman mes por mes (`pmv`) y los meses cerrados quedan guardados. La galaxia (`web/muestra/galaxia.js`) es un gráfico del layout: estrella = pallet, brazo = nave, distancia al centro = días para vencer; también abre desde Frescura / Layout.
 El saludo sale solo al entrar, una vez por usuario, hasta el 3/1/2027 (`SAL_FIN`), y ya visto queda en Notificaciones (campana). En la prueba, que no guarda, el «visto» queda en el equipo; en la app real tiene que ir a la base.
+### Trabajo en los menús (`web/muestra/trabajo.js` y `logica.js`)
+Layout, Inventarios, Análisis, Reporte de Frescura y Críticos trabajan con operaciones (`OPS`) que llevan los mismos datos que la clásica manda al servidor (GUARDAR_POSICION, MOVER_ESTIBA, ELIMINAR_POSICION…). Hoy quedan sólo en el equipo («cambios de práctica»). Para habilitar el guardado hay que enviar esas operaciones, no reescribir pantallas.
+`logica.js` es copia textual de funciones de la clásica (cómo debió quedar, calculadora, CSV de FEFO). No editar: volver a copiar.
+No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: pueden escribir.
+
+**El saludo está apagado** (`SAL_ON=false`): ni automático ni en notificaciones, en la prueba y en la clásica. No prenderlo ni subirlo a la clásica sin el OK de Oscar con fecha.
