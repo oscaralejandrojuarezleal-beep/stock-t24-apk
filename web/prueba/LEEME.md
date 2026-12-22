@@ -36,3 +36,5 @@ Layout, Inventarios, Análisis, Reporte de Frescura y Críticos trabajan con ope
 No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: pueden escribir.
 
 **El saludo está apagado** (`SAL_ON=false`): ni automático ni en notificaciones, en la prueba y en la clásica. No prenderlo ni subirlo a la clásica sin el OK de Oscar con fecha.
+
+`consultarRedBullStockDiarioWebHtml` no la usa la app conectada: cada consulta reescribe la hoja RB_STOCK_DIARIO con el mes pedido. Para conectar Histórico Red Bull y el análisis de FEFO hace falta una consulta nueva en el servidor que sólo lea.
