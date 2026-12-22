@@ -1,0 +1,17 @@
+
+.roturas-t24{--rot-g:#198754;--rot-g-dark:#0d5c3b;--rot-g-deep:#073d29;--rot-g-soft:#e9f7ef;--rot-g-line:#8dceb0}
+.roturas-t24 .text-danger{color:var(--rot-g-dark)!important}
+.roturas-t24 .btn-danger{background:linear-gradient(135deg,#0d5c3b,#137748)!important;border-color:#137748!important;color:#fff!important;box-shadow:0 6px 18px rgba(13,92,59,.16)}
+.roturas-t24 .btn-warning{background:linear-gradient(135deg,#198754,#25a56b)!important;border-color:#198754!important;color:#fff!important;box-shadow:0 6px 18px rgba(25,135,84,.16)}
+.roturas-t24 .btn-danger:hover,.roturas-t24 .btn-warning:hover{background:linear-gradient(135deg,#0b5135,#146c43)!important;border-color:#146c43!important;color:#fff!important}
+.roturas-t24 .bg-danger{background:linear-gradient(135deg,#0d5c3b,#137748)!important;color:#fff!important}
+.roturas-t24 .bg-warning{background:linear-gradient(135deg,#198754,#25a56b)!important;color:#fff!important}
+.roturas-t24 .border-danger,.roturas-t24 .border-warning{border-color:#8dceb0!important}
+.roturas-t24 .btn-outline-danger,.roturas-t24 .btn-outline-warning,.roturas-t24 .btn-outline-primary{background:#fff!important;border:1px solid #74bd98!important;color:#12633f!important}
+.roturas-t24 .btn-outline-danger:hover,.roturas-t24 .btn-outline-warning:hover,.roturas-t24 .btn-outline-primary:hover{background:#eef9f3!important;border-color:#198754!important;color:#0d5c3b!important}
+.roturas-t24 .btn-check:checked+.btn-outline-danger,.roturas-t24 .btn-check:checked+.btn-outline-warning,.roturas-t24 .btn-check:checked+.btn-outline-primary{background:linear-gradient(135deg,#0f7047,#198754)!important;border-color:#198754!important;color:#fff!important;box-shadow:0 0 0 .18rem rgba(25,135,84,.12)!important}
+.roturas-t24 .form-check-input:checked{background-color:#198754!important;border-color:#198754!important}
+.roturas-t24 .form-control:focus,.roturas-t24 .form-select:focus{border-color:#74bd98!important;box-shadow:0 0 0 .2rem rgba(25,135,84,.13)!important}
+.roturas-t24 .card{border-radius:17px!important;overflow:hidden}
+.roturas-t24 .card-header{border-bottom:0!important;padding:13px 16px!important}
+.roturas-t24 hr{border-color:#cfe8db!important;opacity:1}

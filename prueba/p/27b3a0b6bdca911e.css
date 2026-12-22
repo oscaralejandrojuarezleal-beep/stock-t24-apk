@@ -1,0 +1,7 @@
+
+.co-cfg-marker{width:42px!important;height:42px!important;border-radius:12px!important;font-size:.9rem!important;font-weight:950!important;border:3px solid #fff!important;box-shadow:0 4px 12px rgba(15,23,42,.28)!important;letter-spacing:-.02em;transition:transform .12s ease,box-shadow .12s ease}
+.co-cfg-marker-ext{background:linear-gradient(145deg,#ef4444,#b91c1c)!important;color:#fff!important}
+.co-cfg-marker-trap{background:linear-gradient(145deg,#334155,#0f172a)!important;color:#fff!important}
+.co-cfg-marker:hover{transform:translate(-50%,-50%) scale(1.08)}
+.co-cfg-marker.co-cfg-selected{width:46px!important;height:46px!important;z-index:40;box-shadow:0 0 0 5px rgba(13,110,253,.28),0 6px 18px rgba(15,23,42,.35)!important;cursor:grab!important;touch-action:none}
+.co-cfg-marker.co-cfg-selected:active{cursor:grabbing!important}

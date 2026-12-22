@@ -1,0 +1,83 @@
+
+  .ccp-kpi {
+    height: 100%;
+    padding: 11px 12px;
+    border: 1px solid #d9e5de;
+    border-radius: 11px;
+    background: #fff;
+  }
+
+  .ccp-kpi-label {
+    color: #6c757d;
+    font-size: .71rem;
+    line-height: 1.15;
+  }
+
+  .ccp-kpi-value {
+    margin-top: 4px;
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+
+  .ccp-kpi-ok { border-left: 5px solid #198754; }
+  .ccp-kpi-warn { border-left: 5px solid #fd7e14; }
+  .ccp-kpi-danger { border-left: 5px solid #dc3545; }
+  .ccp-kpi-info { border-left: 5px solid #0d6efd; }
+  .ccp-kpi-dark { border-left: 5px solid #212529; }
+
+  .ccp-chart-wrap {
+    position: relative;
+    height: 340px;
+  }
+
+  .ccp-proy-table th,
+  .ccp-proy-table td {
+    vertical-align: middle;
+  }
+
+  .ccp-proy-deposito {
+    min-width: 118px;
+    font-weight: 800;
+  }
+
+  .ccp-detalle-panel {
+    border: 1px solid #d9e5de;
+    border-radius: 12px;
+    background: #f8fbf9;
+    padding: 12px;
+  }
+
+  .ccp-resumen-texto {
+    line-height: 1.5;
+  }
+
+  .ccp-badge {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.18;
+  }
+
+  .ccp-tabla-compacta {
+    font-size: .78rem;
+  }
+
+  .ccp-tabla-compacta th,
+  .ccp-tabla-compacta td {
+    vertical-align: top;
+  }
+
+  .ccp-fuente-linea {
+    font-size: .72rem;
+    color: #6c757d;
+  }
+
+  @media (max-width: 600px) {
+    .ccp-chart-wrap {
+      height: 285px;
+    }
+
+    .ccp-kpi-value {
+      font-size: 1.16rem;
+    }
+  }

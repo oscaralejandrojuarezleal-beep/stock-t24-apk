@@ -1,0 +1,1143 @@
+<!-- retiros-formulario-publico: Solicitud de Retiros con remitos manuales (?form=retiros). Un solo formulario para Campana y Escobar 2. -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PRUEBA · Solicitud de Retiros T24</title>
+<script>window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE="%%BASE%%";</script>
+<script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
+ * 1) Guardado aparte: la prueba comparte dirección (github.io) con la app real, así que todo lo que guarda en el equipo
+ *    lleva otro nombre. Nada de lo que se toque acá puede pasar a la app real, ni al revés.
+ * 2) Solo lectura: al servidor pasan únicamente las consultas de la lista LEER. Todo lo demás se frena acá.
+ */
+(function () {
+  'use strict';
+  var P = 'PRUEBA_RO|', SP = Storage.prototype;
+  window.T24_PRUEBA = true;
+
+  // ---------- 1) Guardado aparte ----------
+  var o = { get: SP.getItem, set: SP.setItem, del: SP.removeItem, key: SP.key, len: Object.getOwnPropertyDescriptor(SP, 'length').get };
+  function mias(s) { var l = [], n = o.len.call(s); for (var i = 0; i < n; i++) { var k = o.key.call(s, i); if (k !== null && k.indexOf(P) === 0) l.push(k.slice(P.length)); } return l; }
+  var LS = null; try { LS = window.localStorage; } catch (e) {}
+  // La primera vez toma (solo copia) la sesión ya abierta en este equipo, para no pedir la clave ni sumar un dispositivo.
+  if (LS && o.get.call(LS, P + '__inicio') === null) {
+    ['T24_USUARIO_ACTIVO', 'T24_DEVICE_ID', 'T24_RELOGIN_VERSION', 'T24_ADMIN_DEPOSITO', 'T24_TEMA_ULTIMO'].forEach(function (k) { var v = o.get.call(LS, k); if (v !== null) o.set.call(LS, P + k, v); });
+    for (var i = 0, ks = []; i < o.len.call(LS); i++) { var k0 = o.key.call(LS, i); if (/^T24_TEMA_/.test(k0)) ks.push(k0); }
+    ks.forEach(function (k) { o.set.call(LS, P + k, o.get.call(LS, k)); });
+    o.set.call(LS, P + '__inicio', '1');
+  }
+  SP.getItem = function (k) { return o.get.call(this, P + k); };
+  SP.setItem = function (k, v) { return o.set.call(this, P + k, v); };
+  SP.removeItem = function (k) { return o.del.call(this, P + k); };
+  SP.key = function (n) { var l = mias(this); return n < l.length ? l[n] : null; };
+  SP.clear = function () { var s = this; mias(s).forEach(function (k) { o.del.call(s, P + k); }); };
+  Object.defineProperty(SP, 'length', { configurable: true, enumerable: true, get: function () { return mias(this).length; } });
+  var claves = Object.keys; Object.keys = function (x) { return x instanceof Storage ? mias(x) : claves(x); };
+  window.addEventListener('storage', function (e) { if (e.key !== null && e.key.indexOf(P) !== 0) e.stopImmediatePropagation(); else if (e.key) Object.defineProperty(e, 'key', { value: e.key.slice(P.length) }); }, true);
+  if (window.IDBFactory) { var ab = IDBFactory.prototype.open, bo = IDBFactory.prototype.deleteDatabase; IDBFactory.prototype.open = function (n, v) { return v === undefined ? ab.call(this, P + n) : ab.call(this, P + n, v); }; IDBFactory.prototype.deleteDatabase = function (n) { return bo.call(this, P + n); }; }
+  if (window.BroadcastChannel) { var BC = window.BroadcastChannel; window.BroadcastChannel = function (n) { return new BC(P + n); }; window.BroadcastChannel.prototype = BC.prototype; }
+
+  // ---------- 2) Solo lectura ----------
+  var LEER = {}; ('T24_apiResultado validarLoginApp validarSesionDispositivoApp usuariosConfigMiPerfilApp usuariosConfigListarApp listarUsuariosAccesoApp listarDispositivosAdminApp obtenerEstadoGlobalT24App obtenerPanelDiagnosticoConfigApp auditoriaObtenerCambiosApp buscarProductosMaestroJson obtenerProductoMaestroCompletoJson obtenerBaseDatosCompleta obtenerDatosArticuloMaestro codigosTruckBaseCompletaApp stockMenuConsultar obtenerEstadoLayoutColaborativoApp obtenerEstructuraLayout obtenerLayoutCambiosApp obtenerDatosIngresoRapidoEstructura layoutAdminObtenerApp layoutAdminDepositosApp layoutPosicionesDeshabilitadasApp froCapLeerNaveApp buscarSkuFrentesEstiba obtenerLayoutFrentesEstiba prepararDatosFrentesEstiba consultarAnalisisFrescuraApp calcularResumenAjusteFrescuraApp consultarDetalleAjusteFrescuraApp obtenerEstadoBorradoresCompartidosApp obtenerBorradoresCompartidosApp obtenerDashboardCriticosPrincipal consultarRedBullVisual consultarRedBullStockDiarioWebHtml obtenerFechaCorteRoturaRedBullApp rbjPanelApp fefoObtenerConfigApp fefoObtenerCsvDescargaApp fefoEvolucionSemanalApp fefoCorreccionesApp kpiFefoPanelApp consultarHistoricoIngresosEgresos viajesObtenerDetalleApp listarEliminacionesHistoricoAdminApp consultarMovimientosProcesadosWeb obtenerOpcionesFiltrosMovimientosWeb movPalletsMovidosApp trazabilidadBuscarApp trazabilidadControlApp csaFotosApp csaCompararStockApp csaViajesCompararApp vpsListarApp vpsArchivosApp vpsAnalisisApp vpsDescargarArchivoApp obtenerInventarioFiltradoApp obtenerInventarioPreparadoDescargaApp obtenerCategoriasStockPositivoInventarioApp obtenerUltimosInventariosKpiWeb invSelObtenerApp listarRecuentosInventarioApp listarPendientesPorCodigoApp verPosicionesMultiplesInventarioApp validarCodigoInventarioApp pgnListarApp pgnHistoricoApp pgnResumenInventarioApp pendOpListarApp pendOpObtenerDetalleApp consultarPanelConfiabilidadWeb consultarPanelKpisApp consultarPanelKpisV2App consultarPanelKxmilWeb consultarKxmilInternasWebHtml kpiNotifListarApp kpiResumenMesApp kxmilCmqPanelApp ccObtenerEmailSugeridoApp ccObtenerInformeOperativoApp ccPermDatosApp ccpObtenerPanelApp ccVerTodoApp ccResEstadoApp consultarDerrameApp consultarEnvioRotura consultarPaletasSemanaApp rdsSalidasApp rmConsultarRoturasMenu rmEvidenciaConteosApp rmHistoricoFirmaApp rcoListaAdminApp rcoCatalogoPublico rcoEstadoEnvioPublico retirosConfigLeerApp retirosListarApp retirosCatalogoPublico retirosBuscarCodigoPublico listarConfigMailsReportes obtenerEstadoActualizacionApp sapExcelUltimoApp t24bEstadoApp t24bArchivosApp t24bCompararApp CO_bootControlApp CO_bootNovedadesApp CO_consultarCumplimientoAnualApp CO_consultarCumplimientoAnualRapidoApp CO_consultarCumplimientoApp CO_consultarCumplimientoRapidoApp CO_consultarHistoricoApp CO_consultarNovedadesApp CO_detalleNovedadApp CO_detalleRegistroApp CO_detalleUltimoExtintorApp CO_detallesRegistrosApp CO_estadoExtintoresApp CO_gestionAutoDetalleApp CO_mapaExtintoresApp CO_mapaPlagasApp CO_precargaControlApp CO_publicoBootApp coAutoChecklistResumenApp GP_obtenerUrlPortalApp authLoginPrecarga authLoginSsoPrecarga authRestaurarSesion portalInicioModulo portalCapacitacionesModulo portalDocumentosModulo portalEstadoCambios portalNotificacionesModulo portalSolicitudesModulo portalAdminDashboard portalBuscarHorarioHe adminDatos adminLegajos aprobacionesListar calendarioListar capAdminListar capAdminObtener capHistorico configNotificacionesObtener seguridadListar publicHeBuscar controlLlamadas').split(' ').forEach(function (f) { LEER[f] = 1; });
+  // Avisos internos que la app manda sola: se descartan sin mostrar nada.
+  var CALLAR = /^(auditoriaRegistrarLoteApp|T24_apiRegistrarErroresApk|registrarErrorCliente|portalMantenimientoLigero|portalNotificacionesAbrir|guardarBorradoresCompartidosApp|retirosVistoApp|kpiNotifMarcarApp|t24IncidenciaRegistrarApp|rbjArranqueApp|cerrarSesionDispositivoPropiaApp)$/;
+  var MSJ = '🔒 Prueba en solo lectura: esta acción no se guardó ni se envió.';
+  window.T24_PRUEBA_FRENADAS = [];
+  function resp(x) { return Promise.resolve(new Response(JSON.stringify(x), { status: 200, headers: { 'Content-Type': 'application/json' } })); }
+  var f0 = window.fetch;
+  window.fetch = function (url, op) {
+    var u = String((url && url.url) || url || '');
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return f0.apply(this, arguments);
+    var q = null; try { q = JSON.parse(String((op && op.body) || '')); } catch (e) {}
+    var fn = q && String(q.fn || ''), real = fn === 'portalRpc' ? String((q.args || [])[0] || '') : fn;
+    if (!fn || !LEER[real]) {
+      window.T24_PRUEBA_FRENADAS.push(real);
+      if (CALLAR.test(real)) return resp({ ok: true, r: fn === 'portalRpc' ? { __gpRpc: true, serverMs: 0, data: { status: 'OK' } } : { status: 'OK', confirmados: [] } });
+      aviso(); return resp({ ok: false, error: MSJ });
+    }
+    if (fn === 'obtenerEstadoGlobalT24App' && q.args && q.args[0]) {
+      var r = q.args[0];
+      ['auditoriaLlamadas', 'auditoriaEventos', 'viajesCambiosLocales', 'viajesOperacionesLocales', 'viajesIncidenciasLocales'].forEach(function (c) { delete r[c]; });
+      ['borradoresFrescura', 'borradoresInventario'].forEach(function (c) { if (r[c] && Array.isArray(r[c].items)) r[c].items = []; });
+      op = Object.assign({}, op, { body: JSON.stringify(q) });
+    }
+    var p = f0.call(this, url, op);
+    // El Portal se abre en su pantalla de GitHub (también en solo lectura), no en la real.
+    if (fn === 'GP_obtenerUrlPortalApp') p = p.then(function (x) { return x.json(); }).then(function (d) {
+      if (d && d.r && d.r.url) d.r.url = new URL('portal/', window.T24_PRUEBA_BASE || location.href).href + '?sso=' + encodeURIComponent(new URL(d.r.url).searchParams.get('sso') || '');
+      return new Response(JSON.stringify(d), { status: 200 });
+    });
+    return p;
+  };
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
+
+  // ---------- Cartel ----------
+  function chapa() {
+    if (window.top !== window || !document.body || document.getElementById('t24Prueba')) return;
+    var d = document.createElement('div'); d.id = 't24Prueba'; d.textContent = '🧪 PRUEBA · solo lectura';
+    d.style.cssText = 'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483000;background:#b45309;color:#fff;font:700 12px system-ui,sans-serif;padding:5px 12px;border-radius:999px;pointer-events:none;opacity:.93;white-space:nowrap';
+    document.body.appendChild(d);
+  }
+  var ta; function aviso() { chapa(); var d = document.getElementById('t24Prueba'); if (!d) return; d.textContent = '🔒 No se guardó: es una prueba'; clearTimeout(ta); ta = setTimeout(function () { d.textContent = '🧪 PRUEBA · solo lectura'; }, 4000); }
+  document.addEventListener('DOMContentLoaded', chapa); setTimeout(chapa, 1500);
+})();
+</script>
+<script>
+/* cliente-transporte-apk.html  (Stock T24)
+ * Puente único entre la app y el servidor. Lo agrega SOLO la APK (T24_apiAppApk);
+ * la web no lo carga nunca, así que en la web no cambia absolutamente nada.
+ *
+ * En la APK:
+ *  - crea un google.script.run "de reemplazo" que manda cada llamada por internet al /exec
+ *    (doPost de api-rest-apk-servidor). Todo el código existente funciona sin tocarlo,
+ *    incluida la sincronización global (revisiones + cambios), el modo reposo y el líder.
+ *  - si hay una versión nueva de la app (huella automática), ofrece actualizar.
+ *  - compartir, descargar (Excel/PDF) e imprimir pasan por Android.
+ */
+(function () {
+  'use strict';
+  if (window.google && window.google.script && window.google.script.run) {
+    window.T24_ENTORNO = 'WEB';
+    return;
+  }
+  window.T24_ENTORNO = window.T24Android ? 'APK' : 'EXTERNO';
+
+  // Igual que la web: Apps Script deja trabajar hasta 6 minutos por llamada (procesos largos como
+  // "Actualizar base"). Se espera 7 minutos antes de dar por perdida la respuesta.
+  var TIEMPO_MAXIMO_MS = 7 * 60 * 1000;
+  var android = window.T24Android || null;
+
+  function urlApi() {
+    var u = window.T24_API_URL || '';
+    if (!u && android) {
+      try {
+        u = android.apiUrl() || '';
+      } catch (e) {}
+    }
+    if (!u) {
+      try {
+        u = localStorage.getItem('T24_API_URL') || '';
+      } catch (e) {}
+    }
+    return u;
+  }
+
+  /* ---------- ¿Hay versión nueva? (huella automática) ---------- */
+
+  var CADA_MS = 10 * 60 * 1000;
+  var ultimaConsulta = 0;
+
+  function hoy() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function descartadaHoy(huella) {
+    try {
+      return localStorage.getItem('T24_APK_DESCARTE') === huella + '|' + hoy();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function buscarVersionNueva(forzar) {
+    if (!android || typeof android.buildLocal !== 'function') return;
+    // Las APK nuevas lo revisan desde Android (más seguro); la página sólo lo hace en las viejas.
+    if (typeof android.revisaSolo === 'function' && android.revisaSolo()) return;
+    if (navigator.onLine === false) return;
+    var ahora = Date.now();
+    if (!forzar && ahora - ultimaConsulta < CADA_MS) return;
+    ultimaConsulta = ahora;
+    llamar('T24_apiHuellaApp', [], true)
+      .then(function (r) {
+        if (!r || r.ok !== true || !r.huella) return;
+        var local = '';
+        try {
+          local = android.buildLocal() || '';
+        } catch (e) {}
+        if (String(r.huella) !== String(local) && !descartadaHoy(String(r.huella))) mostrarBotonActualizar(String(r.huella));
+      })
+      .catch(function () {});
+  }
+
+  /* ---------- Botón "hay una versión nueva" ---------- */
+
+  var botonDescartado = false;
+
+  function mostrarBotonActualizar(build) {
+    if (botonDescartado || document.getElementById('preApkActualizar')) return;
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', function () {
+        mostrarBotonActualizar(build);
+      });
+      return;
+    }
+    var caja = document.createElement('div');
+    caja.id = 'preApkActualizar';
+    caja.setAttribute('role', 'dialog');
+    caja.style.cssText =
+      'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;max-width:460px;margin:0 auto;' +
+      'background:#fff;color:#14213d;border-radius:18px;box-shadow:0 18px 50px rgba(12,25,68,.35);' +
+      'padding:14px 14px 12px;font-family:inherit;display:grid;gap:10px;border:1px solid #dbe2ef';
+    caja.innerHTML =
+      '<div style="display:flex;gap:10px;align-items:flex-start">' +
+      '<span style="font-size:24px;line-height:1">⬆️</span>' +
+      '<div><strong style="display:block;font-size:15px">Hay una versión nueva de la app</strong>' +
+      '<small id="preApkActualizarTxt" style="color:#5f6e89">Mejoras y novedades. Tarda unos segundos.</small></div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button type="button" id="preApkDespues" style="border:1px solid #dbe2ef;background:#fff;color:#003d32;border-radius:12px;padding:10px 14px;font-weight:800">Después</button>' +
+      '<button type="button" id="preApkAhora" style="border:0;background:#003d32;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800">Actualizar</button>' +
+      '</div>';
+    document.body.appendChild(caja);
+    document.getElementById('preApkDespues').onclick = function () {
+      botonDescartado = true;
+      try {
+        localStorage.setItem('T24_APK_DESCARTE', build + '|' + hoy());
+      } catch (e) {}
+      caja.remove();
+    };
+    document.getElementById('preApkAhora').onclick = function () {
+      this.disabled = true;
+      this.textContent = 'Descargando…';
+      document.getElementById('preApkActualizarTxt').textContent = 'No cierres la app, se reinicia sola.';
+      try {
+        android.actualizarApp();
+      } catch (e) {
+        window.T24_APK_error(e && e.message);
+      }
+    };
+  }
+
+  window.T24_APK_error = function (mensaje) {
+    var t = document.getElementById('preApkActualizarTxt');
+    var b = document.getElementById('preApkAhora');
+    if (t) t.textContent = 'No se pudo actualizar: ' + (mensaje || 'error') + '. Probá más tarde.';
+    if (b) {
+      b.disabled = false;
+      b.textContent = 'Reintentar';
+    }
+  };
+
+  /* ---------- Llamada al servidor ---------- */
+
+  function llamarUnaVez(fn, args, silencioso, idLlamada) {
+    var url = urlApi();
+    if (!url) return Promise.reject(new Error('La app no tiene configurada la dirección del servidor.'));
+    if (typeof navigator !== 'undefined' && navigator.onLine === false)
+      return Promise.reject(new Error('Sin conexión a internet.'));
+
+    var control = typeof AbortController === 'function' ? new AbortController() : null;
+    var reloj = setTimeout(function () {
+      if (control) control.abort();
+    }, TIEMPO_MAXIMO_MS);
+
+    return fetch(url, {
+      method: 'POST',
+      // text/plain evita el "preflight" CORS que Apps Script no responde.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(idLlamada ? { fn: fn, args: args, id: idLlamada } : { fn: fn, args: args }),
+      redirect: 'follow',
+      signal: control ? control.signal : undefined
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Servidor respondió ' + res.status);
+        return res.text();
+      })
+      .then(function (texto) {
+        var data;
+        try {
+          data = JSON.parse(texto);
+        } catch (e) {
+          throw new Error('Respuesta inválida del servidor.');
+        }
+        if (!data || data.ok !== true) throw new Error((data && data.error) || 'Error del servidor.');
+        return data.r;
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') { var ab = new Error('El servidor tardó demasiado en responder.'); ab.t24Abortado = true; throw ab; }
+        throw err instanceof Error ? err : new Error(String(err));
+      })
+      .then(
+        function (r) {
+          clearTimeout(reloj);
+          return r;
+        },
+        function (e) {
+          clearTimeout(reloj);
+          throw e;
+        }
+      );
+  }
+
+  /* 16/11/2026 — Llamadas que no se pierden.
+   * Si la conexión se corta mientras el servidor trabaja ("Failed to fetch": cambio de red, el equipo se
+   * suspendió, o un proceso largo como generar y mandar un reporte), el servidor igual termina y deja la
+   * respuesta guardada unos minutos. Acá se la va a buscar con el mismo número de llamada, en vez de mostrar
+   * un error de algo que en realidad se hizo (y evitar que se vuelva a tocar el botón y choque con el candado).
+   */
+  var SIN_RECUPERO_ = { T24_apiResultado: 1, T24_apiHuellaApp: 1, T24_apiAppApk: 1, T24_apiRegistrarErroresApk: 1, obtenerEstadoGlobalT24App: 1 }; // la sincronización global se repite sola
+  function esCorteDeRed_(e) {
+    if (!e || e.t24Abortado) return false;
+    var m = String(e.message || e);
+    return e.name === 'TypeError' || /failed to fetch|networkerror|network request failed|load failed/i.test(m);
+  }
+  function recuperarResultado_(id, errorOriginal, inicio) {
+    var limite = inicio + TIEMPO_MAXIMO_MS, desconocidos = 0;
+    return new Promise(function (resolver, rechazar) {
+      function intentar() {
+        if (Date.now() > limite) return rechazar(errorOriginal);
+        llamarUnaVez('T24_apiResultado', [id], true).then(function (r) {
+          r = r || {};
+          if (r.estado === 'LISTO') {
+            var s = r.salida || {};
+            if (s.ok === true) return resolver(s.r === undefined ? null : s.r);
+            return rechazar(new Error(s.error || 'Error del servidor.'));
+          }
+          if (r.estado === 'GRANDE') return rechazar(new Error('Se cortó la conexión, pero el servidor terminó. Actualizá la pantalla para ver el resultado.'));
+          if (r.estado === 'DESCONOCIDO' && ++desconocidos >= 4) return rechazar(errorOriginal);
+          setTimeout(intentar, 4000);
+        }, function () { setTimeout(intentar, 5000); });
+      }
+      setTimeout(intentar, 2500);
+    });
+  }
+  function llamar(fn, args, silencioso) {
+    if (SIN_RECUPERO_[fn]) return llamarUnaVez(fn, args, silencioso, '');
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    var inicio = Date.now();
+    return llamarUnaVez(fn, args, silencioso, id).catch(function (e) {
+      if (!esCorteDeRed_(e)) throw e;
+      return recuperarResultado_(id, e, inicio);
+    });
+  }
+
+  // Imita google.script.run: withSuccessHandler / withFailureHandler / withUserObject encadenables.
+  function corredor(ok, falla, usuario) {
+    return new Proxy(
+      {},
+      {
+        get: function (_, nombre) {
+          if (nombre === 'withSuccessHandler')
+            return function (f) {
+              return corredor(f, falla, usuario);
+            };
+          if (nombre === 'withFailureHandler')
+            return function (f) {
+              return corredor(ok, f, usuario);
+            };
+          if (nombre === 'withUserObject')
+            return function (u) {
+              return corredor(ok, falla, u);
+            };
+          if (typeof nombre !== 'string' || nombre === 'then') return undefined;
+          return function () {
+            var args = Array.prototype.slice.call(arguments);
+            llamar(nombre, args).then(
+              function (r) {
+                if (typeof ok !== 'function') return;
+                try {
+                  ok(r, usuario);
+                } catch (e) {
+                  avisarErrorApk('Al procesar ' + nombre, e);
+                }
+              },
+              function (e) {
+                if (typeof falla === 'function') {
+                  try {
+                    falla(e, usuario);
+                  } catch (e2) {
+                    avisarErrorApk('Al manejar el error de ' + nombre, e2);
+                  }
+                } else {
+                  console.error('[APK ' + nombre + ']', e);
+                  avisarErrorApk('Servidor (' + nombre + ')', e);
+                }
+              }
+            );
+          };
+        }
+      }
+    );
+  }
+
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  Object.defineProperty(window.google.script, 'run', {
+    configurable: true,
+    get: function () {
+      return corredor(null, null, undefined);
+    }
+  });
+
+  // Acceso directo con promesa, por si algún módulo nuevo lo prefiere.
+  window.T24_llamarServidor = function (fn, args) {
+    return llamar(fn, args);
+  };
+
+  /* ---------- Errores visibles (sólo APK) ----------
+   * En el celular no hay consola: si algo falla, se muestra un cartelito rojo abajo
+   * (se toca para cerrarlo). Así sabemos qué pasó en vez de quedar "cargando". */
+  var erroresMostrados = 0;
+  var erroresPorEnviar = [];
+  var envioProgramado = null;
+  // Los errores también se anotan en el Drive (ERRORES-APK-STOCK.txt) para poder revisarlos después.
+  function enviarErrores() {
+    envioProgramado = null;
+    if (!erroresPorEnviar.length) return;
+    var lote = erroresPorEnviar.splice(0, 20);
+    llamar('T24_apiRegistrarErroresApk', [lote], true).catch(function () {});
+  }
+  function avisarErrorApk(donde, e) {
+    var msg = String((e && (e.message || e.reason)) || e || 'error');
+    try {
+      console.error('[APK] ' + donde + ': ' + msg, e);
+    } catch (x) {}
+    if (String(donde).indexOf('T24_apiRegistrarErroresApk') === -1 && erroresPorEnviar.length < 40) {
+      var quien = '';
+      try {
+        quien = (JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO') || '{}').clave || '') + '';
+      } catch (x) {}
+      erroresPorEnviar.push({
+        cuando: new Date().toISOString(),
+        donde: String(donde).slice(0, 120),
+        error: msg.slice(0, 400),
+        pila: String((e && e.stack) || '').slice(0, 600),
+        usuario: quien.slice(0, 30),
+        seccion: String(location.hash || '').slice(0, 60),
+        equipo: (navigator.userAgent || '').slice(0, 120)
+      });
+      if (!envioProgramado) envioProgramado = setTimeout(enviarErrores, 4000);
+    }
+    if (erroresMostrados >= 3 || !document.body) return;
+    erroresMostrados++;
+    var d = document.createElement('div');
+    d.style.cssText =
+      'position:fixed;left:10px;right:10px;bottom:' + (10 + (erroresMostrados - 1) * 64) + 'px;z-index:100000;' +
+      'background:#b42318;color:#fff;border-radius:12px;padding:10px 12px;font:13px/1.35 system-ui,sans-serif;' +
+      'box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:520px;margin:0 auto;word-break:break-word';
+    d.textContent = 'Error en la app · ' + donde + ': ' + msg.slice(0, 220);
+    d.onclick = function () {
+      d.remove();
+    };
+    document.body.appendChild(d);
+  }
+  window.T24_APK_avisarError = avisarErrorApk;
+  window.addEventListener('error', function (ev) {
+    if (!ev || !ev.message) return; // errores de carga de imágenes, etc.
+    // Avisos inofensivos del navegador (no son errores reales): no se muestran.
+    if (/ResizeObserver loop|^Script error\.?$/i.test(String(ev.message))) return;
+    avisarErrorApk((ev.filename ? 'línea ' + ev.lineno : 'script'), ev.error || ev.message);
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    avisarErrorApk('promesa', ev && ev.reason);
+  });
+
+  /* ---------- google.script.history y google.script.url (como en la web) ----------
+   * Con esto el botón "Atrás" de Android vuelve al menú anterior en lugar de cerrar la app. */
+  var manejadorHistorial = null;
+  function ubicacion() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    return { hash: hash, parameter: {}, parameters: {} };
+  }
+  window.google.script.history = {
+    push: function (estado, params, hash) {
+      try {
+        history.pushState(estado, '', hash ? '#' + hash : location.href);
+      } catch (e) {}
+    },
+    replace: function (estado, params, hash) {
+      try {
+        history.replaceState(estado, '', hash ? '#' + hash : location.href);
+      } catch (e) {}
+    },
+    setChangeHandler: function (f) {
+      manejadorHistorial = typeof f === 'function' ? f : null;
+    }
+  };
+  window.addEventListener('popstate', function (ev) {
+    if (!manejadorHistorial) return;
+    try {
+      manejadorHistorial({ state: ev.state, location: ubicacion() });
+    } catch (e) {
+      avisarErrorApk('al volver atrás', e);
+    }
+  });
+  window.google.script.url = {
+    getLocation: function (cb) {
+      if (typeof cb === 'function') setTimeout(function () { cb(ubicacion()); }, 0);
+    }
+  };
+
+  /* ---------- Compartir, guardar e imprimir dentro de la APK ----------
+   * El WebView de Android no trae "compartir" ni descargas ni impresión: los conectamos a Android,
+   * así compartir una imagen por WhatsApp, guardarla o sacar un PDF funciona igual que en la web. */
+
+  function blobABase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var lector = new FileReader();
+      lector.onload = function () {
+        resolve(String(lector.result || '').split(',')[1] || '');
+      };
+      lector.onerror = function () {
+        reject(lector.error || new Error('No se pudo leer el archivo.'));
+      };
+      lector.readAsDataURL(blob);
+    });
+  }
+
+  function definir(obj, nombre, valor) {
+    try {
+      Object.defineProperty(obj, nombre, { configurable: true, writable: true, value: valor });
+    } catch (e) {
+      try {
+        obj[nombre] = valor;
+      } catch (e2) {}
+    }
+  }
+
+  if (android && typeof android.compartir === 'function') {
+    definir(navigator, 'canShare', function (datos) {
+      return !!datos;
+    });
+    definir(navigator, 'share', function (datos) {
+      datos = datos || {};
+      var archivos = Array.prototype.slice.call(datos.files || []);
+      return Promise.all(
+        archivos.map(function (f) {
+          return blobABase64(f).then(function (b64) {
+            return { name: f.name || 'imagen.png', type: f.type || 'application/octet-stream', b64: b64 };
+          });
+        })
+      ).then(function (lista) {
+        android.compartir(
+          JSON.stringify({ title: datos.title || '', text: datos.text || '', url: datos.url || '', files: lista })
+        );
+      });
+    });
+  }
+
+  // Links de descarga (<a download href="blob:..."> o "data:..."): se guardan en el celular.
+  function descargarEnlace(a) {
+    var href = a.getAttribute('href') || '';
+    if (!/^(blob:|data:)/i.test(href) || !android || typeof android.guardarArchivo !== 'function') return false;
+    var nombre = a.getAttribute('download') || 'archivo';
+    fetch(href)
+      .then(function (r) {
+        return r.blob();
+      })
+      .then(function (blob) {
+        return blobABase64(blob).then(function (b64) {
+          android.guardarArchivo(nombre, blob.type || 'application/octet-stream', b64);
+        });
+      })
+      .catch(function (e) {
+        console.error('[APK descarga]', e);
+      });
+    return true;
+  }
+  var clickOriginal = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.hasAttribute('download') && descargarEnlace(this)) return;
+    return clickOriginal.apply(this, arguments);
+  };
+  // jsPDF / FileSaver disparan el click con dispatchEvent sobre un link que ni está en la página.
+  var despacharOriginal = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && this.hasAttribute('download') && descargarEnlace(this)) return false;
+    return despacharOriginal.apply(this, arguments);
+  };
+  document.addEventListener(
+    'click',
+    function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[download]') : null;
+      if (a && descargarEnlace(a)) ev.preventDefault();
+    },
+    true
+  );
+
+  // Imprimir / guardar como PDF.
+  if (android && typeof android.imprimir === 'function') {
+    window.print = function () {
+      android.imprimir(document.title || 'Stock T24');
+    };
+    // Ventanas en blanco que se arman con document.write y después se imprimen (reportes).
+    var abrirOriginal = window.open;
+    window.open = function (url) {
+      // PDF/Excel generados en el momento (blob: o data:): se guardan/abren con Android.
+      if (url && /^(blob:|data:)/i.test(String(url))) {
+        var a = document.createElement('a');
+        a.href = String(url);
+        a.setAttribute('download', 'T24-' + Date.now() + (/pdf/i.test(String(url)) ? '.pdf' : ''));
+        descargarEnlace(a);
+        return null;
+      }
+      if (url && url !== 'about:blank') return abrirOriginal.apply(window, arguments);
+      var partes = [];
+      var doc = {
+        title: '',
+        open: function () {
+          partes = [];
+          return doc;
+        },
+        write: function () {
+          partes.push(Array.prototype.join.call(arguments, ''));
+        },
+        writeln: function () {
+          partes.push(Array.prototype.join.call(arguments, '') + '\n');
+        },
+        close: function () {}
+      };
+      var ventana = {
+        document: doc,
+        closed: false,
+        focus: function () {},
+        blur: function () {},
+        addEventListener: function () {},
+        removeEventListener: function () {},
+        close: function () {
+          ventana.closed = true;
+        },
+        print: function () {
+          android.imprimirHtml(partes.join(''), doc.title || document.title || 'Stock T24');
+        }
+      };
+      return ventana;
+    };
+  }
+
+  /* ---------- Precarga que se cortó: se retoma sola ----------
+   * La app ya baja de a poco lo que necesita cada usuario según sus menús
+   * (base, layout, stock, frescura, dashboard, control operativo, ingresos).
+   * Si algún paso falló por falta de señal, al volver la conexión o la app se reintenta.
+   * Cada paso revisa revisiones/fechas, así que lo que ya está al día no se vuelve a bajar. */
+  var ultimoReintentoPrecarga = 0;
+  function retomarPrecarga() {
+    try {
+      if (navigator.onLine === false || document.visibilityState === 'hidden') return;
+      if (typeof window.t24PrecargarVisualesInicio_ !== 'function' || !window.usuarioActivo) return;
+      var r = window.T24_PRECARGA_COMUN_RESULTADO_ || {};
+      var fallo = Object.keys(r).some(function (k) {
+        return r[k] && r[k].ok === false;
+      });
+      if (!fallo || Date.now() - ultimoReintentoPrecarga < 60000) return;
+      ultimoReintentoPrecarga = Date.now();
+      window.T24_PRECARGA_INICIO_CLAVE_ = '';
+      Promise.resolve(window.t24PrecargarVisualesInicio_(false)).catch(function () {});
+    } catch (e) {}
+  }
+  window.addEventListener('online', function () {
+    setTimeout(retomarPrecarga, 4000);
+  });
+  setInterval(retomarPrecarga, 3 * 60 * 1000);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      buscarVersionNueva(false);
+      setTimeout(retomarPrecarga, 3000);
+    }
+  });
+  // Versión nueva: a los 8 segundos de abrir (para no competir con la carga) y después cada 10 minutos.
+  setTimeout(function () {
+    buscarVersionNueva(true);
+  }, 8000);
+  setInterval(function () {
+    if (document.visibilityState === 'visible') buscarVersionNueva(false);
+  }, CADA_MS);
+})();
+</script>
+
+<base target="_top">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--g:#198754;--gd:#0b5438;--ink:#18251d;--muted:#68756d;--line:#dfe8e2;--soft:#f5f8f6;--red:#b42318;--redbg:#fff0f1;--warn:#8a5a00;--warnbg:#fff6dc}
+body{margin:0;background:#eef3ef;color:var(--ink);font-family:Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+.banner{display:block;width:100%;border-radius:18px;box-shadow:0 10px 30px rgba(8,78,48,.18);margin-bottom:12px;background:#0b5438;min-height:60px}
+.deps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.deps button{border:2px solid #cfd9d2;background:#fff;border-radius:14px;padding:14px 8px;font-weight:900;font-size:1rem;color:var(--ink);cursor:pointer}
+.deps button.on{background:var(--gd);border-color:var(--gd);color:#fff;box-shadow:0 6px 18px rgba(11,84,56,.25)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(20,60,35,.08);padding:16px;margin-bottom:12px}
+.card h2{font-size:1rem;margin:0 0 12px;color:var(--gd);letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:.78rem;font-weight:800;margin-bottom:5px}
+.field{width:100%;padding:12px;border:1px solid #ccd8d0;border-radius:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.field:focus{outline:2px solid rgba(25,135,84,.18);border-color:var(--g)}
+.hint{font-size:.75rem;color:var(--muted);margin-top:5px}
+.linea{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--soft)}
+.linea.ok{border-left:5px solid var(--g)}
+.linea.mal{border-left:5px solid #dc3545}
+.lineaTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.78rem;font-weight:900;color:var(--muted)}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:end}
+.codBox{display:flex;gap:6px}
+.codBox .field{min-width:0}
+.btnIcon{flex:0 0 46px;border:1px solid #ccd8d0;background:#fff;border-radius:11px;font-size:1.1rem;cursor:pointer}
+.quitar{border:0;background:none;color:#98a2b3;font-size:1.2rem;font-weight:900;cursor:pointer;padding:0 4px}
+.info{margin-top:8px;font-size:.86rem;line-height:1.3}
+.desc{font-weight:800}
+.sub{color:var(--muted);font-size:.76rem;margin-top:2px}
+.aviso{margin-top:8px;border-radius:10px;padding:8px 10px;font-size:.84rem;font-weight:800}
+.aviso.stock{background:var(--warnbg);color:var(--warn);border:1px solid #f3d48a}
+.aviso.mal{background:var(--redbg);color:var(--red);border:1px solid #f1b9be}
+.chips{display:grid;gap:6px;margin-top:8px}
+.chip{display:block;width:100%;text-align:left;border:1px solid #cfd9d2;background:#fff;border-radius:11px;padding:9px 10px;font:inherit;font-size:.84rem;cursor:pointer;color:var(--ink)}
+.chip b{display:block}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 15px;font-weight:900;font-size:.95rem;cursor:pointer}
+.btnSec{background:#fff;border:1px dashed #9fb3a6;color:var(--gd);width:100%}
+.btnLink{background:none;border:0;color:var(--gd);font-weight:900;text-decoration:underline;padding:6px 0;cursor:pointer;font-size:.84rem}
+.btnMain{background:var(--g);color:#fff;width:100%;font-size:1.05rem}
+.btnMain.alerta{background:#b26a00}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.msg{border-radius:12px;padding:11px 12px;margin:10px 0;font-size:.88rem}
+.msg.bad{background:var(--redbg);border:1px solid #f1b9be;color:var(--red)}
+.msg.warn{background:var(--warnbg);border:1px solid #f3d48a;color:var(--warn)}
+.msg.ok{background:#eaf7ef;border:1px solid #b9e2c8}
+.hidden{display:none!important}
+#retBuscador{position:fixed;inset:0;z-index:50;background:rgba(4,28,19,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:min(760px,100%);height:min(86vh,720px);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sheetHead{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.sheetHead .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheetHead b{color:var(--gd)}
+.resultados{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 14px 20px;flex:1}
+.res{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:11px 4px;font:inherit;cursor:pointer;color:var(--ink)}
+.res:active{background:var(--soft)}
+.res b{display:block;font-size:.9rem}
+.res span{font-size:.76rem;color:var(--muted)}
+.cont{font-size:.76rem;color:var(--muted);margin-top:6px}
+#retSplash{position:fixed;inset:0;z-index:99;background:#031b13;display:flex;align-items:center;justify-content:center;transition:opacity .3s,visibility .3s}
+#retSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+#retSplash img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.spLoader{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(88vw,460px);padding:12px 14px;border-radius:18px;background:rgba(1,39,27,.78);color:#dcffed;font-size:.76rem;font-weight:800}
+.spTrack{height:7px;border-radius:999px;background:rgba(230,255,241,.15);margin-top:8px;overflow:hidden}
+#retSpBar{height:100%;width:10%;background:linear-gradient(90deg,#11db83,#c7ffe2);transition:width .3s}
+.okBox{text-align:center;padding:24px 16px}
+.okBox .big{font-size:2.4rem}
+.resumen{text-align:left;font-size:.86rem;margin:12px 0;border-top:1px solid var(--line)}
+.resumen div{padding:7px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.fila{grid-template-columns:minmax(0,1fr) 96px}}
+</style>
+</head>
+<body>
+
+<div id="retSplash">
+  <img src="%%BASE%%img/form-retiros.webp" alt="">
+  <div class="spLoader"><div id="retSpMsg">Cargando productos con stock...</div><div class="spTrack"><div id="retSpBar"></div></div></div>
+</div>
+
+<div class="wrap" id="retApp">
+  <div class="deps">
+    <button type="button" data-dep="CAMPANA" onclick="retCambiarDep('CAMPANA')">CAMPANA</button>
+    <button type="button" data-dep="ESCOBAR 2" onclick="retCambiarDep('ESCOBAR 2')">ESCOBAR 2</button>
+  </div>
+
+  <div id="retForm">
+    <div class="card">
+      <h2>DATOS DEL RETIRO</h2>
+      <div class="grid">
+        <div><label for="retFecha">Fecha de retiro</label><input id="retFecha" class="field" type="date"></div>
+        <div><label for="retSolicitante">Quién solicita el retiro</label><input id="retSolicitante" class="field" maxlength="120" autocomplete="name"></div>
+        <div class="full"><label for="retEmail">Dirección de correo electrónico</label><input id="retEmail" class="field" type="email" inputmode="email" maxlength="150" autocomplete="email"></div>
+        <div><label for="retCuenta">Cuenta</label><input id="retCuenta" class="field" maxlength="120"></div>
+        <div><label for="retCeco">Ceco</label><input id="retCeco" class="field" maxlength="120"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>PRODUCTOS · <span id="retDepTitulo"></span></h2>
+      <div id="retLineas"></div>
+      <button type="button" class="btn btnSec" onclick="retAgregarLinea(true)">+ Agregar producto</button>
+      <div class="hint">Podés escribir el código SAP o el código Truck. Si no lo sabés, tocá 🔎 y buscalo por descripción. Las cantidades son en bultos.</div>
+    </div>
+
+    <div id="retMsg" class="msg hidden"></div>
+    <button id="retEnviar" type="button" class="btn btnMain" onclick="retEnviar()">ENVIAR SOLICITUD</button>
+  </div>
+
+  <div id="retOk" class="card hidden">
+    <div class="okBox">
+      <div class="big">✅</div>
+      <h2 style="font-size:1.2rem">Solicitud enviada</h2>
+      <div id="retOkTxt" class="hint"></div>
+      <div id="retOkResumen" class="resumen"></div>
+      <button type="button" class="btn btnMain" onclick="retNueva()">NUEVA SOLICITUD</button>
+    </div>
+  </div>
+</div>
+
+<div id="retBuscador" class="hidden" onclick="if(event.target===this)retCerrarBuscador()">
+  <div class="sheet">
+    <div class="sheetHead">
+      <div class="top"><b>Buscar por descripción · <span id="retBusDep"></span></b><button type="button" class="quitar" onclick="retCerrarBuscador()">✕</button></div>
+      <input id="retBusTexto" class="field" placeholder="Ej: quilmes 473, gin bosque, andes ipa..." autocomplete="off" oninput="retBuscarTexto(this.value)">
+      <div id="retBusCont" class="cont">Solo se muestran productos con stock en el depósito.</div>
+    </div>
+    <div id="retBusRes" class="resultados"></div>
+  </div>
+</div>
+
+<script>
+var RET = { dep: "%%dep%%" || "CAMPANA", cats: {}, cargando: {}, lineas: [], seq: 0, buscarLinea: null, consultas: {}, confirmarAviso: false, enviando: false };
+
+function retNorm(v) {
+  return String(v == null ? "" : v).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, " ").trim();
+}
+function retEsc(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function retSoloDigitos(v) { return String(v || "").replace(/\D+/g, ""); }
+function retCodigo(v) { const d = retSoloDigitos(v); return d ? String(Number(d)) : ""; }
+
+// ---------------- Catálogo ----------------
+
+function retCat() { return RET.cats[RET.dep] || null; }
+
+function retCargarCatalogo(dep, listo) {
+  if (RET.cats[dep]) { if (listo) listo(RET.cats[dep]); return; }
+  if (RET.cargando[dep]) { RET.cargando[dep].push(listo); return; }
+  RET.cargando[dep] = [listo];
+  google.script.run.withSuccessHandler(function (res) {
+    const espera = RET.cargando[dep] || []; delete RET.cargando[dep];
+    if (!res || res.status !== "OK") { retMsg("bad", (res && res.message) || "No se pudo cargar el stock del depósito. Recargá la página."); retSplashFin(); return; }
+    const items = (res.items || []).map(function (x) {
+      const trucks = String(x[1] || "").split(" ").filter(Boolean);
+      return { sap: String(x[0]), trucks: trucks, desc: String(x[2] || ""), stock: Number(x[3]) || 0, q: retNorm(x[0] + " " + trucks.join(" ") + " " + x[2]), dq: retNorm(x[2]) };
+    }).filter(function (it) { return it.stock > 0; });
+    const mapa = {};
+    items.forEach(function (it) {
+      [it.sap].concat(it.trucks).forEach(function (c) { (mapa[c] = mapa[c] || []).indexOf(it) < 0 && mapa[c].push(it); });
+    });
+    RET.cats[dep] = { items: items, mapa: mapa, porSap: items.reduce(function (o, it) { o[it.sap] = it; return o; }, {}) };
+    espera.forEach(function (f) { if (f) f(RET.cats[dep]); });
+  }).withFailureHandler(function (e) {
+    const espera = RET.cargando[dep] || []; delete RET.cargando[dep];
+    retMsg("bad", "Sin conexión con el servidor: " + (e && e.message ? e.message : e));
+    retSplashFin();
+  }).retirosCatalogoPublico(dep);
+}
+
+// ---------------- Depósito ----------------
+
+function retPintarDep() {
+  document.querySelectorAll("[data-dep]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-dep") === RET.dep); });
+  document.getElementById("retDepTitulo").textContent = RET.dep;
+  document.getElementById("retBusDep").textContent = RET.dep;
+}
+
+function retCambiarDep(dep) {
+  if (dep === RET.dep || RET.enviando) return;
+  RET.dep = dep;
+  RET.confirmarAviso = false;
+  retPintarDep();
+  retOcultarMsg();
+  retCargarCatalogo(dep, function () {
+    // Vuelve a validar cada línea con el stock del nuevo depósito.
+    RET.lineas.forEach(function (l) { if (l.codigo) retResolver(l, true); else retPintarLinea(l); });
+    retAvisosStock();
+  });
+}
+
+// ---------------- Líneas ----------------
+
+function retAgregarLinea(foco) {
+  const l = { id: ++RET.seq, codigo: "", item: null, opciones: null, estado: "", info: "", cantidad: "" };
+  RET.lineas.push(l);
+  const div = document.createElement("div");
+  div.className = "linea";
+  div.id = "retL" + l.id;
+  div.innerHTML =
+    '<div class="lineaTop"><span class="num"></span><button type="button" class="quitar" title="Quitar" onclick="retQuitarLinea(' + l.id + ')">✕</button></div>' +
+    '<div class="fila">' +
+      '<div><label>Código SAP o Truck</label><div class="codBox">' +
+        '<input class="field cod" inputmode="numeric" autocomplete="off" maxlength="12" oninput="retCodigoInput(' + l.id + ',this)" onchange="retCodigoListo(' + l.id + ')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();retCodigoListo(' + l.id + ');}">' +
+        '<button type="button" class="btnIcon" title="Buscar por descripción" onclick="retAbrirBuscador(' + l.id + ')">🔎</button>' +
+      '</div></div>' +
+      '<div><label>Bultos</label><input class="field cant" inputmode="numeric" autocomplete="off" maxlength="6" onfocus="this.select()" oninput="retCantidadInput(' + l.id + ',this)"></div>' +
+    '</div>' +
+    '<div class="info"></div><div class="avisoStock"></div>';
+  document.getElementById("retLineas").appendChild(div);
+  retNumerar();
+  if (foco) setTimeout(function () { const i = div.querySelector(".cod"); if (i) i.focus(); }, 30);
+  return l;
+}
+
+function retLinea(id) { return RET.lineas.find(function (l) { return l.id === id; }); }
+
+function retQuitarLinea(id) {
+  RET.lineas = RET.lineas.filter(function (l) { return l.id !== id; });
+  const el = document.getElementById("retL" + id); if (el) el.remove();
+  if (!RET.lineas.length) retAgregarLinea(false);
+  retNumerar(); retAvisosStock();
+}
+
+function retNumerar() {
+  RET.lineas.forEach(function (l, i) { const el = document.querySelector("#retL" + l.id + " .num"); if (el) el.textContent = "PRODUCTO " + (i + 1); });
+}
+
+var RET_TIMERS = {};
+function retCodigoInput(id, input) {
+  const limpio = retSoloDigitos(input.value);
+  if (limpio !== input.value) input.value = limpio;
+  const l = retLinea(id); if (!l) return;
+  clearTimeout(RET_TIMERS[id]);
+  if (!limpio) { l.codigo = ""; l.item = null; l.opciones = null; l.estado = ""; l.info = ""; retPintarLinea(l); retAvisosStock(); return; }
+  // Si el código coincide exacto con uno con stock, lo toma enseguida; si no, espera a que termine de escribir.
+  const cat = retCat(), c = retCodigo(limpio);
+  if (cat && cat.mapa[c] && cat.mapa[c].length === 1) { RET_TIMERS[id] = setTimeout(function () { retCodigoListo(id); }, 350); return; }
+  RET_TIMERS[id] = setTimeout(function () { retCodigoListo(id); }, 900);
+}
+
+function retCodigoListo(id) {
+  clearTimeout(RET_TIMERS[id]);
+  const l = retLinea(id); if (!l) return;
+  const input = document.querySelector("#retL" + id + " .cod");
+  const c = retCodigo(input ? input.value : "");
+  if (c === l.codigo && (l.item || l.estado === "BUSCANDO" || l.estado === "ELEGIR")) return;
+  l.codigo = c;
+  retResolver(l, false);
+}
+
+function retResolver(l, porCambioDep) {
+  l.item = null; l.opciones = null; l.info = "";
+  if (!l.codigo) { l.estado = ""; retPintarLinea(l); retAvisosStock(); return; }
+  const cat = retCat();
+  if (!cat) { l.estado = "BUSCANDO"; retPintarLinea(l); retCargarCatalogo(RET.dep, function () { retResolver(l, porCambioDep); }); return; }
+  const ops = cat.mapa[l.codigo] || [];
+  if (ops.length === 1) { l.item = ops[0]; l.estado = "OK"; }
+  else if (ops.length > 1) { l.opciones = ops; l.estado = "ELEGIR"; }
+  else {
+    const previa = RET.consultas[l.codigo];
+    if (previa) { retAplicarConsulta(l, previa); }
+    else {
+      l.estado = "BUSCANDO";
+      const codigo = l.codigo;
+      google.script.run.withSuccessHandler(function (r) {
+        RET.consultas[codigo] = r || { encontrado: false };
+        if (l.codigo === codigo && retLinea(l.id)) { retAplicarConsulta(l, RET.consultas[codigo]); retPintarLinea(l); retAvisosStock(); }
+      }).withFailureHandler(function () {
+        if (l.codigo === codigo) { l.estado = "NO_EXISTE"; retPintarLinea(l); }
+      }).retirosBuscarCodigoPublico(codigo);
+    }
+  }
+  retPintarLinea(l); retAvisosStock();
+}
+
+function retAplicarConsulta(l, r) {
+  if (r && r.encontrado && r.productos && r.productos.length) { l.estado = "SIN_STOCK"; l.info = r.productos[0].descripcion || ""; }
+  else { l.estado = "NO_EXISTE"; l.info = ""; }
+}
+
+function retElegir(id, sap) {
+  const l = retLinea(id), cat = retCat(); if (!l || !cat) return;
+  const it = cat.porSap[sap]; if (!it) return;
+  l.item = it; l.opciones = null; l.estado = "OK"; l.codigo = it.sap;
+  const input = document.querySelector("#retL" + id + " .cod");
+  if (input && retCodigo(input.value) !== it.sap && it.trucks.indexOf(retCodigo(input.value)) < 0) input.value = it.sap;
+  retPintarLinea(l); retAvisosStock();
+  const q = document.querySelector("#retL" + id + " .cant"); if (q && !q.value) q.focus();
+}
+
+// Productos con stock cuya descripción se parece (para cuando el pedido no tiene stock).
+function retSimilares(desc, max) {
+  const cat = retCat(); if (!cat) return [];
+  const ruido = { X: 1, ML: 1, CC: 1, LT: 1, LTS: 1, CJ: 1, UN: 1, UND: 1, DE: 1, LA: 1, EL: 1, CON: 1, SIN: 1, PACK: 1, GR: 1, KG: 1 };
+  const pal = retNorm(desc).split(" ").filter(function (w) { return w.length >= 2 && !ruido[w] && !/^\d+$/.test(w); });
+  if (!pal.length) return [];
+  const nums = retNorm(desc).split(" ").filter(function (w) { return /^\d+$/.test(w); });
+  return cat.items.map(function (it) {
+    const ws = it.dq.split(" ");
+    let s = 0;
+    pal.forEach(function (w, i) { if (ws.indexOf(w) >= 0) s += (i === 0 ? 3 : 2) + Math.min(w.length, 8) / 8; });
+    nums.forEach(function (n) { if (ws.indexOf(n) >= 0) s += 0.5; });
+    return { it: it, s: s };
+  }).filter(function (x) { return x.s >= 2; }).sort(function (a, b) { return b.s - a.s; }).slice(0, max || 8).map(function (x) { return x.it; });
+}
+
+function retChip(id, it) {
+  return '<button type="button" class="chip" onclick="retElegir(' + id + ',\'' + retEsc(it.sap) + '\')"><b>' + retEsc(it.desc) + '</b>' +
+    '<span class="sub">SAP ' + retEsc(it.sap) + (it.trucks.length ? ' · Truck ' + retEsc(it.trucks.join(" / ")) : '') + '</span></button>';
+}
+
+function retPintarLinea(l) {
+  const box = document.querySelector("#retL" + l.id + " .info"), card = document.getElementById("retL" + l.id);
+  if (!box || !card) return;
+  card.classList.toggle("ok", l.estado === "OK");
+  card.classList.toggle("mal", l.estado === "NO_EXISTE" || l.estado === "SIN_STOCK");
+  let h = "";
+  if (l.estado === "OK" && l.item) {
+    h = '<div class="desc">' + retEsc(l.item.desc) + '</div><div class="sub">SAP ' + retEsc(l.item.sap) + (l.item.trucks.length ? ' · Truck ' + retEsc(l.item.trucks.join(" / ")) : '') + '</div>';
+  } else if (l.estado === "ELEGIR") {
+    h = '<div class="sub">El código ' + retEsc(l.codigo) + ' corresponde a más de un producto. Elegí cuál:</div><div class="chips">' +
+      l.opciones.map(function (it) { return retChip(l.id, it); }).join("") + '</div>';
+  } else if (l.estado === "BUSCANDO") {
+    h = '<div class="sub">Buscando el código...</div>';
+  } else if (l.estado === "NO_EXISTE") {
+    h = '<div class="aviso mal">No encontramos ese código.</div><button type="button" class="btnLink" onclick="retAbrirBuscador(' + l.id + ')">¿Querés buscar por descripción?</button>';
+  } else if (l.estado === "SIN_STOCK") {
+    const sim = retSimilares(l.info, 6);
+    h = '<div class="aviso mal">' + retEsc(l.info || ("Código " + l.codigo)) + ' no tiene stock en ' + retEsc(RET.dep) + '.</div>' +
+      (sim.length ? '<div class="sub" style="margin-top:8px">Alternativas con stock:</div><div class="chips">' + sim.map(function (it) { return retChip(l.id, it); }).join("") + '</div>'
+                  : '<div class="sub" style="margin-top:6px">No encontramos alternativas parecidas con stock.</div>') +
+      '<button type="button" class="btnLink" onclick="retAbrirBuscador(' + l.id + ')">Buscar otra alternativa por descripción</button>';
+  }
+  box.innerHTML = h;
+}
+
+function retCantidadInput(id, input) {
+  const limpio = retSoloDigitos(input.value).replace(/^0+/, "");
+  if (limpio !== input.value) input.value = limpio;
+  const l = retLinea(id); if (!l) return;
+  l.cantidad = limpio;
+  RET.confirmarAviso = false; retBotonNormal();
+  retAvisosStock();
+}
+
+// "En depósito solo quedan X": suma lo pedido del mismo producto en todas las líneas.
+function retAvisosStock() {
+  const total = {};
+  RET.lineas.forEach(function (l) { if (l.item && Number(l.cantidad) > 0) total[l.item.sap] = (total[l.item.sap] || 0) + Number(l.cantidad); });
+  RET.lineas.forEach(function (l) {
+    const box = document.querySelector("#retL" + l.id + " .avisoStock"); if (!box) return;
+    l.aviso = "";
+    if (l.item && Number(l.cantidad) > 0 && total[l.item.sap] > l.item.stock) l.aviso = "En depósito solo quedan " + l.item.stock.toLocaleString("es-AR") + " bultos";
+    box.innerHTML = l.aviso ? '<div class="aviso stock">⚠️ ' + retEsc(l.aviso) + '</div>' : "";
+  });
+}
+
+// ---------------- Buscador por descripción ----------------
+
+function retAbrirBuscador(id) {
+  RET.buscarLinea = id;
+  const b = document.getElementById("retBuscador"), t = document.getElementById("retBusTexto");
+  b.classList.remove("hidden");
+  const l = retLinea(id);
+  t.value = l && l.estado === "SIN_STOCK" && l.info ? l.info.split(" ").slice(0, 2).join(" ") : "";
+  retBuscarTexto(t.value);
+  setTimeout(function () { t.focus(); }, 60);
+}
+
+function retCerrarBuscador() { document.getElementById("retBuscador").classList.add("hidden"); RET.buscarLinea = null; }
+
+var RET_BUS_TIMER = null;
+function retBuscarTexto(v) { clearTimeout(RET_BUS_TIMER); RET_BUS_TIMER = setTimeout(function () { retBuscarAhora(v); }, 120); }
+
+function retBuscarAhora(v) {
+  const res = document.getElementById("retBusRes"), cont = document.getElementById("retBusCont"), cat = retCat();
+  if (!cat) { res.innerHTML = ""; cont.textContent = "Cargando stock del depósito..."; retCargarCatalogo(RET.dep, function () { retBuscarAhora(v); }); return; }
+  const q = retNorm(v), pal = q.split(" ").filter(Boolean);
+  if (!pal.length) { res.innerHTML = ""; cont.textContent = cat.items.length.toLocaleString("es-AR") + " productos con stock en " + RET.dep + ". Escribí parte de la descripción."; return; }
+  const LIM = 80;
+  function puntaje_(it) {
+    let s = 0;
+    if (it.dq.indexOf(q) === 0) s += 50; else if (it.dq.indexOf(q) >= 0) s += 30;
+    pal.forEach(function (w) { if ((" " + it.q + " ").indexOf(" " + w) >= 0) s += 5; });
+    return s;
+  }
+  let lista = cat.items.filter(function (it) { return pal.every(function (w) { return it.q.indexOf(w) >= 0; }); });
+  let parcial = false;
+  if (!lista.length && pal.length > 1) {
+    // Si ninguno tiene todas las palabras, muestra los que tienen más coincidencias.
+    parcial = true;
+    lista = cat.items.map(function (it) { return { it: it, n: pal.filter(function (w) { return it.q.indexOf(w) >= 0; }).length }; })
+      .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.it; });
+  }
+  lista = lista.map(function (it) { return { it: it, s: puntaje_(it) }; }).sort(function (a, b) { return b.s - a.s || a.it.desc.localeCompare(b.it.desc); }).map(function (x) { return x.it; });
+  cont.textContent = lista.length ? (lista.length > LIM ? "Mostrando " + LIM + " de " + lista.length + ". Agregá otra palabra para achicar." : lista.length + (parcial ? " parecidos (no tienen todas las palabras)." : " resultado(s) con stock.")) : "Sin coincidencias con stock en " + RET.dep + ".";
+  res.innerHTML = lista.slice(0, LIM).map(function (it) {
+    return '<button type="button" class="res" onclick="retElegirBuscador(\'' + retEsc(it.sap) + '\')"><b>' + retEsc(it.desc) + '</b><span>SAP ' + retEsc(it.sap) + (it.trucks.length ? ' · Truck ' + retEsc(it.trucks.join(" / ")) : '') + '</span></button>';
+  }).join("");
+  res.scrollTop = 0;
+}
+
+function retElegirBuscador(sap) {
+  let l = retLinea(RET.buscarLinea);
+  if (!l) l = retAgregarLinea(false);
+  const it = retCat() && retCat().porSap[sap]; if (!it) return;
+  const input = document.querySelector("#retL" + l.id + " .cod"); if (input) input.value = it.sap;
+  retCerrarBuscador();
+  retElegir(l.id, sap);
+}
+
+// ---------------- Envío ----------------
+
+function retMsg(tipo, txt) { const m = document.getElementById("retMsg"); m.className = "msg " + tipo; m.innerHTML = txt; }
+function retOcultarMsg() { document.getElementById("retMsg").className = "msg hidden"; }
+function retBotonNormal() { const b = document.getElementById("retEnviar"); b.classList.remove("alerta"); b.textContent = "ENVIAR SOLICITUD"; }
+
+function retEnviar() {
+  if (RET.enviando) return;
+  retOcultarMsg();
+  const v = function (id) { return document.getElementById(id).value.trim(); };
+  const datos = { deposito: RET.dep, fechaRetiro: v("retFecha"), solicitante: v("retSolicitante"), email: v("retEmail"), cuenta: v("retCuenta"), ceco: v("retCeco") };
+  const faltan = [];
+  if (!datos.fechaRetiro) faltan.push("fecha de retiro");
+  if (!datos.solicitante) faltan.push("quién solicita");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) faltan.push("mail válido");
+  if (!datos.cuenta) faltan.push("cuenta");
+  if (!datos.ceco) faltan.push("ceco");
+  const usadas = RET.lineas.filter(function (l) { return l.codigo || l.cantidad; });
+  if (!usadas.length) faltan.push("al menos un producto");
+  const malas = [];
+  usadas.forEach(function (l, i) {
+    const n = RET.lineas.indexOf(l) + 1;
+    if (!l.item) malas.push("Producto " + n + ": código sin resolver o sin stock");
+    else if (!(Number(l.cantidad) > 0)) malas.push("Producto " + n + ": falta la cantidad de bultos");
+  });
+  if (faltan.length || malas.length) {
+    retMsg("bad", (faltan.length ? "Falta completar: <b>" + retEsc(faltan.join(", ")) + "</b>." : "") + (malas.length ? "<br>" + malas.map(retEsc).join("<br>") : ""));
+    return;
+  }
+  const conAviso = usadas.filter(function (l) { return l.aviso; });
+  if (conAviso.length && !RET.confirmarAviso) {
+    RET.confirmarAviso = true;
+    retMsg("warn", "⚠️ " + conAviso.length + " producto(s) piden más de lo que hay en " + retEsc(RET.dep) + ". Podés corregir la cantidad o enviar igual.");
+    const b = document.getElementById("retEnviar"); b.classList.add("alerta"); b.textContent = "ENVIAR IGUAL";
+    return;
+  }
+  datos.lineas = usadas.map(function (l) { return { sap: l.item.sap, cantidad: Number(l.cantidad), ingresado: l.codigo }; });
+  RET.enviando = true;
+  const btn = document.getElementById("retEnviar"); btn.disabled = true; btn.textContent = "ENVIANDO...";
+  google.script.run.withSuccessHandler(function (r) {
+    RET.enviando = false; btn.disabled = false; retBotonNormal(); RET.confirmarAviso = false;
+    if (!r || r.status !== "OK") { retMsg("bad", retEsc((r && r.message) || "No se pudo enviar. Probá de nuevo.")); return; }
+    document.getElementById("retForm").classList.add("hidden");
+    document.getElementById("retOk").classList.remove("hidden");
+    document.getElementById("retOkTxt").textContent = "Depósito " + r.deposito + " · " + r.lineas + " producto(s) · ID " + r.id + (r.mail && r.mail !== "OK" ? " · " + r.mail : "");
+    document.getElementById("retOkResumen").innerHTML = usadas.map(function (l) { return "<div><b>" + retEsc(l.cantidad) + " bultos</b> · " + retEsc(l.item.desc) + " <span class='sub'>(SAP " + retEsc(l.item.sap) + ")</span></div>"; }).join("");
+    window.scrollTo(0, 0);
+  }).withFailureHandler(function (e) {
+    RET.enviando = false; btn.disabled = false; retBotonNormal();
+    retMsg("bad", "No se pudo enviar: " + retEsc(e && e.message ? e.message : e));
+  }).retirosEnviarSolicitudPublico(datos);
+}
+
+function retNueva() {
+  // Conserva quién pide, mail, cuenta y ceco; limpia fecha y productos.
+  document.getElementById("retFecha").value = "";
+  RET.lineas = []; document.getElementById("retLineas").innerHTML = "";
+  retAgregarLinea(false);
+  RET.cats = {}; RET.consultas = {};
+  retCargarCatalogo(RET.dep, function () {});
+  document.getElementById("retOk").classList.add("hidden");
+  document.getElementById("retForm").classList.remove("hidden");
+  retOcultarMsg(); window.scrollTo(0, 0);
+}
+
+// ---------------- Inicio ----------------
+
+function retSplashFin() { const s = document.getElementById("retSplash"); document.getElementById("retSpBar").style.width = "100%"; setTimeout(function () { s.classList.add("hide"); }, 250); }
+
+(function () {
+  if (RET.dep !== "ESCOBAR 2") RET.dep = "CAMPANA";
+  const hoy = new Date(), f = document.getElementById("retFecha");
+  f.min = hoy.getFullYear() + "-" + String(hoy.getMonth() + 1).padStart(2, "0") + "-" + String(hoy.getDate()).padStart(2, "0");
+  retPintarDep();
+  retAgregarLinea(false);
+  document.getElementById("retSpBar").style.width = "45%";
+  retCargarCatalogo(RET.dep, function () { retSplashFin(); });
+  // Deja precargado el otro depósito para que el cambio sea instantáneo.
+  setTimeout(function () { retCargarCatalogo(RET.dep === "CAMPANA" ? "ESCOBAR 2" : "CAMPANA", function () {}); }, 2500);
+  setTimeout(retSplashFin, 9000);
+})();
+</script>
+</body>
+</html>

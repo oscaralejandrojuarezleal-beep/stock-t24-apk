@@ -1,0 +1,140 @@
+
+  .cc-dia-card {
+    border: 1px solid #cfe3d6;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    height: 100%;
+  }
+
+  .cc-dia-title {
+    background: #198754;
+    color: #fff;
+    padding: 9px 11px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .cc-tabla-dia {
+    margin-bottom: 0;
+    font-size: .75rem;
+  }
+
+  .cc-tabla-dia th {
+    background: #d9ead3 !important;
+    color: #183c24;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-size: .68rem;
+  }
+
+  .cc-tabla-dia td {
+    text-align: right;
+    padding: 3px 5px;
+  }
+
+  .cc-tabla-dia td:first-child {
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .cc-p-negativa {
+    background: #fff0df !important;
+    color: #8a4500 !important;
+    font-weight: 700;
+  }
+
+  .cc-cum-positivo {
+    background: #fde7e9 !important;
+    color: #a61b29 !important;
+    font-weight: 800;
+  }
+
+  .cc-kpi {
+    border: 1px solid #d9e5de;
+    border-radius: 11px;
+    background: #fff;
+    padding: 12px;
+    height: 100%;
+  }
+
+  .cc-kpi-label {
+    color: #6c757d;
+    font-size: .72rem;
+  }
+
+  .cc-kpi-value {
+    margin-top: 3px;
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .cc-kpi.cc-kpi-alerta {
+    border-left: 5px solid #dc3545;
+  }
+
+  .cc-kpi.cc-kpi-revisar {
+    border-left: 5px solid #fd7e14;
+  }
+
+  .cc-kpi.cc-kpi-ok {
+    border-left: 5px solid #198754;
+  }
+
+  .cc-kpi-sub {
+    margin-top: 3px;
+    color: #6c757d;
+    font-size: .68rem;
+    line-height: 1.25;
+  }
+
+  .cc-resumen-texto {
+    line-height: 1.55;
+  }
+
+  .cc-chart-wrap {
+    position: relative;
+    height: 330px;
+  }
+
+
+
+  .cc-analisis-dia {
+    border: 1px solid #d9e5de;
+    border-radius: 10px;
+    padding: 12px;
+    background: #f8fbf9;
+    height: 100%;
+  }
+
+  .cc-analisis-dia.d-none {
+    display: none !important;
+  }
+
+  .cc-obs-item {
+    border-left: 4px solid #6c757d;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: #fff;
+    border-radius: 5px;
+    font-size: .82rem;
+  }
+
+  .cc-obs-alerta { border-left-color: #dc3545; }
+  .cc-obs-revisar { border-left-color: #fd7e14; }
+  .cc-obs-info { border-left-color: #0d6efd; }
+  .cc-obs-ok { border-left-color: #198754; }
+  .cc-dia-detalle {
+    margin-top: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .cc-chart-wrap {
+      height: 280px;
+    }
+
+    .cc-tabla-dia {
+      font-size: .68rem;
+    }
+  }
