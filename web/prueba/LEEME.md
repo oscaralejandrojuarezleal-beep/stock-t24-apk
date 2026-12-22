@@ -23,3 +23,8 @@ Estilo fijo para todos los menús: vidrio verde sobre fondo casi negro (clara: m
 ## Muestra de TODOS los menús (`web/muestra` → `/prueba/muestra/`)
 Datos de ejemplo, sin servidor. `datos.js` base única · `motor.js` piezas (casillas que filtran y giran, ronda, rotor de a uno, tablas, formularios, plano) · `menus1/2/3.js` qué muestra cada menú · `arranque.js` marco, menús y novedades. KPI's, Resumen y Críticos están en `index.html`.
 Para sumar un menú: `menu(id, grupo, nombre, depósito => ({big, bt, st, ga, acc, lado, bl:[...]}))`.
+
+## App conectada (`web/app/real.js` → `/prueba/app/`)
+Las mismas pantallas de `web/muestra` con datos reales. `real.js` pide, guarda copia en el equipo y deja los datos con la forma de `datos.js`. `X('clave')` es el dato propio de un menú. Sólo entra ADMIN y sólo lee (mismo resguardo `prueba.js` + `leer.txt`).
+No usar `ccVerTodoApp` ni `ccResEstadoApp`: ponen en marcha la actualización del circuito. Tampoco `vpsAnalisisApp`: guarda el análisis.
+Clara y oscura: `web/muestra/tema.css`. Saludo de enero: `web/muestra/saludo.js`.
