@@ -18,3 +18,4 @@ los movimientos hechos en la prueba quedarían en cola y se mandarían como real
 ## App nueva (`web/nueva` → `/prueba/nueva/`)
 Escrita de cero, sin las pantallas viejas. `datos.js` sesión, servidor y copia en el equipo · `movimiento.js` y `ubicaciones.js` reglas sin pantalla · `ingresos.js` pantalla · `estilo.css` diseño.
 Guardar está cortado: arma el registro y no lo envía. Falta en Ingresos y Egresos: editar, anular y reabrir DT, control de precargas, fotos de rotura, impresión de carteles, alta de código nuevo, histórico de más de 7 días. Precargar despacho va con el menú Despachos.
+Estilo fijo para todos los menús: vidrio verde sobre fondo casi negro (clara: misma pantalla en blanco), egresos menta, ingresos azul, títulos con "+". Los gráficos nacen abajo y ocupan toda la tarjeta. Texto con contraste 4,5 o más.
