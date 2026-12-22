@@ -38,3 +38,9 @@ No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: 
 **El saludo está apagado** (`SAL_ON=false`): ni automático ni en notificaciones, en la prueba y en la clásica. No prenderlo ni subirlo a la clásica sin el OK de Oscar con fecha.
 
 `consultarRedBullStockDiarioWebHtml` no la usa la app conectada: cada consulta reescribe la hoja RB_STOCK_DIARIO con el mes pedido. Para conectar Histórico Red Bull y el análisis de FEFO hace falta una consulta nueva en el servidor que sólo lea.
+
+## Acciones de todos los menús (22/12/2026)
+- `muestra/viajes.js`: ingreso manual, precarga con ubicación sugerida, egreso, despacho, faltantes, editor, histórico. `logica2.js` y `catalogo.js` son copias literales de la clásica: no se editan, se vuelven a copiar.
+- `muestra/acciones.js`: el mapa `AX['menú|botón']` dice qué función del servidor corresponde a cada botón y con qué datos. Todo queda como práctica en el equipo (`OPS`); nada se manda.
+- `ovl()` aplica esos cambios sobre las tablas y los saca al deshacer.
+- No conectado a propósito: `vpsAnalisisApp`, `consultarRedBullStockDiarioWebHtml`, `fefoGenerarAnalisisApp`, `rcoListaAdminApp` y el cumplimiento anual, porque al consultar también escriben. Avisos y notificaciones: apagados.
