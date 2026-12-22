@@ -82,4 +82,7 @@ if (sobran.length) { console.log("No las pide ninguna pantalla: " + sobran.join(
   if (!h.includes("<!--RESGUARDO-->")) throw new Error("La app nueva perdió el resguardo de solo lectura");
   writeFileSync(join(des, "index.html"), h.replace("<!--RESGUARDO-->", () => `<script>window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/nueva\\/[^/]*$/,'');</script>\n<script>${resguardo}</script>`).replaceAll("%%V%%", v));
 }
-cpSync(join(PRU, "..", "muestra"), join(SAL, "muestra"), { recursive: true }); // Muestra de diseño: datos de ejemplo, sin servidor
+cpSync(join(PRU, "..", "muestra"), join(SAL, "muestra"), { recursive: true }); { // Cada publicación lleva su número: así nunca se mezcla ni queda abierta una versión vieja
+  const M = join(SAL, "muestra"), n = hash(readdirSync(M).sort().map((f) => readFileSync(join(M, f)).toString("base64")).join("|")).slice(0, 10), i = join(M, "index.html");
+  writeFileSync(i, readFileSync(i, "utf8").replace(/(src|href)="([\w]+\.(js|css))"/g, `$1="$2?v=${n}"`).replace("<head>", `<head><script>window.MV="${n}"</script>`)); writeFileSync(join(M, "version.txt"), n);
+} // Muestra de diseño: datos de ejemplo, sin servidor
