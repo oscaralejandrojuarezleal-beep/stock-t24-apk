@@ -9,7 +9,7 @@ const MENUS = [
   ['Frescura', ['Análisis de Frescura', 'Reporte Frescura', 'Críticos', 'FEFO semanal', 'Frescura Red Bull', 'Histórico Red Bull']],
   ['Stock', ['Stock y maestro', 'Inventarios', 'Revisiones', 'Pendientes', 'Movimientos', 'Trazabilidad', 'Histórico de Stock', 'Histórico de roturas']],
   ['Indicadores', ['KPI’s', 'KXMIL', 'Confiabilidad', 'FEFO rotación', 'Circuito de Camiones']],
-  ['Control', ['Control Operativo', 'Novedades', '*Reportes semanales', 'Envío de reportes', 'Actualizar base', 'Registro de actividad', 'Configuraciones', 'Portal de Empleados']],
+  ['Control', ['Control Operativo', 'Novedades', '*Reportes semanales', 'Paletas CHEP', 'Envío de reportes', 'Actualizar base', 'Registro de actividad', 'Configuraciones', 'Portal de Empleados']],
 ];
 const PANTALLAS = { 'Ingresos y Egresos': ingresos, 'Reportes semanales': reportes };
 let actual = location.hash === '#reportes' ? 'Reportes semanales' : 'Ingresos y Egresos';

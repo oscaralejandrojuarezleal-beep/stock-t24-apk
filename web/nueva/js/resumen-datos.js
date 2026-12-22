@@ -64,6 +64,7 @@ const F = { // f(dep, mes o año) → dato ya resumido
   },
   foto: async (dep, m) => { const r = await pedir('fotoStockResumenApp', { ctx: contexto(), deposito: dep, desde: m + '-01', hasta: finDe(m) }); return r.dias.length ? { dias: r.dias, casos: r.casos, primera: r.primera, ultima: r.ultima } : null; },
   extra: async (dep, m, forzar) => { const r = await pedir('resumenMesExtraApp', { ctx: contexto(), deposito: dep, mes: m, recalcular: !!forzar }); return { stock: r.stock, rot: r.roturas && r.roturas.map((x) => ({ s: sk(aFecha(x.f)), c: x.c, t: x.t, b: x.b })), rb: r.rb, err: r.errores || [] }; },
+  ocup: async (dep) => { const r = await pedir('resumenOcupacionApp', { ctx: contexto(), deposito: dep }); return { ...r, naves: r.naves || [] }; },
   // Por año
   kx: async (dep, a) => (await pedir('consultarKxmilInternasWebHtml', { deposito: dep, anio: +a })).data.filter((x) => num(x.salidasMesBultos) > 0).map((x) => ({ m: `${a}-${p2(x.mes)}`, sal: x.salidasMesBultos, op: x.operativaBultos, es: x.estibaBultos, di: x.diferenciaInventarioBultos, tot: x.totalGlobalBultos, lim: x.limiteBultos, limP: x.limiteValor * 100, d: x.fechaInvAnterior, h: x.fechaInvActual, ab: x.periodoAbierto })),
   cmq: async (dep, a) => ((await pedir('kxmilCmqPanelApp', { ctx: contexto(), deposito: dep, anio: +a, cantidadAnios: 2 })).series[a] || []).filter((x) => num(x.kxmilPorcentaje) !== null).map((x) => ({ m: `${a}-${p2(x.mes)}`, v: Number(x.kxmilPorcentaje), o: x.observacion || '' })),
@@ -72,18 +73,19 @@ const F = { // f(dep, mes o año) → dato ya resumido
   der: async (dep, a) => (await pedir('rdsSalidasApp', { ctx: contexto(), deposito: dep, anio: +a })).viajes.filter((v) => !v.ignorado).map((v) => { const f = aFecha(v.fecha), D = v.detalle || []; return { m: iso(f).slice(0, 7), f: iso(f), s: sk(f), n: v.viajes || 1, box: num(v.box), b: D.reduce((s, x) => s + (x.bultos || 0), 0), it: D.reduce((s, x) => s + (x.items || 0), 0), de: D.map((x) => x.destino).filter(Boolean).join(' / '), ref: v.referencia || '' }; }),
 };
 const COMUN = { pallets: 1, rb: 1 }, ANUAL = ['kx', 'cmq', 'conf', 'fefo', 'der'], MENSUAL = ['viajes', 'pallets', 'perm', 'rot', 'ven', 'rb', 'foto', 'extra'];
-export const faltaServidor = { extra: false, foto: false, porPrueba: false };
+export const faltaServidor = { extra: false, foto: false, ocup: false };
+const NUEVAS = /^(extra|foto|ocup)$/; // funciones que pueden no estar todavía en el servidor
 const mem = new Map(), curso = new Map();
 async function traer(src, dep, k, forzar) {
   const id = `res${VER}|${src}|${COMUN[src] ? 'TODOS' : dep}|${k}`;
   if (curso.has(id)) return curso.get(id);
-  const hoy = iso(new Date()), anual = k.length === 4, cerrado = !anual && iso(new Date(+k.slice(0, 4), +k.slice(5), 6)) < hoy, vale = cerrado ? 30 * 864e5 : anual ? 36e5 : 2 * 36e5;
+  const hoy = iso(new Date()), ahora = k === 'ahora', anual = k.length === 4, cerrado = !ahora && !anual && iso(new Date(+k.slice(0, 4), +k.slice(5), 6)) < hoy, vale = ahora ? 6e5 : cerrado ? 30 * 864e5 : anual ? 36e5 : 2 * 36e5;
   const tarea = (async () => {
     if (!forzar) { const c = mem.get(id) || await leer(id); if (c && Date.now() - c.ts < vale) { mem.set(id, c); return c.v; } }
-    if ((src === 'extra' || src === 'foto') && faltaServidor[src]) return null;
+    if (NUEVAS.test(src) && faltaServidor[src]) return null;
     try { const v = await (src === 'rb' ? unoAUno : general)(() => F[src](dep, k, forzar)), c = { ts: Date.now(), v }; mem.set(id, c); guardar(id, c); return v; }
     catch (e) {
-      if (src === 'extra' || src === 'foto') { faltaServidor[src] = true; return null; }
+      if (NUEVAS.test(src) && /no permitida/i.test(e.message)) { faltaServidor[src] = true; return null; }
       const c = mem.get(id) || await leer(id); if (c) return c.v; throw e; // sin conexión: lo último guardado
     }
   })();
@@ -92,13 +94,13 @@ async function traer(src, dep, k, forzar) {
 /** Carga un período. avisa(datos, hechos, total) después de cada parte. liviano: sólo lo barato (para comparar contra semestres y años). */
 export async function cargar(p, deps, avisa, { forzar = false, liviano = false } = {}) {
   const D = {}; deps.forEach((d) => { D[d] = { errores: [] }; }); const L = [];
-  deps.forEach((d) => { ANUAL.forEach((s) => L.push([s, d, String(p.anio)])); (liviano ? ['rot'] : MENSUAL).forEach((s) => p.meses.forEach((m) => L.push([s, d, m]))); });
+  deps.forEach((d) => { if (!liviano) L.push(['ocup', d, 'ahora']); ANUAL.forEach((s) => L.push([s, d, String(p.anio)])); (liviano ? ['rot'] : MENSUAL).forEach((s) => p.meses.forEach((m) => L.push([s, d, m]))); });
   let n = 0; const visto = {};
   await Promise.all(L.map(async ([s, d, k]) => {
     let v = null; const f1 = forzar && !(COMUN[s] && visto[s + k]); visto[s + k] = 1;
     try { v = await traer(s, d, k, f1); } catch (e) { D[d].errores.push(`${s} ${k}: ${e.message}`); }
     const o = D[d]; if (s === 'fefo') v = (v || {})[d] || []; if (s === 'pallets' && v) v = v[d];
-    if (k.length === 4) o[s] = (v || []).filter((x) => p.todos.includes(x.m)); else (o[s] || (o[s] = {}))[k] = v;
+    if (k === 'ahora') o[s] = v; else if (k.length === 4) o[s] = (v || []).filter((x) => p.todos.includes(x.m)); else (o[s] || (o[s] = {}))[k] = v;
     n++; avisa(D, n, L.length);
   }));
   return D;
@@ -120,10 +122,11 @@ export function resumir(D, deps, p) {
   const E = A('fefo'); if (E.length) r.fefo = { v: suma(E, (x) => x.v) / E.length, L: E, mal: E.filter((x) => x.v > 0).sort((a, b) => b.v - a.v) };
   const Q = A('der'); if (Q.length) r.der = { n: suma(Q, (x) => x.n), box: suma(Q, (x) => x.box), b: suma(Q, (x) => x.b), sin: Q.filter((x) => x.box === null).length, L: Q.sort((a, b) => a.f < b.f ? -1 : 1) };
   const X = deps.flatMap((d) => p.meses.map((m) => ({ d, m, x: D[d] && D[d].extra && D[d].extra[m] })).filter((z) => z.x));
+  const Oc = deps.map((d) => D[d] && D[d].ocup).filter(Boolean); if (Oc.length === deps.length) r.ocup = { pal: suma(Oc, (x) => x.pal), cap: suma(Oc, (x) => x.cap), hora: Oc[0].hora, fuera: suma(Oc, (x) => x.fuera), naves: Oc.flatMap((x, i) => x.naves.map((n) => ({ ...n, dep: deps[i] }))) };
   const S = X.filter((z) => z.x.stock && z.x.stock.dias.length); if (S.length) {
     const G = {}; S.forEach((z) => z.x.stock.dias.forEach((y) => { const o = G[y.fecha] || (G[y.fecha] = { v: 0, n: 0 }); o.v += y.pallets; o.n++; })); const dias = Object.keys(G).sort().filter((f) => G[f].n === new Set(S.map((z) => z.d)).size).map((f) => ({ f, v: G[f].v }));
-    const P = {}; S.forEach((z) => z.x.stock.prod.forEach((y) => { const n = z.x.stock.dias.length, o = P[y.c] || (P[y.c] = { c: y.c, d: y.d, pd: 0, sal: 0, dd: {}, rev: 0 }); o.pd += y.prom * n; o.sal += y.sal; o.rev |= y.rev; }));
-    const N = dias.length; if (N) r.stock = { dias, prom: suma(dias, (x) => x.v) / N, max: dias.reduce((a, b) => b.v > a.v ? b : a), min: dias.reduce((a, b) => b.v < a.v ? b : a), prod: Object.values(P).map((o) => ({ c: o.c, d: o.d, sal: o.sal, prom: o.pd / N, dias: !o.rev && o.sal >= 1 ? o.pd / o.sal : null, rev: o.rev })) };
+    const P = {}; S.forEach((z) => z.x.stock.prod.forEach((y) => { const n = z.x.stock.dias.length, o = P[y.c] || (P[y.c] = { c: y.c, d: y.d, cat: y.cat, pd: 0, sal: 0, dd: {}, rev: 0 }); o.pd += y.prom * n; o.sal += y.sal; o.rev |= y.rev; }));
+    const N = dias.length, cp = {}; S.forEach((z) => { cp[z.d] = z.x.stock.cap; }); if (N) r.stock = { cap: suma(Object.values(cp), (x) => x), real: S.flatMap((z) => z.x.stock.dias).filter((y) => y.real).map((y) => y.fecha).sort()[0] || '', dias, prom: suma(dias, (x) => x.v) / N, max: dias.reduce((a, b) => b.v > a.v ? b : a), min: dias.reduce((a, b) => b.v < a.v ? b : a), prod: Object.values(P).map((o) => ({ c: o.c, d: o.d, cat: o.cat, sal: o.sal, prom: o.pd / N, dias: !o.rev && o.sal >= 1 ? o.pd / o.sal : null, rev: o.rev })) };
   }
   const Z = X.filter((z) => z.x.rb).map((z) => z.x.rb), T = {}; if (Z.length) ['contenedores', 'palletsIngresados', 'palletsReprocesados', 'bultosReprocesados', 'rotContenedor', 'rotReproceso', 'rotOperativa'].forEach((k) => { T[k] = suma(Z, (x) => x[k]); });
   const B = p.meses.map((m) => D[deps[0]] && D[deps[0]].rb && D[deps[0]].rb[m]).filter(Boolean), bd = B.flatMap((x) => x.D);
