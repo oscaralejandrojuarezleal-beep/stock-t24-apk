@@ -1,10 +1,10 @@
 // Reportes semanales › Resumen: mes, trimestre, semestre o año; por depósito o general.
 import { estado, servidor, contexto, esAdmin, puedeCambiarDep } from './datos.js';
 import { $, $$, esc, n, corto, aviso, hoja, ddmm, rueda } from './util.js';
-import { DEPS, MES, MESL, LARGO, periodo, anterior, siguiente, cargar, resumir, semana, lunesDe, aFecha, iso, faltaServidor } from './resumen-datos.js';
+import { DEPS, MES, MESL, LARGO, periodo, anterior, siguiente, cargar, resumir, doce, semana, lunesDe, aFecha, iso, faltaServidor } from './resumen-datos.js';
 
 const G = 'T24_REPORTES', g0 = (() => { try { return JSON.parse(localStorage.getItem(G) || '{}'); } catch { return {}; } })();
-let caja, tipo = LARGO[g0.tipo] ? g0.tipo : 'M', todos = false, P, D = null, DA = null, R, A, hechos = 0, total = 0, turno = 0, ronda = 0, vueltas = new Set(), pinto = 0, abiertos = new Set(['rot']), verPct = true;
+let caja, tipo = LARGO[g0.tipo] ? g0.tipo : 'M', todos = false, P, D = null, DA = null, D12 = null, R, A, hechos = 0, total = 0, turno = 0, ronda = 0, vueltas = new Set(), pinto = 0, abiertos = new Set(['rot']), verPct = true;
 const recordar = () => localStorage.setItem(G, JSON.stringify({ tipo }));
 const nomDep = (d) => d === 'CAMPANA' ? 'Campana' : 'Escobar 2', deps = () => todos ? DEPS : [estado.dep], donde = () => todos ? 'Campana y Escobar 2' : nomDep(estado.dep);
 const inicial = () => { const h = new Date(), m = new Date(h.getFullYear(), h.getMonth() - 1, 1); P = tipo === 'M' ? periodo('M', m.getFullYear(), m.getMonth()) : periodo(tipo, h.getFullYear(), Math.floor(h.getMonth() / LARGO[tipo])); };
@@ -35,11 +35,12 @@ function resumen() {
   pedir();
 }
 async function pedir(forzar) {
-  const t = ++turno; D = DA = R = A = null; vueltas.clear(); ronda = 0; hechos = 0; total = 1;
+  const t = ++turno; D = DA = D12 = R = A = null; vueltas.clear(); ronda = 0; hechos = 0; total = 1;
   $('#perN').textContent = P.nombre; $('[data-p="1"]').disabled = !siguiente(P).meses.length; $('[data-p="-1"]').disabled = anterior(P).anio < 2026;
   $('#res').innerHTML = '<div class="hueco alto"></div><div class="hueco"></div>'; progreso();
   const av = (k) => (d, h, tt) => { if (t !== turno) return; if (k) { DA = d; if (h === tt) pronto(); } else { D = d; hechos = h; total = tt; progreso(); pronto(); } };
   await cargar(P, deps(), av(0), { forzar }); if (t !== turno) return;
+  doce(P, deps()).then((x) => { if (t === turno) { D12 = x; pronto(); } });
   const q = anterior(P); if (q.anio >= 2026) await cargar(q, deps(), av(1), { liviano: P.tipo === 'S' || P.tipo === 'A' });
 }
 const pronto = () => { clearTimeout(pinto); pinto = setTimeout(pintar, 90); };
@@ -106,7 +107,7 @@ function barras(W, H, t, lab, S, o = {}) { // S: [{c, v[]}] lado a lado, o apila
   const b = H - 20, N = lab.length, tot = lab.map((_, i) => o.api ? S.reduce((s, x) => s + (x.v[i] || 0), 0) : Math.max(...S.map((x) => x.v[i] || 0))), M = Math.max(...tot, o.lim || 0) || 1, k = (b - 18) / M, w = W / N, an = Math.min(o.api || S.length === 1 ? 54 : 60, w * .76), fm = o.f || ((v) => v >= 10000 ? f1(v / 1000, 1) + 'k' : f1(v, o.d || 0)); let x = '';
   lab.forEach((l, i) => {
     const cx = w * (i + .5); let y = b;
-    S.forEach((s, j) => { const v = s.v[i]; if (!v) return; const h = Math.max(2, v * k), aw = o.api ? an : an / S.length - (S.length > 1 ? 2 : 0), bx = o.api ? cx - an / 2 : cx - an / 2 + j * an / S.length + (S.length > 1 ? 1 : 0); y = o.api ? y - h : b - h; const r = Math.min(5, aw / 2, h); x += `<path class="ba" style="fill:${COL[o.col ? o.col(v, i) : s.c]}" d="M${bx} ${y + h}v${r - h}q0-${r} ${r}-${r}h${aw - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`; if (!o.api && (o.siempre || N * S.length <= 14 || aw > 24)) x += `<text class="num" x="${bx + aw / 2}" y="${y - 5}">${fm(v)}</text>`; });
+    S.forEach((s, j) => { const v = s.v[i]; if (!v) return; const h = Math.max(2, v * k), aw = o.api ? an : an / S.length - (S.length > 1 ? 2 : 0), bx = o.api ? cx - an / 2 : cx - an / 2 + j * an / S.length + (S.length > 1 ? 1 : 0); y = o.api ? y - h : b - h; const r = Math.min(5, aw / 2, h); x += `<path class="ba" style="fill:${COL[o.col ? o.col(v, i) : s.c]}" d="M${bx} ${y + h}v${r - h}q0-${r} ${r}-${r}h${aw - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`; if (!o.api && (o.siempre || N * S.length <= 14 || aw > 24)) x += `<text class="num"${o.fs ? ` style="font-size:${o.fs}px"` : ''} x="${bx + aw / 2}" y="${y - 5}">${fm(v)}</text>`; });
     if (o.api && tot[i]) x += `<text class="num" x="${cx}" y="${y - 5}">${fm(tot[i])}</text>`; x += `<text x="${cx}" y="${H - 4}">${l}</text>`;
   });
   if (o.lim) { const y = b - o.lim * k; x += `<path style="stroke:var(--ojo);stroke-width:1.6;stroke-dasharray:6 4" d="M0 ${y}H${W}"/><text class="num" style="fill:var(--ojo);text-anchor:start" x="2" y="${y - 5}">${o.lt}</text>`; }
@@ -122,7 +123,12 @@ function graficos(r) {
   if (r.viajes) pon('Viajes', cu, [['a', 'Ingresos'], ['m', 'Egresos']], (W, H) => barras(W, H, 'Viajes', E.lab, [{ c: 'a', v: serieDe('viajes', (x) => x.i, (x) => x.i) }, { c: 'm', v: serieDe('viajes', (x) => x.e, (x) => x.e) }]));
   if (r.pallets) pon('Pallets', cu + ' · SAP', [['a', 'Entraron'], ['m', 'Salieron']], (W, H) => barras(W, H, 'Pallets', E.lab, [{ c: 'a', v: serieDe('pallets', (x) => x.i, (x) => x.i) }, { c: 'm', v: serieDe('pallets', (x) => x.e, (x) => x.e) }]));
   if (r.rot && r.rot.op + r.rot.es) { const s = (k) => E.k.map((e) => r.rot.L.reduce((q, z) => q + (z.k === k && (P.tipo === 'M' ? z.s : z.m) === e ? z.b : 0), 0)); pon('Roturas', 'bultos ' + cu, [['m', 'Operativa'], ['a', 'Estiba']], (W, H) => barras(W, H, 'Bultos rotos', E.lab, [{ c: 'm', v: s('op') }, { c: 'a', v: s('es') }], { api: 1 })); }
-  if (r.kx && P.tipo !== 'M') { const K = P.meses.map((m) => { const q = r.kx.L.filter((x) => x.m === m), s = q.reduce((a, x) => a + x.sal, 0); return s ? q.reduce((a, x) => a + x.tot, 0) / s * 100 : 0; }); pon('KXMIL', '% por inventario', [['m', 'Dentro'], ['r', 'Fuera']], (W, H) => barras(W, H, 'KXMIL por mes', E.lab, [{ c: 'm', v: K }], { d: 3, lim: r.kx.lim, lt: 'Límite ' + f1(r.kx.lim, 3) + '%', col: (v) => v > r.kx.lim ? 'r' : 'm' })); }
+  if (D12) {
+    const dd = deps(), lab = D12.M.map(mesT), un = dd.length === 1, pl = (d, i) => un ? 'm' : i ? 'a' : 'm', le = un ? [['m', 'En objetivo'], ['r', 'Fuera']] : [['m', 'Campana'], ['a', 'Escobar 2']], S = (k, f) => dd.map((d, i) => ({ c: pl(d, i), v: D12.M.map((m) => { const x = D12[d][k].find((q) => q.m === m); return x ? f(x) : 0; }) }));
+    const C = S('conf', (x) => x.v), K = S('kx', (x) => x.tot / x.sal * 100), ob = 99.5, todosC = C.flatMap((s) => s.v).filter(Boolean), piso = Math.min(ob, Math.floor(Math.min(...todosC, 100) * 10) / 10) - .1, lk = un && D12[dd[0]].kx.at(-1);
+    if (todosC.length) pon('Confiabilidad', '12 meses · objetivo 99,5%', le, (W, H) => barras(W, H, 'Confiabilidad de 12 meses', lab, C.map((s) => ({ c: s.c, v: s.v.map((v) => v ? Math.max(.001, v - piso) : 0) })), { siempre: un, lim: ob - piso, lt: '', fs: W < 420 ? 8.6 : 0, f: (v) => f1(v + piso, 2), col: un ? (v) => v + piso < ob ? 'r' : 'm' : null }));
+    if (K.some((s) => s.v.some(Boolean))) pon('KXMIL', '12 meses' + (lk ? ' · límite ' + f1(lk.limP, 2) + '%' : ' · % por inventario'), le, (W, H) => barras(W, H, 'KXMIL de 12 meses', lab, K, { siempre: un, fs: W < 420 ? 8.6 : 0, f: (v) => f1(v, 3), ...(lk ? { lim: lk.limP, lt: '', col: (v) => v > lk.limP ? 'r' : 'm' } : {}) }));
+  } else if (r.kx && P.tipo !== 'M') { const K = P.meses.map((m) => { const q = r.kx.L.filter((x) => x.m === m), s = q.reduce((a, x) => a + x.sal, 0); return s ? q.reduce((a, x) => a + x.tot, 0) / s * 100 : 0; }); pon('KXMIL', '% por inventario', [['m', 'Dentro'], ['r', 'Fuera']], (W, H) => barras(W, H, 'KXMIL por mes', E.lab, [{ c: 'm', v: K }], { d: 3, lim: r.kx.lim, lt: 'Límite ' + f1(r.kx.lim, 3) + '%', col: (v) => v > r.kx.lim ? 'r' : 'm' })); }
   if (r.perm && r.perm.min !== null) { const s = serieDe('perm', (x) => x.suma, (x) => x.suma), c = serieDe('perm', (x) => x.cont, (x) => x.n); pon('Permanencia', 'minutos promedio ' + cu, [['m', 'Dentro'], ['r', 'Fuera']], (W, H) => barras(W, H, 'Permanencia', E.lab, [{ c: 'm', v: s.map((x, i) => c[i] ? x / c[i] : 0) }], { lim: r.perm.lim, lt: 'Límite 2 h', col: (v) => v > r.perm.lim ? 'r' : 'm' })); }
   if (r.fefo && r.fefo.mal.length) { const M = r.fefo.mal.slice(0, 6); pon('FEFO', 'semanas con error', [['y', 'Hasta 2%'], ['r', 'Más de 2%']], (W, H) => `<ul class="top">${M.map((x) => `<li><span>Semana ${+x.s.slice(5)}${todos ? ' · ' + nomDep(x.dep) : ''}</span><b>${f1(x.v, 2)}%</b><i><u style="width:${Math.max(3, x.v / M[0].v * 100)}%;background:${COL[x.v > 2 ? 'r' : 'y']}"></u></i></li>`).join('')}</ul>`); }
   if (r.crit && r.crit.s.length > 1) pon('Críticos', 'bultos por semana', [['y', 'Bultos en riesgo']], (W, H) => barras(W, H, 'Críticos', r.crit.s.map(([k]) => 'S' + +k.slice(5)), [{ c: 'y', v: r.crit.s.map((x) => x[1]) }]));
@@ -202,12 +208,26 @@ function pintar() {
   ${todos ? comparar() : ''}
   ${LT.length ? `<section class="vidrio"><h2>${P.tipo === 'M' ? 'Semana por semana' : 'Mes por mes'}</h2><div class="lt">${LT.map(([t, L]) => `<div><h3>${t}</h3><ul>${L.map(([c, x]) => `<li class="${c}">${x}</li>`).join('')}</ul></div>`).join('')}</div></section>` : ''}
   ${detalles(R)}
-  ${listo ? `<div class="botones pie">${esAdmin() ? '<button class="b" id="masErr">+ Error de depósito</button>' : ''}<button class="b" id="reca">Recalcular</button></div>${mal.length ? `<p class="nota">No se pudo leer: ${mal.map((x) => NF[x] || x).join(', ')}. Tocá Recalcular para probar de nuevo.</p>` : ''}${faltaServidor.extra && esAdmin() ? '<p class="nota">Ocupación, stock, rotación, detalle de Red Bull y errores de depósito aparecen cuando la app termine de actualizarse. Probá Recalcular en unos minutos.</p>' : ''}${!R.crit && esAdmin() ? '<p class="nota">Críticos y vencidos aparecen desde el primer día con foto diaria.</p>' : ''}` : ''}`;
+  ${listo ? `<div class="botones pie">${esAdmin() ? '<button class="b" id="masErr">+ Error de depósito</button>' : ''}<button class="b" id="reca">Recalcular</button></div><div class="botones pie"><button class="b pri" id="verPdf">Ver PDF</button><button class="b" id="envPdf">Enviar</button></div>${R.fefoMal && R.fefoMal.length ? `<p class="nota">${R.fefoMal.map((x) => `FEFO de la semana ${+x.s.slice(5)}${todos ? ' en ' + nomDep(x.dep) : ''}: figura ${f1(x.v, 1)}%, parece un error de carga y no se contó.`).join(' ')}</p>` : ''}${mal.length ? `<p class="nota">No se pudo leer: ${mal.map((x) => NF[x] || x).join(', ')}. Tocá Recalcular para probar de nuevo.</p>` : ''}${faltaServidor.extra && esAdmin() ? '<p class="nota">Ocupación, stock, rotación, detalle de Red Bull y errores de depósito aparecen cuando la app termine de actualizarse. Probá Recalcular en unos minutos.</p>' : ''}${!R.crit && esAdmin() ? '<p class="nota">Críticos y vencidos aparecen desde el primer día con foto diaria.</p>' : ''}` : ''}`;
   $$('.giro', e).forEach((b) => b.onclick = () => { const on = b.classList.toggle('on'); b.setAttribute('aria-expanded', on); on ? vueltas.add(b.dataset.id) : vueltas.delete(b.dataset.id); });
   $$('#ronP button').forEach((b, i) => b.onclick = () => { ronda = i; rondar(); }); $$('.pleg', e).forEach((d) => d.ontoggle = () => d.open ? abiertos.add(d.dataset.id) : abiertos.delete(d.dataset.id));
   if ($('#reca')) $('#reca').onclick = () => { faltaServidor.extra = faltaServidor.foto = faltaServidor.ocup = false; pedir(true); }; if ($('#masErr')) $('#masErr').onclick = cargarError;
+  if ($('#verPdf')) { $('#verPdf').onclick = (ev) => verPdf(ev.currentTarget); $('#envPdf').onclick = (ev) => enviarPdf(ev.currentTarget); }
   $$('[data-u]', e).forEach((b) => b.onclick = () => { verPct = b.dataset.u === '1'; $$('[data-u]', e).forEach((q) => q.setAttribute('aria-pressed', q === b)); evolucion(); });
   rondar(); evolucion(); scrollTo(0, y);
+}
+// ---------- PDF y mail ----------
+const pedidoPdf = () => ({ ctx: contexto(), deposito: todos ? 'GENERAL' : estado.dep, tipo: P.tipo, anio: P.anio, i: P.i });
+async function tandas(fn, req, b) { // el servidor calcula los meses por tandas: se vuelve a pedir hasta que esté
+  const t = b.textContent, L = $$('#verPdf,#envPdf'); L.forEach((x) => x.disabled = true); b.textContent = 'Armando…';
+  try { for (let k = 0; k < 60; k++) { const r = await servidor(fn, req); if (r && r.status === 'OK') return r; if (!r || r.status !== 'SIGUE') throw new Error((r && r.message) || 'No hubo respuesta'); b.textContent = `Mes ${r.hechos} de ${r.total}`; } throw new Error('Tardó demasiado. Probá de nuevo: lo calculado queda guardado.'); }
+  finally { L.forEach((x) => x.disabled = false); b.textContent = t; }
+}
+async function verPdf(b) { try { const r = await tandas('resumenPdfApp', pedidoPdf(), b), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = r.nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); aviso('PDF descargado'); } catch (x) { aviso(x.message, 'mal'); } }
+async function enviarPdf(b) {
+  const req = pedidoPdf(); b.disabled = true; let q; try { q = await servidor('resumenDestinatariosApp', req); if (!q || q.status !== 'OK') throw new Error((q && q.message) || 'No hubo respuesta'); } catch (x) { return aviso(x.message, 'mal'); } finally { b.disabled = false; }
+  const d = hoja('Enviar por mail', `<p>Resumen ejecutivo de ${esc(P.nombre)} · ${donde()}</p><dl class="datos" style="grid-template-columns:1fr"><div><dt>Para</dt><dd>${q.to.map(esc).join('<br>')}</dd></div>${q.cc.length ? `<div><dt>Copia</dt><dd>${q.cc.map(esc).join('<br>')}</dd></div>` : ''}${q.bcc.length ? `<div><dt>Copia oculta</dt><dd>${q.bcc.map(esc).join('<br>')}</dd></div>` : ''}</dl><p class="error" role="alert"></p><button class="b pri" id="siEnv" style="width:100%">Enviar</button>`);
+  $('#siEnv', d).onclick = async (ev) => { try { const r = await tandas('resumenMailApp', { ...req, confirmado: [...q.to, ...q.cc, ...q.bcc].join(',') }, ev.currentTarget); d.close(); aviso(r.message); } catch (x) { $('.error', d).textContent = x.message; } };
 }
 function cargarError() {
   const d = hoja('Error de depósito', `<form id="fErr"><div class="dos"><label>Depósito<select name="d">${DEPS.map((x) => `<option value="${x}"${x === estado.dep ? ' selected' : ''}>${nomDep(x)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="f" required value="${iso(new Date())}" max="${iso(new Date())}"></label></div><label>Qué pasó<input name="t" required maxlength="200"></label><label>Comentario (opcional)<input name="c" maxlength="400"></label><p class="error" role="alert"></p><button class="b pri" style="width:100%">Guardar</button></form>`);
