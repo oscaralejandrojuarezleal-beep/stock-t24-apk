@@ -1,7 +1,7 @@
 
 (function(){
   var SECS=['sec-roturas','sec-historico-roturas','sec-retiros','sec-pendientes','sec-pendientes-baja','sec-auditoria','sec-derrame','sec-fefo','sec-fefo-rotacion','sec-inventarios','sec-diferencias-inventario','sec-revisiones-inventario','sec-circuito-camiones','sec-movimientos','sec-trazabilidad','sec-historico-stock','sec-rb-historico','sec-novedades-operativas','sec-control-operativo','sec-envios-reportes','sec-kxmil','sec-kpi-confiabilidad','sec-analisis-frescura','sec-reporte-frescura','sec-despacho-ingreso','sec-actualizar-base'];
-  function moderna(){return document.documentElement.getAttribute('data-t24-estilo')==='moderna';}
+  function moderna(){return document.documentElement.hasAttribute('data-t24-tema');}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
   function txt(el){return String(el&&el.textContent||'').replace(/\s+/g,' ').trim();}
   function numero(s){s=String(s||'').replace(/\s/g,'');if(!/^-?[\d.,]+%?$/.test(s))return null;s=s.replace('%','');if(/,\d{1,3}$/.test(s)&&s.indexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');var n=Number(s);return isNaN(n)?null:n;}
@@ -36,7 +36,7 @@
   function arm(id){
     var sec=document.getElementById(id),t=sec&&tablaPrincipal(sec);if(!t)return null;
     var d=leer(t);if(d.filas.length<2)return null;
-    var a=analizar(d),nums=[['Registros en pantalla',a.n,'#31d7b1']],av=[],tabs=[];
+    var a=analizar(d),nums=[['Registros en pantalla',a.n,'#6ee7e0']],av=[],tabs=[];
     a.cantidades.slice(0,2).forEach(function(c){var s=c.nums.reduce(function(x,v){return x+(v||0);},0);nums.push(['Total '+c.h.toLowerCase(),Math.round(s*100)/100,null,'sumando la tabla']);});
     if(a.estado){
       var est=Object.keys(a.estado.cuenta).map(function(k){return {k:k,v:a.estado.cuenta[k]};}).sort(function(x,y){return y.v-x.v;});
@@ -61,7 +61,7 @@
         if(a.estado&&antig>7){var pend=d.filas.filter(function(r){return /pendient|abiert|sin /i.test(r[a.estado.i]||'');}).map(function(r){return fecha(r[a.fecha.i]);}).filter(Boolean).sort(function(x,y){return x-y;});if(pend.length){var dd=Math.round((hoy-pend[0])/864e5);if(dd>3)av.unshift({t:'El pendiente más antiguo es del '+pend[0].toLocaleDateString('es-AR')+' (hace '+dd+' días).',c:'mal'});}}
         var porDia={};fs.forEach(function(x){var k=x.toISOString().slice(0,10);porDia[k]=(porDia[k]||0)+1;});
         var ks=Object.keys(porDia).sort().slice(-14),mx3=ks.reduce(function(s,k){return Math.max(s,porDia[k]);},1);
-        tabs.push({nombre:'POR FECHA',filas:ks.reverse().map(function(k){var p=k.split('-');return {tit:p[2]+'/'+p[1]+'/'+p[0],sub:a.fecha.h,val:f(porDia[k]),pct:Math.round(porDia[k]/mx3*100),color:'#4da3ff'};})});
+        tabs.push({nombre:'POR FECHA',filas:ks.reverse().map(function(k){var p=k.split('-');return {tit:p[2]+'/'+p[1]+'/'+p[0],sub:a.fecha.h,val:f(porDia[k]),pct:Math.round(porDia[k]/mx3*100),color:'#6ab4ff'};})});
       }
     }
     while(nums.length<4&&a.cols.length){var c=a.cols.filter(function(c){return c.esNum&&a.cantidades.indexOf(c)<0;})[nums.length-1];if(!c)break;nums.push(['Total '+c.h.toLowerCase(),Math.round(c.nums.reduce(function(x,v){return x+(v||0);},0)*100)/100]);}
@@ -74,6 +74,20 @@
     SECS.forEach(function(id){P.registrar(id,{titulo:'Resumen de lo que muestra el menú',arm:function(){return Promise.resolve(arm(id));},observar:true});});
     return true;
   }
+  
+  function armRetiros(){
+    var d=null;try{d=RET_ESTADO_.datos||retirosLeerLS_(retirosClaveLista_(RET_ESTADO_.dep||retirosDepActivo_()));}catch(e){}
+    var l=d&&d.solicitudes;if(!l||!l.length)return null;
+    var hoy=new Date();hoy.setHours(0,0,0,0);function dd(s){var x=fecha(s.fechaRetiro);return x?Math.round((x-hoy)/864e5):null;}
+    var pen=l.filter(function(s){return s.estado==='PENDIENTE';}).sort(function(a,b){return retirosFechaOrden_(a.fechaRetiro)-retirosFechaOrden_(b.fechaRetiro);}),env=l.filter(function(s){return s.estado==='CARGADA';}),sin=env.filter(function(s){return !String(s.baja||'').trim();}),pas=pen.filter(function(s){var x=dd(s);return x!==null&&x<0;}),deHoy=pen.filter(function(s){return dd(s)===0;}),av=[];
+    if(pas.length)av.push({t:pas.length+(pas.length===1?' retiro pendiente tiene':' retiros pendientes tienen')+' la fecha pasada. El más viejo: '+(pas[0].solicitante||'sin nombre')+' ('+pas[0].fechaRetiro+').',c:'mal'});
+    if(deHoy.length)av.push({t:'Para hoy: '+deHoy.map(function(s){return s.solicitante||'sin nombre';}).join(', ')+'.',c:'alerta'});
+    if(sin.length)av.push({t:sin.length+(sin.length===1?' enviado todavía no tiene':' enviados todavía no tienen')+' número de baja.',c:'alerta'});
+    if(!pen.length)av.push({t:'No hay retiros pendientes de carga.'});
+    function fl(s,c){return {tit:s.solicitante||'Sin nombre',sub:'Retira '+(s.fechaRetiro||'-')+' · '+(s.lineas||[]).length+' productos',val:s.remito?'Remito '+s.remito:'Sin remito',pct:null,color:c};}
+    return {nums:[['Pendientes',pen.length,pen.length?'#f5c542':null],['Para hoy',deHoy.length],['Con fecha pasada',pas.length,pas.length?'#ff6b6b':null],['Enviados sin baja',sin.length,sin.length?'#f5c542':null]],avisos:av,tabs:[{nombre:'PENDIENTES',filas:pen.slice(0,40).map(function(s){return fl(s,dd(s)!==null&&dd(s)<0?'#ff6b6b':'#f5c542');}),vacio:'No hay pendientes.'},{nombre:'SIN BAJA',filas:sin.slice(0,40).map(function(s){return fl(s,null);}),vacio:'Todos tienen baja.'}]};
+  }
+  var registrar0=registrar;registrar=function(){if(!registrar0())return false;window.T24Paneles.registrar('sec-retiros',{titulo:'Retiros',arm:function(){return Promise.resolve(armRetiros());},observar:true});return true;};
   if(!registrar()){document.addEventListener('DOMContentLoaded',registrar,{once:true});setTimeout(registrar,1500);}
 })();
 

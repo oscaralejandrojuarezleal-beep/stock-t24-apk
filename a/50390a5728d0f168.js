@@ -1,7 +1,7 @@
 
 (function(){
-  var ROJO='#ff6b6b',AMAR='#f5c542',AZUL='#4da3ff',VERDE='#31d7b1';
-  function moderna(){return document.documentElement.getAttribute('data-t24-estilo')==='moderna';}
+  var ROJO='#ff6b6b',AMAR='#f5c542',AZUL='#6ab4ff',VERDE='#6ee7e0';
+  function moderna(){return document.documentElement.hasAttribute('data-t24-tema');}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
   function f(v,dec){return Number(v||0).toLocaleString('es-AR',{maximumFractionDigits:dec||0});}
   function dep(){try{return String(typeof obtenerDepositoActivo==='function'?obtenerDepositoActivo():'CAMPANA').toUpperCase();}catch(e){return 'CAMPANA';}}
@@ -30,7 +30,7 @@
   }
   function stock(){return Promise.all(deps().map(function(d){return layoutDe(d).then(function(l){return plano(l,d);});})).then(function(ps){return {arts:[].concat.apply([],ps.map(function(p){return p.arts;})),pos:[].concat.apply([],ps.map(function(p){return p.pos;}))};});}
   function viajes(){
-    var hoy=diaLocal(new Date()),desde=diaLocal(new Date(Date.now()-2*864e5)),r={ing:0,egr:0,cerr:0,abiertos:[],sale:{},entra:{},desc:{},hay:false};
+    var hoy=diaLocal(new Date()),desde=diaLocal(new Date(Date.now()-6*864e5)),r={ing:0,egr:0,cerr:0,abiertos:[],sale:{},entra:{},desc:{},hay:false};
     deps().forEach(function(d){var fo=null;try{var k=typeof logViajesCacheKey_==='function'?logViajesCacheKey_(d):'T24_VIAJES_ABIERTOS_V2|'+d;fo=JSON.parse(localStorage.getItem(k)||'null');}catch(e){}if(!fo)return;r.hay=true;var vistos={};
       (fo.recientes7Dias||[]).forEach(function(v){var c=v.cabecera||[],t=String(c[3]||'').toUpperCase(),dd=Date.parse(c[8]),dia=isNaN(dd)?null:diaLocal(new Date(dd));vistos[v.viajeId||c[0]]=1;
         if(dia===hoy){if(t==='INGRESO')r.ing++;else if(t==='EGRESO')r.egr++;if(String(c[2]).toUpperCase()==='CERRADO')r.cerr++;}
@@ -57,7 +57,7 @@
     var av=[],b=buckets(s.arts),pc=porCodigo(s.arts),mix=s.pos.filter(function(p){return p.vtos>1;}),occ=ocupacion(s.pos)[0];
     if(b.venc)av.push({t:'Hay '+f(b.venc)+' pallets vencidos en el layout. Revisalos para sacarlos o derramarlos.',c:'mal'});
     if(b.d30)av.push({t:f(b.d30)+' pallets vencen en los próximos 30 días. Priorizalos en los despachos (FEFO).',c:'alerta'});
-    if(v&&v.topSale.length){var tops=v.topSale.slice(0,3),dondes=tops.map(function(x){var p=pc.filter(function(c){return c.cod===x.cod;})[0];return corto(x.desc||x.cod)+(p?' ('+p.nPos+(p.nPos>1?' posiciones':' posición')+')':'');});av.push({t:'Alta rotación (últimos 3 días): '+dondes.join(', ')+'. Conviene tenerlos cerca de la salida.'});}
+    if(v&&v.topSale.length){var tops=v.topSale.slice(0,3),dondes=tops.map(function(x){var p=pc.filter(function(c){return c.cod===x.cod;})[0];return corto(x.desc||x.cod)+(p?' ('+p.nPos+(p.nPos>1?' posiciones':' posición')+')':'');});av.push({t:'Alta rotación (últimos 7 días): '+dondes.join(', ')+'. Conviene tenerlos cerca de la salida.'});}
     if(mix.length)av.push({t:mix.length+' posiciones tienen vencimientos mezclados. Ordenarlas ayuda a sacar primero lo que vence primero.',c:'alerta'});
     var disp=pc.filter(function(c){return c.nPos>=6;}).sort(function(a,b){return b.nPos-a.nPos;})[0];if(disp)av.push({t:disp.tit+' está repartido en '+disp.nPos+' posiciones. Consolidarlo libera lugar.'});
     if(occ&&occ.pct>=90)av.push({t:occ.tit+' está al '+occ.pct+'%. Mirá otros pasillos para lo que entra.',c:'alerta'});
@@ -65,19 +65,48 @@
   }
   function tabVencen(s){var l=vencenPronto(s.arts,60);return {nombre:'VENCEN PRONTO',filas:filas(l,14,function(x){return f(x.val)+' pal · '+(x.dias<0?'vencido':x.dias+' d');}),vacio:'Nada vence en los próximos 60 días.'};}
   function tabOcupacion(s){var l=ocupacion(s.pos);return {nombre:'OCUPACIÓN',filas:filas(l,20,function(x){return x.pctTxt;}),vacio:'Sin layout cargado en este equipo.'};}
-  function tabSalen(v){return {nombre:'SALEN MÁS',filas:filas(v.topSale.map(function(x){return {tit:corto(x.desc||x.cod),sub:x.cod,val:x.b};}),8,function(x){return f(x.val)+' bultos';}),vacio:'Sin egresos en los últimos 3 días.'};}
-  function tabEntran(v){return {nombre:'ENTRAN MÁS',filas:filas(v.topEntra.map(function(x){return {tit:corto(x.desc||x.cod),sub:x.cod,val:x.b,color:AZUL};}),8,function(x){return f(x.val)+' bultos';}),vacio:'Sin ingresos en los últimos 3 días.'};}
+  function palTxt(cod,b){var m=null;try{var M=window.diLeerMaestroLocal_?diLeerMaestroLocal_():JSON.parse(localStorage.getItem('baseDatosMaestro')||'{}');m=M&&M[cod];}catch(e){}var bpp=Number(m&&(m.bpp||m.BPP||m.bultosPorPallet))||0;if(!bpp)return f(b)+' bultos';var p=b/bpp;return (p>=10?f(Math.round(p)):String(Math.round(p*10)/10).replace('.',','))+' pal';}
+  function tabSalen(v){return {nombre:'SALEN MÁS · 7 DÍAS',filas:filas(v.topSale.map(function(x){return {tit:corto(x.desc||x.cod),sub:x.cod+' · últimos 7 días',val:x.b};}),8,function(x){return palTxt(x.sub.split(' ')[0],x.val);}),vacio:'Sin egresos en los últimos 7 días.'};}
+  function tabEntran(v){return {nombre:'ENTRAN MÁS · 7 DÍAS',filas:filas(v.topEntra.map(function(x){return {tit:corto(x.desc||x.cod),sub:x.cod+' · últimos 7 días',val:x.b,color:AZUL};}),8,function(x){return palTxt(x.sub.split(' ')[0],x.val);}),vacio:'Sin ingresos en los últimos 7 días.'};}
   function tabAbiertos(v){return {nombre:'ABIERTOS',filas:v.abiertos.map(function(x){var h=horasAbierto(x.desde);return {tit:x.quien||'Sin transporte cargado',sub:x.tipo+(x.dt?' · DT '+x.dt:'')+(dep()==='TODOS'?' · '+x.dep:''),val:h===null?'—':(h<1?Math.round(h*60)+' min':Math.floor(h)+' h'),pct:null,color:h!==null&&h>2?AMAR:null,orden:h||0};}).sort(function(a,b){return b.orden-a.orden;}),vacio:'No hay viajes abiertos.'};}
   function avisosViajes(v){var av=[];
-    if(v.topSale.length)av.push({t:'Lo que más está saliendo (últimos 3 días): '+v.topSale.slice(0,3).map(function(x){return corto(x.desc||x.cod)+' ('+f(x.b)+' bultos)';}).join(', ')+'. Son de alta rotación: tenelos cerca de la salida.'});
-    if(v.topEntra.length)av.push({t:'Está entrando mucho '+v.topEntra.slice(0,2).map(function(x){return corto(x.desc||x.cod)+' ('+f(x.b)+' bultos)';}).join(' y ')+'. Revisá vencimientos para aprovechar estibas del mismo lote.'});
+    if(v.topSale.length)av.push({t:'Lo que más salió en los últimos 7 días: '+v.topSale.slice(0,3).map(function(x){return corto(x.desc||x.cod)+' ('+palTxt(x.cod,x.b)+')';}).join(', ')+'. Son de alta rotación: tenelos cerca de la salida.'});
+    if(v.topEntra.length)av.push({t:'En los últimos 7 días entró mucho '+v.topEntra.slice(0,2).map(function(x){return corto(x.desc||x.cod)+' ('+palTxt(x.cod,x.b)+')';}).join(' y ')+'. Revisá vencimientos para aprovechar estibas del mismo lote.'});
     var viejos=v.abiertos.filter(function(x){var h=horasAbierto(x.desde);return h!==null&&h>2;});if(viejos.length)av.push({t:viejos.length+(viejos.length===1?' viaje abierto hace':' viajes abiertos hace')+' más de 2 horas. Revisá si quedaron sin cerrar.',c:'alerta'});
     return av;}
 
   
+  function viajesPorDia(){
+    var dd=[],m={};for(var k=6;k>=0;k--){var x=new Date(Date.now()-k*864e5),q=diaLocal(x);m[q]={ing:0,egr:0};dd.push({q:q,t:x.toLocaleDateString('es-AR',{weekday:'short',day:'numeric'})});}
+    deps().forEach(function(d){var fo=null,vistos={};try{fo=JSON.parse(localStorage.getItem(typeof logViajesCacheKey_==='function'?logViajesCacheKey_(d):'T24_VIAJES_ABIERTOS_V2|'+d)||'null');}catch(e){}if(!fo)return;
+      function suma(id,dia,t){if(vistos[id]||!m[dia])return;vistos[id]=1;if(t==='INGRESO')m[dia].ing++;else if(t==='EGRESO')m[dia].egr++;}
+      (fo.recientes7Dias||[]).forEach(function(v){var c=v.cabecera||[],p=Date.parse(c[8]);if(!isNaN(p))suma(v.viajeId||c[0],diaLocal(new Date(p)),String(c[3]||'').toUpperCase());});
+      (fo.viajes||[]).forEach(function(v){var fd=fechaDe(v.fechaApertura);if(String(v.estado||'').toUpperCase()==='ABIERTO'&&fd)suma(v.viajeId,diaLocal(fd),String(v.tipo||'').toUpperCase());});});
+    return {et:dd.map(function(x){return x.t;}),ing:dd.map(function(x){return m[x.q].ing;}),egr:dd.map(function(x){return m[x.q].egr;})};
+  }
+  function graficosDash(s){
+    var sec=document.getElementById('sec-dashboard');if(!sec||!window.Chart||!moderna())return;
+    var occ=agrupar(s.pos,function(p){return (deps().length>1?(p.dep==='CAMPANA'?'C ':'E '):'')+String(p.nave).replace(/^RACKS?\s*/i,'Rack ');},function(p){return p.ocupada?1:0;}).sort(function(a,b){return a.k.localeCompare(b.k,'es',{numeric:true});});
+    var hoy=new Date(),mes=['Vencido'],mv=[0],ix={};for(var k=0;k<12;k++){var f0=new Date(hoy.getFullYear(),hoy.getMonth()+k,1);ix[f0.getFullYear()*12+f0.getMonth()]=k+1;mes.push(f0.toLocaleDateString('es-AR',{month:'short'})+' '+String(f0.getFullYear()).slice(2));mv.push(0);}
+    s.arts.forEach(function(a){if(a.dias===null)return;if(a.dias<0){mv[0]+=a.pallets;return;}var d=fechaDe(a.vto),j=d&&ix[d.getFullYear()*12+d.getMonth()];if(j)mv[j]+=a.pallets;});
+    var cat=agrupar(s.arts,function(a){return a.cat||'Sin categoría';},function(a){return a.pallets;}).sort(function(a,b){return b.v-a.v;}).slice(0,8),vd=viajesPorDia();
+    var G=[['t24DashOcup','Ocupación por nave (%)',occ.map(function(x){return x.k;}),[['Ocupación %',occ.map(function(x){return Math.round(x.v/x.n*100);})]]],
+      ['t24DashVto','Pallets por mes de vencimiento',mes,[['Pallets',mv.map(Math.round)]]],
+      ['t24DashViajes','Viajes por día · 7 días',vd.et,[['Ingresos',vd.ing],['Egresos',vd.egr]]],
+      ['t24DashCat','Pallets por categoría',cat.map(function(x){return x.k;}),[['Pallets',cat.map(function(x){return Math.round(x.v);})]]]];
+    var fila=sec.querySelector('.t24dash-graf');
+    if(!fila){fila=document.createElement('div');fila.className='row g-3 mb-3 t24dash-graf';fila.innerHTML=G.map(function(g){return '<div class="col-12 col-xl-6"><div class="card border h-100"><div class="card-body"><h6 class="fw-bold">'+g[1]+'</h6><div class="kpis-chart" style="position:relative;height:300px"><canvas id="'+g[0]+'"></canvas></div></div></div></div>';}).join('');
+      var ref=document.getElementById('dashCategorias');ref=ref&&ref.closest('.card');if(ref)ref.parentNode.insertBefore(fila,ref);else sec.appendChild(fila);}
+    G.forEach(function(g){var cv=document.getElementById(g[0]),fm=JSON.stringify([g[2],g[3]]);if(!cv||cv.__f===fm)return;cv.__f=fm;var ch=Chart.getChart(cv);
+      if(ch){ch.data.labels=g[2];g[3].forEach(function(d,i){ch.data.datasets[i].data=d[1];});ch.update('none');return;}
+      new Chart(cv,{type:'bar',data:{labels:g[2],datasets:g[3].map(function(d,i){return {label:d[0],data:d[1],backgroundColor:i?'#6ab4ff':'#15997d'};})},options:{t24DesdeCero:true,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:g[3].length>1}},scales:{y:g[0]==='t24DashOcup'?{min:0,max:100}:{beginAtZero:true}}}});});
+    if(window.T24Ronda)T24Ronda.revisar();
+  }
+
+  
   var MENUS={
     'sec-ingresos':{titulo:'Hoy',arm:function(){var v=viajes();return Promise.resolve({nums:[['Ingresos hoy',v.ing,AZUL],['Egresos hoy',v.egr,VERDE],['Abiertos',v.abiertos.length,AMAR],['Cerrados hoy',v.cerr]],avisos:avisosViajes(v),tabs:[tabSalen(v),tabEntran(v),tabAbiertos(v)],vacio:!v.hay&&'Todavía no hay viajes guardados en este equipo. Se cargan solos con la sincronización.'});},ancla:function(sec){var p=sec.querySelector('.card p.text-muted');return p?{padre:p.parentNode,antes:p.nextSibling}:null;}},
-    'sec-dashboard':{titulo:'Estado del depósito',arm:function(){return stock().then(function(s){var r=resumenStock(s),v=viajes(),cr=criticos();var av=avisosStock(s,v).concat(avisosViajes(v).slice(2));if(cr.length)av.unshift({t:cr.length+' líneas críticas: '+cr.filter(function(x){return /BLOQUEADO CD/i.test(x.detalle);}).length+' bloqueadas a CD y '+cr.filter(function(x){return /VENCIDO/i.test(x.detalle)&&!/WAIVER/i.test(x.detalle);}).length+' vencidas. Abrí Críticos para el detalle.',c:'alerta'});
+    'sec-dashboard':{titulo:'Estado del depósito',arm:function(){return stock().then(function(s){var r=resumenStock(s),v=viajes(),cr=criticos();try{graficosDash(s);}catch(eG){console.warn('Dashboard:',eG);}var av=avisosStock(s,v).concat(avisosViajes(v).slice(2));if(cr.length)av.unshift({t:cr.length+' líneas críticas: '+cr.filter(function(x){return /BLOQUEADO CD/i.test(x.detalle);}).length+' bloqueadas a CD y '+cr.filter(function(x){return /VENCIDO/i.test(x.detalle)&&!/WAIVER/i.test(x.detalle);}).length+' vencidas. Abrí Críticos para el detalle.',c:'alerta'});
       return {nums:[['Pallets',r.pal,VERDE,f(r.cods)+' códigos'],['Ocupación',r.pct+'%',r.pct>90?ROJO:null,r.ocu+' de '+r.tot+' posiciones'],['Viajes hoy',v.ing+v.egr,AZUL,v.ing+' ingresos · '+v.egr+' egresos'],['Bloqueados',r.bl,r.bl?ROJO:null,'pallets']],avisos:av,tabs:[tabOcupacion(s),tabVencen(s),tabSalen(v),tabAbiertos(v)]};});}},
     'sec-busqueda-stock':{titulo:'Stock del depósito',arm:function(){return stock().then(function(s){var r=resumenStock(s),pc=porCodigo(s.arts),v=viajes();
       return {nums:[['Pallets',r.pal,VERDE],['Códigos',r.cods],['Posiciones ocupadas',r.ocu,null,'de '+r.tot],['Repartidos en +5 posiciones',pc.filter(function(c){return c.nPos>5;}).length,AMAR,'códigos']],avisos:avisosStock(s,v),
@@ -92,13 +121,14 @@
       var prio=cr.filter(function(x){return x.dias!==null;}).map(function(x){return {tit:x.desc,sub:x.cod+' · '+x.negocio+' · vence '+x.vto+(x.aviso?' · '+x.aviso:''),val:x.bultos,dias:x.dias,score:x.bultos/Math.max(1,x.dias+1),color:x.dias<0?ROJO:x.dias<=15?AMAR:VERDE};}).sort(function(a,b){return a.dias-b.dias||b.val-a.val;});
       var neg=agrupar(cr,function(x){return x.negocio;},function(x){return x.bultos;}).sort(function(a,b){return b.v-a.v;});
       var wv=cr.filter(function(x){return /WAIVER VENCIDO/i.test(x.aviso);}).length;
-      var donde=[];cr.forEach(function(x){s.arts.filter(function(a){return a.cod===x.cod&&(!x.vto||a.vto.indexOf(String(x.vto).slice(0,5))===0||true);}).forEach(function(a){donde.push({tit:x.desc,sub:a.cod+' · vence '+a.vto,val:'Nave '+a.nave+' · '+a.pasillo+' · '+a.pos,pct:null,color:x.dias!==null&&x.dias<0?ROJO:AMAR});});});
+      var donde=[];cr.forEach(function(x){s.arts.filter(function(a){return a.cod===x.cod&&(x.dias===null||a.dias===x.dias);}).forEach(function(a){donde.push({tit:x.desc,sub:a.cod+' · vence '+a.vto,val:'Nave '+a.nave+' · '+a.pasillo+' · '+a.pos,pct:null,color:x.dias!==null&&x.dias<0?ROJO:AMAR});});});
       var vistos={};donde=donde.filter(function(d){var k=d.sub+d.val;if(vistos[k])return false;vistos[k]=1;return true;});
       var av=[];var urg=prio.filter(function(x){return x.dias>=0&&x.dias<=15;});if(urg.length)av.push({t:urg.length+' críticos vencen en 15 días o menos. El primero: '+urg[0].tit+' ('+urg[0].dias+' días, '+f(urg[0].val)+' bultos).',c:'mal'});
       if(semana.length)av.push({t:'Esta semana se bloquean a CD '+f(semana[0].k===0?semana[0].v:0)+' bultos; en las próximas 8 semanas, '+f(semana.reduce(function(x,g){return x+g.v;},0))+'.',c:'alerta'});
       if(wv)av.push({t:wv+' líneas tienen el waiver vencido. Renovarlo habilita CD y distribución.',c:'alerta'});
       if(neg[0])av.push({t:'El negocio con más bultos críticos es '+neg[0].k+' ('+f(neg[0].v)+' bultos).'});
-      return {nums:[['Líneas críticas',cr.length,ROJO],['Bultos críticos',cr.reduce(function(x,c){return x+c.bultos;},0),AMAR],['Vencen en 15 días',urg.length,urg.length?ROJO:null],['Waivers vencidos',wv,wv?AMAR:null]],avisos:av,
+      var venc=cr.filter(function(x){return x.dias!==null&&x.dias<0;}).length,cdSem=cr.filter(function(x){return x.diasCD!==null&&x.diasCD>=0&&x.diasCD<=7;}).length;
+      return {filtros:['todos','vencidos','v15','waiver','cd7',null],nums:[['Líneas críticas',cr.length,ROJO,'tocá para ver todas'],['Vencidas',venc,venc?ROJO:null,'tocá para filtrar'],['Vencen en 15 días',urg.length,urg.length?ROJO:null,'tocá para filtrar'],['Waivers vencidos',wv,wv?AMAR:null,'tocá para filtrar'],['Bloqueo CD en 7 días',cdSem,cdSem?AMAR:null,'tocá para filtrar'],['Bultos críticos',cr.reduce(function(x,c){return x+c.bultos;},0),AMAR]],avisos:av,
         tabs:[{nombre:'PRIORIDAD',filas:filas(prio,20,function(x){return f(x.val)+' b · '+(x.dias<0?'vencido':x.dias+' d');})},
           {nombre:'BLOQUEO CD POR SEMANA',filas:filas(semana.map(function(g){return {tit:g.k===0?'Esta semana':'En '+g.k+' semana'+(g.k>1?'s':''),sub:g.n+' líneas',val:g.v,color:g.k===0?ROJO:AMAR};}),9,function(x){return f(x.val)+' bultos';}),vacio:'No hay bloqueos a CD en las próximas 8 semanas.'},
           {nombre:'POR NEGOCIO',filas:filas(neg.map(function(g){return {tit:g.k,sub:g.n+' líneas',val:g.v};}),10,function(x){return f(x.val)+' bultos';})},
@@ -110,9 +140,9 @@
         tabs:[tabVencen(r),{nombre:'POR CÓDIGO',filas:filas(pc.sort(function(a,b){return b.val-a.val;}).map(function(c){return {tit:c.tit,sub:c.cod+' · '+c.nPos+' posiciones',val:c.val};}),14,function(x){return f(x.val)+' pal';})},tabSalen({topSale:sal})]};});}}
   };
   ['sec-layout-admin','sec-mapa-estibas','sec-frentes-estiba'].forEach(function(id){MENUS[id]={titulo:'Ocupación y ubicación',arm:function(){return stock().then(function(s){var r=resumenStock(s),v=viajes(),pc=porCodigo(s.arts);
-    var alta=v.topSale.slice(0,8).map(function(x){var p=pc.filter(function(c){return c.cod===x.cod;})[0];return {tit:corto(x.desc||x.cod),sub:x.cod+' · '+f(x.b)+' bultos en 3 días',val:p?p.pos.slice(0,4).join(', ')+(p.pos.length>4?' +'+(p.pos.length-4):''):'sin stock',pct:null};});
+    var alta=v.topSale.slice(0,8).map(function(x){var p=pc.filter(function(c){return c.cod===x.cod;})[0];return {tit:corto(x.desc||x.cod),sub:x.cod+' · '+f(x.b)+' bultos en 7 días',val:p?p.pos.slice(0,4).join(', ')+(p.pos.length>4?' +'+(p.pos.length-4):''):'sin stock',pct:null};});
     return {nums:[['Ocupación',r.pct+'%',r.pct>90?ROJO:VERDE,r.ocu+' de '+r.tot],['Libres',r.tot-r.ocu,AZUL,'posiciones'],['Pallets',r.pal],['Mezcladas',s.pos.filter(function(p){return p.vtos>1;}).length,AMAR,'posiciones']],avisos:avisosStock(s,v),
-      tabs:[tabOcupacion(s),{nombre:'ALTA ROTACIÓN · DÓNDE ESTÁ',filas:alta,vacio:'Sin egresos en los últimos 3 días.'},{nombre:'LIBRES POR PASILLO',filas:filas(agrupar(s.pos.filter(function(p){return !p.ocupada;}),function(p){return p.dep+' · Nave '+p.nave+' · '+p.pasillo;},function(){return 1;}).sort(function(a,b){return b.v-a.v;}).map(function(g){return {tit:g.k,sub:'posiciones libres',val:g.v,color:AZUL};}),20,function(x){return x.val+' libres';})},tabVencen(s)]};});}};});
+      tabs:[tabOcupacion(s),{nombre:'ALTA ROTACIÓN · DÓNDE ESTÁ',filas:alta,vacio:'Sin egresos en los últimos 7 días.'},{nombre:'LIBRES POR PASILLO',filas:filas(agrupar(s.pos.filter(function(p){return !p.ocupada;}),function(p){return p.dep+' · Nave '+p.nave+' · '+p.pasillo;},function(){return 1;}).sort(function(a,b){return b.v-a.v;}).map(function(g){return {tit:g.k,sub:'posiciones libres',val:g.v,color:AZUL};}),20,function(x){return x.val+' libres';})},tabVencen(s)]};});}};});
 
   
   var EST={};
@@ -129,6 +159,14 @@
   }
   function contar(el,fin){if(typeof fin!=='number'){el.textContent=fin;return;}var ini=Number(el.getAttribute('data-v')||0);el.setAttribute('data-v',fin);if(ini===fin||matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=f(fin);return;}var t0=performance.now();(function paso(t){var p=Math.min(1,(t-t0)/700);el.textContent=f(Math.round(ini+(fin-ini)*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(paso);})(t0);}
   function tabs(el,st){var t=el.querySelector('.cx-tabs');t.innerHTML='';st.nombres.forEach(function(n,k){var b=document.createElement('button');b.type='button';b.className='cx-tab'+(k===st.tab?' on':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',k===st.tab?'true':'false');b.textContent=n;b.onclick=function(){st.tab=k;tabs(el,st);};t.appendChild(b);});el.querySelector('.cx-tira').style.transform='translateX('+(-st.tab*100)+'%)';}
+  
+  function correr(el,st){var a=el.querySelector('.cx-aviso');if(!a||!st.avisos.length)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){if(a.querySelector('.cx-cinta'))a.innerHTML='<span></span>';rotar(el,st);if(st.avisos.length>1)st.reloj=setInterval(function(){if(!document.hidden&&el.isConnected&&el.offsetParent)rotar(el,st);},6500);return;}
+    var h=st.avisos.map(function(x){return '<span class="cx-nov'+(x.c?' '+x.c:'')+'"><i></i>'+esc(x.t)+'</span>';}).join('');
+    if(a.__nov===h)return;a.__nov=h;a.removeAttribute('aria-live');a.className='cx-aviso cx-corre';
+    var largo=st.avisos.reduce(function(s,x){return s+x.t.length+6;},0);
+    a.innerHTML='<div class="cx-cinta" style="animation-duration:'+Math.max(16,Math.round(largo*.13))+'s"><div>'+h+'</div><div aria-hidden="true">'+h+'</div></div>';
+    a.onclick=function(){a.classList.toggle('quieta');};}
   function rotar(el,st){var a=el.querySelector('.cx-aviso');if(!a||!st.avisos.length)return;var s=a.querySelector('span'),x=st.avisos[st.i%st.avisos.length];s.classList.add('sale');setTimeout(function(){s.textContent=x.t;a.className='cx-aviso'+(x.c?' '+x.c:'');s.classList.remove('sale');},300);st.i++;}
   function filaHtml(x){return '<div class="cx-fila"><div>'+esc(x.tit)+(x.sub?'<br><small>'+esc(x.sub)+'</small>':'')+'</div><b'+(x.color?' style="color:'+x.color+'"':'')+'>'+esc(x.val)+'</b>'+(x.pct===null||x.pct===undefined?'':'<div class="cx-barra"><i style="width:'+Math.max(3,Math.min(100,x.pct))+'%'+(x.color?';background:'+x.color+';box-shadow:0 0 10px '+x.color:'')+'"></i></div>')+'</div>';}
   var ocupado={};
@@ -142,23 +180,30 @@
       var el=caja(id,def);if(!el)return;el.style.display='';var st=EST[id]||(EST[id]={tab:0,i:0});
       el.querySelector('.cx-fecha').textContent=def.titulo+' · '+new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'numeric'})+' · '+dep();
       var nums=el.querySelector('.cx-nums');if(nums.children.length!==d.nums.length){nums.innerHTML=d.nums.map(function(){return '<div class="cx-num"><div class="cx-lb"></div><b>0</b><small></small></div>';}).join('');}
+      el.__filtros=d.filtros||null;
       d.nums.forEach(function(n,k){var c=nums.children[k];c.querySelector('.cx-lb').textContent=n[0];var b=c.querySelector('b');b.style.color=n[2]||'';contar(b,n[1]);c.querySelector('small').textContent=n[3]||'';});
-      st.avisos=(d.avisos&&d.avisos.length)?d.avisos:[{t:d.vacio||'Sin novedades para este depósito.'}];st.i=0;rotar(el,st);clearInterval(st.reloj);if(st.avisos.length>1)st.reloj=setInterval(function(){if(!document.hidden&&sec.classList.contains('activa'))rotar(el,st);},6500);
+      st.avisos=(d.avisos&&d.avisos.length)?d.avisos:[{t:d.vacio||'Sin novedades para este depósito.'}];st.i=0;clearInterval(st.reloj);correr(el,st);
       st.nombres=d.tabs.map(function(t){return t.nombre;});st.n=d.tabs.length;if(st.tab>=st.n)st.tab=0;
       el.querySelector('.cx-tira').innerHTML=d.tabs.map(function(t){return '<div class="cx-pag">'+((t.filas&&t.filas.length)?t.filas.map(filaHtml).join(''):'<div class="cx-vacio">'+esc(t.vacio||'Sin datos.')+'</div>')+'</div>';}).join('');
-      tabs(el,st);
+      tabs(el,st);el.removeAttribute('data-t24-guardado');
+      try{localStorage.setItem(clavePanel(id),el.innerHTML);}catch(eG){}
     }).catch(function(e){ocupado[id]=false;console.warn('Panel',id,e);});
   }
   var obs={};
   function observar(id){if(obs[id])return;var sec=document.getElementById(id);if(!sec)return;var t=null;
     try{obs[id]=new MutationObserver(function(ms){for(var k=0;k<ms.length;k++){var n=ms[k].target;if(n&&n.closest&&n.closest('.t24ctx'))continue;clearTimeout(t);t=setTimeout(function(){if(sec.classList.contains('activa')&&moderna())pintar(id);},800);return;}});obs[id].observe(sec,{childList:true,subtree:true,characterData:true});}catch(e){}}
   var tm=null;
-  function revisar(){clearTimeout(tm);tm=setTimeout(function(){var a=document.querySelector('.seccion.activa');if(!a)return;var id=a.id;if(id==='sec-inicio'){var d=document.getElementById('sec-dashboard');if(d&&d.classList.contains('activa'))id='sec-dashboard';}if(MENUS[id])pintar(id);},250);}
+  
+  function clavePanel(id){return 'T24_PANEL_HTML_'+id+'|'+dep();}
+  function instantaneo(){try{if(!moderna())return;var a=document.querySelector('.seccion.activa');if(!a)return;var id=a.id;if(id==='sec-inicio'){var d=document.getElementById('sec-dashboard');if(d&&d.classList.contains('activa'))id='sec-dashboard';}
+    var def=MENUS[id];if(!def)return;var sec=document.getElementById(id);if(!sec||sec.querySelector('.t24ctx[data-sec="'+id+'"]'))return;var html=localStorage.getItem(clavePanel(id));if(!html)return;
+    var el=caja(id,def);if(el){el.innerHTML=html;el.setAttribute('data-t24-guardado','1');}}catch(e){}}
+  function revisar(){instantaneo();clearTimeout(tm);tm=setTimeout(function(){var a=document.querySelector('.seccion.activa');if(!a)return;var id=a.id;if(id==='sec-inicio'){var d=document.getElementById('sec-dashboard');if(d&&d.classList.contains('activa'))id='sec-dashboard';}if(MENUS[id])pintar(id);},20);}
   function envolver(n){var f0=window[n];if(typeof f0!=='function'||f0.__t24cx)return;var w=function(){var r=f0.apply(this,arguments);try{revisar();}catch(e){}return r;};w.__t24cx=true;window[n]=w;}
-  function enganchar(){['cambiarSeccion','t24ViajesGlobalPersistir_','cambiarDepositoAdmin','renderKPIsDashboardCriticos','cargarDashboardCriticosPrincipal'].forEach(envolver);}
+  function enganchar(){['cambiarSeccion','t24ViajesGlobalPersistir_','cambiarDepositoAdmin','renderKPIsDashboardCriticos','cargarDashboardCriticosPrincipal','renderVistaCriticosFrescura','cargarVistaCriticosFrescura'].forEach(envolver);}
   enganchar();document.addEventListener('DOMContentLoaded',enganchar,{once:true});setTimeout(enganchar,1500);setTimeout(enganchar,5000);
-  try{new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['data-t24-estilo']});}catch(e){}
+  try{new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['data-t24-tema']});}catch(e){}
   setInterval(function(){if(!document.hidden&&moderna())revisar();},60000);
-  window.T24Paneles={revisar:revisar,registrar:function(id,def){MENUS[id]=def;}};
+  window.T24Paneles={revisar:revisar,registrar:function(id,def){MENUS[id]=def;},datos:{layoutDe:layoutDe,plano:plano}};
 })();
 
