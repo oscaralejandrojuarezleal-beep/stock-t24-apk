@@ -28,3 +28,5 @@ Para sumar un menú: `menu(id, grupo, nombre, depósito => ({big, bt, st, ga, ac
 Las mismas pantallas de `web/muestra` con datos reales. `real.js` pide, guarda copia en el equipo y deja los datos con la forma de `datos.js`. `X('clave')` es el dato propio de un menú. Sólo entra ADMIN y sólo lee (mismo resguardo `prueba.js` + `leer.txt`).
 No usar `ccVerTodoApp` ni `ccResEstadoApp`: ponen en marcha la actualización del circuito. Tampoco `vpsAnalisisApp`: guarda el análisis.
 Clara y oscura: `web/muestra/tema.css`. Saludo de enero: `web/muestra/saludo.js`.
+El saludo usa el año que termina (en enero y febrero, el anterior): `ANS()`. Los pallets se suman mes por mes (`pmv`) y los meses cerrados quedan guardados. La galaxia (`web/muestra/galaxia.js`) es un gráfico del layout: estrella = pallet, brazo = nave, distancia al centro = días para vencer; también abre desde Frescura / Layout.
+El saludo sale solo al entrar, una vez por usuario, hasta el 3/1/2027 (`SAL_FIN`), y ya visto queda en Notificaciones (campana). En la prueba, que no guarda, el «visto» queda en el equipo; en la app real tiene que ir a la base.
