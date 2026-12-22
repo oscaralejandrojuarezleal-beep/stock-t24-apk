@@ -107,6 +107,11 @@ export async function cargar(p, deps, avisa, { forzar = false, liviano = false }
 }
 
 // ---------- Cuentas del período (con totales; no se promedian porcentajes que tienen total) ----------
+/** Confiabilidad y KXMIL de los 12 meses que terminan en el período: {CAMPANA: {kx, conf}}. */
+export async function doce(p, deps) {
+  const u = p.meses.at(-1), M = Array.from({ length: 12 }, (_, i) => iso(new Date(+u.slice(0, 4), +u.slice(5) - 12 + i, 1)).slice(0, 7)), a = [...new Set(M.map((m) => m.slice(0, 4)))], o = { M };
+  await Promise.all(deps.map(async (d) => { o[d] = {}; for (const s of ['kx', 'conf']) { const q = await Promise.all(a.map((y) => traer(s, d, y).catch(() => []))); o[d][s] = q.flatMap((x) => x || []); } })); return o;
+}
 const vals = (o) => Object.values(o || {}).filter(Boolean), suma = (L, f) => L.reduce((s, x) => s + (f(x) || 0), 0);
 export const tipoRot = (t) => /^OPERATIVA/.test(t) ? 'op' : /^ESTIBA/.test(t) ? 'es' : t === 'IP' ? 'ip' : 'ot';
 export function resumir(D, deps, p) {
@@ -119,7 +124,7 @@ export function resumir(D, deps, p) {
   if (deps.some((d) => D[d] && D[d].rot && vals(D[d].rot).length)) { const P = {}; R.forEach((z) => { const o = P[z.c] || (P[z.c] = { c: z.c, d: '', op: 0, es: 0, ip: 0, ot: 0, m: new Set() }); if (z.d) o.d = z.d; o[z.k] += z.b; if (z.k === 'op' || z.k === 'es') o.m.add(z.m); }); const t = (k) => suma(R, (z) => z.k === k ? z.b : 0); r.rot = { L: R, op: t('op'), es: t('es'), ip: t('ip'), ot: t('ot'), otros: junta(R.filter((z) => z.k === 'ot').map((z) => [z.t, z.b])), prod: Object.values(P).map((x) => ({ ...x, t: x.op + x.es, n: x.m.size })).sort((a, b) => b.t - a.t) }; }
   const K = A('kx'); if (K.length) { const s = suma(K, (x) => x.sal), t = suma(K, (x) => x.tot), l = suma(K, (x) => x.lim); r.kx = { v: t / s * 100, lim: l / s * 100, tot: t, limB: l, sal: s, op: suma(K, (x) => x.op), es: suma(K, (x) => x.es), di: suma(K, (x) => x.di), L: K, cmq: A('cmq') }; }
   const C = A('conf'); if (C.length) r.conf = { v: suma(C, (x) => x.v) / C.length, o: C[0].o, L: C };
-  const E = A('fefo'); if (E.length) r.fefo = { v: suma(E, (x) => x.v) / E.length, L: E, mal: E.filter((x) => x.v > 0).sort((a, b) => b.v - a.v) };
+  const E0 = A('fefo'), E = E0.filter((x) => x.v <= 100); r.fefoMal = E0.filter((x) => x.v > 100); if (E.length) r.fefo = { v: suma(E, (x) => x.v) / E.length, L: E, mal: E.filter((x) => x.v > 0).sort((a, b) => b.v - a.v) };
   const Q = A('der'); if (Q.length) r.der = { n: suma(Q, (x) => x.n), box: suma(Q, (x) => x.box), b: suma(Q, (x) => x.b), sin: Q.filter((x) => x.box === null).length, L: Q.sort((a, b) => a.f < b.f ? -1 : 1) };
   const X = deps.flatMap((d) => p.meses.map((m) => ({ d, m, x: D[d] && D[d].extra && D[d].extra[m] })).filter((z) => z.x));
   const Oc = deps.map((d) => D[d] && D[d].ocup).filter(Boolean); if (Oc.length === deps.length) r.ocup = { pal: suma(Oc, (x) => x.pal), cap: suma(Oc, (x) => x.cap), hora: Oc[0].hora, fuera: suma(Oc, (x) => x.fuera), naves: Oc.flatMap((x, i) => x.naves.map((n) => ({ ...n, dep: deps[i] }))) };
