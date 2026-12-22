@@ -16,13 +16,13 @@ export function hoja(titulo, cuerpo) {
 }
 // Rueda: una tarjeta de frente y las vecinas a los costados. La usan el rotor de carga y la calesita de gráficos.
 export function rueda(caja, items, i, alIr) {
-  const N = items.length, w = caja.clientWidth || 340, paso = Math.min(w * .44, 300);
+  const N = items.length, w = caja.clientWidth || 340, paso = Math.min(w * .5, 460);
   const cambio = caja._n !== N; if (cambio) { caja.innerHTML = ''; caja._n = N; }
   items.forEach((it, k) => {
     let e = caja.children[k]; if (!e) { e = document.createElement('div'); e.className = 'rueda-t'; caja.appendChild(e); }
     if (e._h !== it.html) { e.innerHTML = it.html; e._h = it.html; }
     let o = k - i; if (o > N / 2) o -= N; if (o < -N / 2) o += N; const a = Math.abs(o);
-    e.className = 'rueda-t ' + (it.clase || '') + (a ? '' : ' frente'); e.style.transform = `translate(-50%,0) translateX(${o * paso}px) translateZ(${-a * 160}px) rotateY(${-o * 32}deg)`; e.style.opacity = a > 1 ? 0 : a ? .42 : 1; e.style.zIndex = 9 - a; e.style.pointerEvents = a > 1 ? 'none' : 'auto'; e.setAttribute('aria-hidden', a ? 'true' : 'false');
+    e.className = 'rueda-t ' + (it.clase || '') + (a ? '' : ' frente'); e.style.transform = `translate(-50%,0) translateX(${o * paso}px) translateZ(${-a * 190}px) rotateY(${-o * 38}deg)`; e.style.opacity = a > 1 ? 0 : a ? .5 : 1; e.style.zIndex = 9 - a; e.style.pointerEvents = a > 1 ? 'none' : 'auto'; e.setAttribute('aria-hidden', a ? 'true' : 'false');
     e.onclick = a ? () => alIr(k) : null;
   });
   if (!caja._t) { caja._t = 1; let x = null; caja.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; }, { passive: true }); caja.addEventListener('touchend', (e) => { if (x === null) return; const d = e.changedTouches[0].clientX - x; x = null; if (Math.abs(d) > 40) caja._ir(d < 0 ? 1 : -1); }, { passive: true }); }
