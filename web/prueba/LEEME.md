@@ -27,12 +27,15 @@ Para sumar un menú: `menu(id, grupo, nombre, depósito => ({big, bt, st, ga, ac
 ## App conectada (`web/app/real.js` → `/prueba/app/`)
 Las mismas pantallas de `web/muestra` con datos reales. `real.js` pide, guarda copia en el equipo y deja los datos con la forma de `datos.js`. `X('clave')` es el dato propio de un menú. Sólo entra ADMIN.
 
-**Guarda en la base** lo que figura en `web/app/guarda.js` (lista cerrada `GU`); el resto queda como práctica en el equipo. El resguardo `prueba.js` deja pasar esas llamadas sólo si llevan `guarda:1` y esa lista está cargada, así que ninguna otra pantalla de prueba puede escribir.
+**Guarda en la base** lo que figura en `web/app/guarda.js` (lista cerrada `GU`); lo que no está en esa lista no se manda. El resguardo `prueba.js` deja pasar esas llamadas sólo si llevan `guarda:1` y esa lista está cargada, así que ninguna otra pantalla de prueba puede escribir.
 
 - `web/muestra/envio.js` · `arma(op)` traduce cada cambio a la función y los datos que espera el servidor. Un solo lugar.
 - El servidor **reemplaza enteras** las configuraciones de Control, FEFO, retiros y la preparación de derrame: `envio.js` lee lo que hay y suma el cambio. No mandar nunca sólo lo nuevo.
 - `noGuardo(r)` revisa la respuesta: «OK» no alcanza, hay que mirar cada confirmación.
-- Siguen en práctica: lo que manda mails, los procesos de la base y las cargas de Excel que faltan pasar (`NOVA`).
+- Desde el 22/12/2026 también manda mails, corre procesos, descarga lo que arma el servidor y carga los Excel. `GU` dice qué datos se vuelven a pedir después; `GI`, los pasos internos. En la app no quedan cambios de práctica.
+- `manG` manda con número de llamada: si se corta la señal, busca la respuesta con `T24_apiResultado` en vez de repetir.
+- `muestra/logica3.js` son copias literales de los lectores de Excel de la clásica (FEFO, proyecciones, T24, checklist, pegado de SAP): no se editan, se vuelven a copiar.
+- `SIGUE` (acciones.js): respuestas que piden algo más (`DUPLICADO`, `NUEVOS_CODIGOS`).
 No usar `ccVerTodoApp` ni `ccResEstadoApp`: ponen en marcha la actualización del circuito. Tampoco `vpsAnalisisApp`: guarda el análisis.
 Clara y oscura: `web/muestra/tema.css`. Saludo de enero: `web/muestra/saludo.js`.
 El saludo usa el año que termina (en enero y febrero, el anterior): `ANS()`. Los pallets se suman mes por mes (`pmv`) y los meses cerrados quedan guardados. La galaxia (`web/muestra/galaxia.js`) es un gráfico del layout: estrella = pallet, brazo = nave, distancia al centro = días para vencer; también abre desde Frescura / Layout.
@@ -48,6 +51,6 @@ No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: 
 
 ## Acciones de todos los menús (22/12/2026)
 - `muestra/viajes.js`: ingreso manual, precarga con ubicación sugerida, egreso, despacho, faltantes, editor, histórico. `logica2.js` y `catalogo.js` son copias literales de la clásica: no se editan, se vuelven a copiar.
-- `muestra/acciones.js`: el mapa `AX['menú|botón']` dice qué función del servidor corresponde a cada botón y con qué datos. Todo queda como práctica en el equipo (`OPS`); nada se manda.
+- `muestra/acciones.js`: el mapa `AX['menú|botón']` dice qué función del servidor corresponde a cada botón y con qué datos. En la muestra queda como práctica; en la app lo manda `app/guarda.js`.
 - `ovl()` aplica esos cambios sobre las tablas y los saca al deshacer.
 - No conectado a propósito: `vpsAnalisisApp`, `consultarRedBullStockDiarioWebHtml`, `fefoGenerarAnalisisApp`, `rcoListaAdminApp` y el cumplimiento anual, porque al consultar también escriben. Avisos y notificaciones: apagados.
