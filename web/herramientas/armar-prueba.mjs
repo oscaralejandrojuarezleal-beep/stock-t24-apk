@@ -82,3 +82,4 @@ if (sobran.length) { console.log("No las pide ninguna pantalla: " + sobran.join(
   if (!h.includes("<!--RESGUARDO-->")) throw new Error("La app nueva perdió el resguardo de solo lectura");
   writeFileSync(join(des, "index.html"), h.replace("<!--RESGUARDO-->", () => `<script>window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/nueva\\/[^/]*$/,'');</script>\n<script>${resguardo}</script>`).replaceAll("%%V%%", v));
 }
+cpSync(join(PRU, "..", "muestra"), join(SAL, "muestra"), { recursive: true }); // Muestra de diseño: datos de ejemplo, sin servidor
