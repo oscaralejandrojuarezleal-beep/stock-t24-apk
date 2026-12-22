@@ -87,7 +87,7 @@ cpSync(join(PRU, "..", "muestra"), join(SAL, "muestra"), { recursive: true }); {
   writeFileSync(i, readFileSync(i, "utf8").replace(/(src|href)="([\w]+\.(js|css))"/g, `$1="$2?v=${n}"`).replace("<head>", `<head><script>window.MV="${n}"</script>`)); writeFileSync(join(M, "version.txt"), n);
 }
 { // App conectada: las mismas pantallas de la muestra + real.js. Sólo lectura (resguardo) y sólo ADMIN → /prueba/app/
-  const M = join(SAL, "app"); cpSync(join(PRU, "..", "muestra"), M, { recursive: true }); for (const f of ["real.js", "guarda.js"]) cpSync(join(PRU, "..", "app", f), join(M, f)); writeFileSync(join(M, "prueba.js"), resguardo);
+  const M = join(SAL, "app"); cpSync(join(PRU, "..", "muestra"), M, { recursive: true }); for (const f of ["real.js", "guarda.js", "abrir.js"]) cpSync(join(PRU, "..", "app", f), join(M, f)); writeFileSync(join(M, "prueba.js"), resguardo);
   const n = hash(readdirSync(M).sort().map((f) => readFileSync(join(M, f)).toString("base64")).join("|")).slice(0, 10), i = join(M, "index.html");
   const h = readFileSync(i, "utf8").replace('<script src="arranque.js"></script>', '<script src="arranque.js"></script><script src="real.js"></script><script src="guarda.js"></script>').replace("<title>Muestra · Stock T24</title>", "<title>Stock T24 · nueva</title>");
   if (!h.includes('src="real.js"')) throw new Error("La app conectada perdió real.js");

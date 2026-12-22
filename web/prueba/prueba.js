@@ -68,7 +68,7 @@
 
   // ---------- Cartel ----------
   function chapa() {
-    if (window.top !== window || !document.body || document.getElementById('t24Prueba')) return;
+    if (window.top !== window || window.T24_REAL || !document.body || document.getElementById('t24Prueba')) return;
     var d = document.createElement('div'); d.id = 't24Prueba'; d.textContent = '🧪 PRUEBA · solo lectura';
     d.style.cssText = 'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483000;background:#b45309;color:#fff;font:700 12px system-ui,sans-serif;padding:5px 12px;border-radius:999px;pointer-events:none;opacity:.93;white-space:nowrap';
     document.body.appendChild(d);
