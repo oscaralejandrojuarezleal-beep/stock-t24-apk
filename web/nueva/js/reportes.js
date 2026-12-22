@@ -218,10 +218,10 @@ function pintar() {
 }
 // ---------- PDF y mail ----------
 const pedidoPdf = () => ({ ctx: contexto(), deposito: todos ? 'GENERAL' : estado.dep, tipo: P.tipo, anio: P.anio, i: P.i });
-async function tandas(fn, req, b) { // el servidor calcula los meses por tandas: se vuelve a pedir hasta que esté
-  const t = b.textContent, L = $$('#verPdf,#envPdf'); L.forEach((x) => x.disabled = true); b.textContent = 'Armando…';
-  try { for (let k = 0; k < 60; k++) { const r = await servidor(fn, req); if (r && r.status === 'OK') return r; if (!r || r.status !== 'SIGUE') throw new Error((r && r.message) || 'No hubo respuesta'); b.textContent = `Mes ${r.hechos} de ${r.total}`; } throw new Error('Tardó demasiado. Probá de nuevo: lo calculado queda guardado.'); }
-  finally { L.forEach((x) => x.disabled = false); b.textContent = t; }
+async function tandas(fn, req, b) { // si faltan datos (primera carga) se espera mostrando cuánto va; el servidor sigue solo
+  const t = b.textContent, L = $$('#verPdf,#envPdf'), t0 = Date.now(); L.forEach((x) => x.disabled = true); b.disabled = true; b.textContent = 'Armando…';
+  try { while (Date.now() - t0 < 20 * 6e4) { const r = await servidor(fn, req); if (r && r.status === 'OK') return r; if (!r || r.status !== 'SIGUE') throw new Error((r && r.message) || 'No hubo respuesta'); b.textContent = `Preparando ${r.hechos} de ${r.total}`; await new Promise((x) => setTimeout(x, 8000)); } throw new Error('Todavía se están preparando los datos. Volvé a probar en unos minutos: sigue solo.'); }
+  finally { L.forEach((x) => x.disabled = false); b.disabled = false; b.textContent = t; }
 }
 async function verPdf(b) { try { const r = await tandas('resumenPdfApp', pedidoPdf(), b), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = r.nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); aviso('PDF descargado'); } catch (x) { aviso(x.message, 'mal'); } }
 async function enviarPdf(b) {
