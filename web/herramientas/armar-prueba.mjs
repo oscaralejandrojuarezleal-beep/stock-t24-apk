@@ -75,7 +75,7 @@ if (sobran.length) { console.log("No las pide ninguna pantalla: " + sobran.join(
 
 // ---------- App nueva (escrita de cero): web/nueva → /prueba/nueva/ ----------
 {
-  const NUE = join(PRU, "..", "nueva"), cuales = ["estilo.css", "js/app.js", "js/datos.js", "js/util.js", "js/ingresos.js", "js/movimiento.js", "js/ubicaciones.js", "img/geist.woff2", "img/grotesk.woff2"];
+  const NUE = join(PRU, "..", "nueva"), cuales = ["estilo.css", "js/app.js", "js/datos.js", "js/util.js", "js/ingresos.js", "js/movimiento.js", "js/ubicaciones.js", "js/reportes.js", "js/resumen-datos.js", "img/geist.woff2", "img/grotesk.woff2"];
   const v = "v/" + hash(cuales.map((f) => readFileSync(join(NUE, f)).toString("base64")).join("|")), des = join(SAL, "nueva");
   for (const f of cuales) cpSync(join(NUE, f), join(des, v, f), { recursive: true });
   const h = readFileSync(join(NUE, "index.html"), "utf8");
