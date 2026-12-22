@@ -1,0 +1,195 @@
+<!-- control-operativo-formulario-publico: pantalla (estructura visual + código que se ejecuta al abrirla). Origen: Control_Operativo_UI / publico -->
+<!doctype html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <?!= include('estilos-control-operativo-formulario-publico'); ?>
+</head>
+<body>
+<div id="coPubSplash" class="coSplash coPhotoSplash"><img id="coPubSplashPhoto" class="coPhotoImage" src="<?!= (typeof coSplashImageDataUri !== 'undefined' ? coSplashImageDataUri : '') ?>" alt="Presentación T24"><div class="coPhotoShade"></div><div class="coPhotoLoader"><div id="coPubSplashPhase" class="coPhotoPhase">Inicializando pantalla</div><div class="coPhotoLoadRow"><div class="coPhotoTrack"><div id="coPubSplashProgress" class="coPhotoFill"></div></div><div id="coPubSplashRing" class="coPhotoRing"></div></div><div id="coPubSplashMsg" class="coPhotoMsg">Preparando formulario y validaciones</div><button id="coPubSplashRetry" class="coSplashRetry" type="button" onclick="coPubInicioPublico_()">REINTENTAR CARGA</button></div></div>
+<div id="coPubApp" class="wrap" style="display:none"><div class="card">
+  <div class="head"><h1 id="coPubTitle">Formulario T24</h1><p id="coPubSub">Cargando...</p></div>
+  <div class="body">
+    <div id="coPubMsg" class="alert hidden"></div>
+    <div id="coPubGeneric" class="grid">
+      <div class="full"><div class="hint">Depósito</div><div id="coPubDep" style="font-size:1.08rem;font-weight:900;letter-spacing:.02em"></div></div>
+      <div id="coPubIdentWrap"><label>Identificación (opcional)</label><input id="coPubIdent" class="field" maxlength="160" placeholder="Nombre, legajo o referencia"></div>
+      <div id="coPubFields" class="full grid"></div>
+      <div id="coPubEstadoWrap"><label>Resultado</label><select id="coPubEstado" class="field"><option>OK</option><option>ALERTA</option><option>CORRECCIÓN INMEDIATA</option></select></div>
+      <div class="full"><label id="coPubComentarioLabel">Comentario / observaciones</label><textarea id="coPubComentario" class="field" maxlength="5000" placeholder="Detalle de la novedad, hallazgo o corrección realizada"></textarea></div>
+      <div class="full mediaBox">
+        <label>Fotos / videos · máximo total 18 MB</label>
+        <input id="coPubFiles" class="field" type="file" accept="image/*,video/*" multiple>
+        <div id="coPubFileList" class="mt"></div>
+        <div id="coPubFileWarn" class="hint"></div>
+        <div class="small muted" style="margin-top:10px">Carga del archivo</div><div class="progress"><div id="coPubReadBar"></div></div>
+        <div class="small muted" style="margin-top:8px">Envío</div><div class="progress"><div id="coPubSendBar"></div></div>
+      </div>
+      <div class="full"><button id="coPubSubmit" class="btn btn-main" type="button">ENVIAR</button></div>
+    </div>
+    <div id="coPubExtWrap" class="hidden">
+      <div class="grid">
+        <div class="full"><div class="hint">Depósito</div><div id="coPubExtDep" style="font-size:1.08rem;font-weight:900;letter-spacing:.02em"></div></div>
+        <div><label>Identificación del inspector</label><input id="coPubExtIdent" class="field" maxlength="160" placeholder="Nombre, legajo o referencia"></div>
+        <div class="full"><div class="d-flex" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>Recorrido de matafuegos</b><span id="coPubExtProgress" class="badgeState bGray">0 / 0</span></div><div class="hint">Cada control queda guardado. Si se corta Internet, queda pendiente sólo en este dispositivo y se sincroniza al volver la conexión.</div></div>
+        <div class="full"><div id="coPubExtTabs" class="extTabs"></div></div>
+        <div class="full"><div id="coPubExtList" class="extList"></div></div>
+<!-- El editor de matafuegos se genera dentro de cada fila -->
+        <div class="full"><button id="coPubExtFinalizar" class="btn btn-main" type="button">FINALIZAR RECORRIDO Y ENVIAR RESUMEN</button></div>
+        <div class="full"><div id="coPubExtMsg" class="alert hidden"></div></div>
+      </div>
+    </div>
+    <div id="coPubLimpWrap" class="hidden">
+      <div class="coSpecialTop"><div><div class="hint">Depósito</div><div id="coPubLimpDep" class="coDepStrong"></div></div><span id="coPubLimpStatus" class="badgeState bGray">Limpieza</span></div>
+      <div class="coChoice3"><button type="button" data-limp-tipo="OFICINA" onclick="coPubLimpTipo_(this,'OFICINA')">OFICINAS</button><button type="button" data-limp-tipo="BANO" onclick="coPubLimpTipo_(this,'BANO')">BAÑOS</button><button type="button" data-limp-tipo="COMEDOR" onclick="coPubLimpTipo_(this,'COMEDOR')">COMEDOR</button></div>
+      <div id="coPubLimpNaves" class="coNaveTabs"></div>
+      <div id="coPubLimpList" class="coPlaceList"></div>
+      <div id="coPubLimpCompraFinal" class="coPurchaseBox">
+        <h3>Solicitud de compra</h3>
+        <label style="margin-top:10px"><input id="coLimpCompraCheck" type="checkbox" onchange="coPubLimpCompraToggle_()"> Agregar solicitud</label>
+        <div id="coLimpCompraWrap" class="purchaseInner hidden">
+          <label>Solicitante *</label><select id="coLimpCompraResp" class="field" onchange="coPubLimpCompraResp_();coPubLimpCompraDraftSave_()"></select>
+          <div id="coLimpCompraOtroWrap" class="hidden" style="margin-top:8px"><label>Agregar nombre *</label><input id="coLimpCompraOtro" class="field" maxlength="120" oninput="coPubLimpCompraDraftSave_()"></div>
+          <label style="margin-top:10px">Detalle de la solicitud *</label><textarea id="coLimpCompraTxt" class="field" maxlength="2000" placeholder="Qué se necesita comprar" oninput="coPubLimpCompraDraftSave_()"></textarea>
+        </div>
+      </div>
+      <div id="coPubLimpMsg" class="alert hidden"></div>
+      <div class="coFormFinal"><button id="coLimpFinalEnviar" type="button" class="btn btn-main" onclick="coPubLimpFinalizar_()">GUARDAR / ENVIAR</button></div>
+    </div>
+    <div id="coPubLimpDepWrap" class="hidden">
+      <div class="coSpecialTop"><div><div class="hint">Depósito</div><div id="coPubLimpDepDeposito" class="coDepStrong"></div></div><span id="coPubLimpDepStatus" class="badgeState bGray">Limpieza depósito</span></div>
+      <div style="margin-top:12px"><label>Nombre y apellido *</label><input id="coLimpDepNombre" class="field" maxlength="120" autocomplete="name" placeholder="Escribí nombre y apellido" oninput="coPubLimpDepNombreSave_()"></div>
+      <div id="coPubLimpDepList" class="coPlaceList"></div>
+      <div id="coPubLimpDepMsg" class="alert hidden"></div>
+      <div class="coFormFinal"><button id="coLimpDepFinalEnviar" type="button" class="btn btn-main" onclick="coPubLimpDepFinalizar_()">GUARDAR / ENVIAR</button></div>
+    </div>
+    <div id="coPubPlagWrap" class="hidden">
+      <div class="coSpecialTop"><div><div class="hint">Depósito</div><div id="coPubPlagDep" class="coDepStrong"></div></div><span id="coPubPlagStatus" class="badgeState bGray">Trampas</span></div>
+      <div id="coPubPlagNaves" class="coNaveTabs"></div><div id="coPubPlagList" class="coPlaceList"></div><div class="full" style="margin:8px 0"><button id="coPubPlagMapBtn" type="button" class="btn btn-soft" onclick="coPubPlagToggleMap_()">VER MAPA</button></div><div id="coPubPlagMap" class="coPublicMap hidden"></div><div id="coPubPlagEditor"></div><div id="coPubPlagMsg" class="alert hidden"></div>
+    </div>
+  </div>
+</div></div>
+
+<script>
+window.COUP = (function(){
+  const MAX_BYTES = 18 * 1024 * 1024;
+  const CHUNK_CHARS = 1024 * 1024; // base64 chars, múltiplo de 4.
+
+  function human(n){n=Number(n||0);if(n<1024)return n+' B';if(n<1024*1024)return (n/1024).toFixed(1)+' KB';return (n/(1024*1024)).toFixed(2)+' MB';}
+  function run(fn,args){args=args||[];return new Promise(function(resolve,reject){const fail=function(e){reject(e&&e.message?new Error(e.message):e);};const r=google.script.run.withSuccessHandler(resolve).withFailureHandler(fail);switch(fn){case 'CO_publicoBootApp':return r.CO_publicoBootApp(args[0]);case 'CO_guardarPublicoApp':return r.CO_guardarPublicoApp(args[0]);case 'CO_guardarLimpiezaPublicoApp':return r.CO_guardarLimpiezaPublicoApp(args[0]);case 'CO_guardarLimpiezaDepositoPublicoApp':return r.CO_guardarLimpiezaDepositoPublicoApp(args[0]);case 'CO_guardarSolicitudCompraLimpiezaPublicoApp':return r.CO_guardarSolicitudCompraLimpiezaPublicoApp(args[0]);case 'CO_guardarPlagaPublicoApp':return r.CO_guardarPlagaPublicoApp(args[0]);case 'CO_iniciarUploadPublicoApp':return r.CO_iniciarUploadPublicoApp(args[0]);case 'CO_iniciarUploadInternoApp':return r.CO_iniciarUploadInternoApp(args[0],args[1]);case 'CO_subirChunkApp':return r.CO_subirChunkApp(args[0]);case 'CO_finalizarArchivoUploadApp':return r.CO_finalizarArchivoUploadApp(args[0]);case 'CO_bootNovedadesApp':return r.CO_bootNovedadesApp(args[0]);case 'CO_consultarNovedadesApp':return r.CO_consultarNovedadesApp(args[0],args[1]);case 'CO_exportarNovedadesExcelApp':return r.CO_exportarNovedadesExcelApp(args[0],args[1]);case 'CO_detalleNovedadApp':return r.CO_detalleNovedadApp(args[0],args[1]);case 'CO_bootControlApp':return r.CO_bootControlApp(args[0],args[1]);case 'CO_precargaControlApp':return r.CO_precargaControlApp(args[0],args[1],args[2]);case 'CO_guardarExtintoresBatchPublicoApp':return r.CO_guardarExtintoresBatchPublicoApp(args[0]);case 'CO_guardarExtintoresBatchInternoApp':return r.CO_guardarExtintoresBatchInternoApp(args[0],args[1]);case 'CO_finalizarExtintoresPublicoApp':return r.CO_finalizarExtintoresPublicoApp(args[0]);case 'CO_finalizarExtintoresInternoApp':return r.CO_finalizarExtintoresInternoApp(args[0],args[1]);case 'CO_mapaExtintoresApp':return r.CO_mapaExtintoresApp(args[0],args[1]);case 'CO_mapaPlagasApp':return r.CO_mapaPlagasApp(args[0],args[1]);case 'CO_estadoExtintoresApp':return r.CO_estadoExtintoresApp(args[0],args[1]);case 'CO_detallesRegistrosApp':return r.CO_detallesRegistrosApp(args[0],args[1]);case 'CO_guardarInternoApp':return r.CO_guardarInternoApp(args[0],args[1]);case 'CO_consultarCumplimientoApp':return r.CO_consultarCumplimientoApp(args[0],args[1]);case 'CO_consultarCumplimientoAnualApp':return r.CO_consultarCumplimientoAnualApp(args[0],args[1]);case 'CO_consultarHistoricoApp':return r.CO_consultarHistoricoApp(args[0],args[1]);case 'CO_detalleRegistroApp':return r.CO_detalleRegistroApp(args[0],args[1]);case 'CO_gestionAutoDetalleApp':return r.CO_gestionAutoDetalleApp(args[0],args[1]);case 'CO_guardarGestionAutoApp':return r.CO_guardarGestionAutoApp(args[0],args[1]);case 'CO_editarRegistroApp':return r.CO_editarRegistroApp(args[0],args[1]);case 'CO_exportarHistoricoExcelApp':return r.CO_exportarHistoricoExcelApp(args[0],args[1]);case 'CO_guardarConfigApp':return r.CO_guardarConfigApp(args[0],args[1]);case 'CO_guardarMapaTrampasApp':return r.CO_guardarMapaTrampasApp(args[0],args[1]);default:return reject(new Error('Llamada no permitida: '+fn));}});}
+
+function selectedFiles(input){return Array.from((input&&input.files)||[]).filter(function(f){return /^image\//i.test(f.type)||/^video\//i.test(f.type);});}
+  function validate(files){const total=files.reduce(function(a,f){return a+Number(f.size||0);},0);return {ok:total<=MAX_BYTES,total:total,max:MAX_BYTES};}
+  function renderList(input,listEl,warnEl){
+    const files=selectedFiles(input);const v=validate(files);
+    if(listEl){listEl.innerHTML=files.length?files.map(function(f){return '<div class="d-flex justify-content-between gap-2 border rounded p-2 mb-1"><span class="small text-truncate">'+esc(f.name)+'</span><b class="small">'+human(f.size)+'</b></div>';}).join(''):'<div class="small text-muted">Sin fotos o videos seleccionados.</div>';}
+    if(warnEl){warnEl.className=v.ok?'small text-muted mt-1':'alert alert-warning py-2 mt-2 mb-0';warnEl.innerHTML=v.ok?'Total: <b>'+human(v.total)+'</b> de 18 MB.':'Seleccionaste <b>'+human(v.total)+'</b>. El máximo es <b>18 MB</b>.';}
+    return v;
+  }
+  function selector(input,listEl,warnEl,onChange){
+    const state={items:[]};
+    function chosen(){return state.items.filter(function(x){return x.include;}).map(function(x){return x.file;});}
+    function paint(){
+      if(listEl){listEl.innerHTML=state.items.length?state.items.map(function(x,i){return '<label class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-1"><span class="d-flex align-items-center gap-2 min-w-0"><input type="checkbox" data-co-file="'+i+'" '+(x.include?'checked':'')+'><span class="small text-truncate">'+esc(x.file.name)+'</span></span><b class="small text-nowrap">'+human(x.file.size)+'</b></label>';}).join(''):'<div class="small text-muted">Sin fotos o videos seleccionados.</div>';Array.from(listEl.querySelectorAll('[data-co-file]')).forEach(function(chk){chk.addEventListener('change',function(){const i=Number(chk.getAttribute('data-co-file'));if(state.items[i])state.items[i].include=chk.checked;paint();});});}
+      const v=validate(chosen());if(warnEl){warnEl.className=v.ok?'small text-muted mt-1':'alert alert-warning py-2 mt-2 mb-0';warnEl.innerHTML=v.ok?'Seleccionados: <b>'+human(v.total)+'</b> de 18 MB.':'Los archivos marcados suman <b>'+human(v.total)+'</b>. El máximo es <b>18 MB</b>. Desmarcá alguno para continuar.';}if(onChange)onChange(v,chosen());return v;
+    }
+    if(input)input.addEventListener('change',function(){state.items=selectedFiles(input).map(function(f){return {file:f,include:true};});paint();});
+    return {getFiles:chosen,validate:function(){return validate(chosen());},render:paint,clear:function(){state.items=[];if(input)input.value='';paint();}};
+  }
+  function readBase64(file,onRead){return new Promise(function(resolve,reject){const fr=new FileReader();fr.onerror=function(){reject(new Error('No se pudo leer '+file.name));};fr.onprogress=function(e){if(e.lengthComputable&&onRead)onRead(e.loaded/e.total);};fr.onload=function(){const s=String(fr.result||'');const pos=s.indexOf(',');resolve(pos>=0?s.slice(pos+1):s);};fr.readAsDataURL(file);});}
+  function fileKey(i){return 'F'+String(i+1).padStart(3,'0')+'_'+Math.random().toString(36).slice(2,9);}
+  async function upload(options){
+    options=options||{};const files=Array.isArray(options.files)?options.files:[];const val=validate(files);if(!val.ok)throw new Error('La suma de fotos y videos supera 18 MB. Elegí cuáles dejar.');
+    if(!files.length)return {uploadId:'',uploadToken:'',media:[]};
+    const initFn=options.publico?'CO_iniciarUploadPublicoApp':'CO_iniciarUploadInternoApp';const initArgs=options.publico?[{tipo:options.tipo,deposito:options.deposito,modo:options.modo,totalBytes:val.total}]:[{tipo:options.tipo,deposito:options.deposito,modo:options.modo,totalBytes:val.total},options.usuario];
+    const init=await run(initFn,initArgs);let sentBytes=0;const media=[];
+    for(let i=0;i<files.length;i++){
+      const f=files[i];if(options.onFile)options.onFile(f,i,files.length);const b64=await readBase64(f,function(p){if(options.onRead)options.onRead(p,f,i,files.length);});
+      const key=fileKey(i);const chunks=[];for(let p=0;p<b64.length;p+=CHUNK_CHARS)chunks.push(b64.slice(p,p+CHUNK_CHARS));
+      for(let c=0;c<chunks.length;c++){
+        await run('CO_subirChunkApp',[{uploadId:init.uploadId,uploadToken:init.uploadToken,fileKey:key,name:f.name,mime:f.type,index:c,totalChunks:chunks.length,chunk:chunks[c]}]);
+        const approx=f.size*((c+1)/chunks.length);const prev=f.size*(c/chunks.length);sentBytes+=Math.max(0,approx-prev);if(options.onSend)options.onSend(Math.min(1,sentBytes/val.total),f,i,files.length);
+      }
+      const fin=await run('CO_finalizarArchivoUploadApp',[{uploadId:init.uploadId,uploadToken:init.uploadToken,fileKey:key,name:f.name,mime:f.type,size:f.size,totalChunks:chunks.length}]);if(fin&&fin.media)media.push(fin.media);
+    }
+    if(options.onRead)options.onRead(1,null,files.length,files.length);if(options.onSend)options.onSend(1,null,files.length,files.length);
+    return {uploadId:init.uploadId,uploadToken:init.uploadToken,registroId:init.registroId,media:media};
+  }
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});}
+  return {MAX_BYTES:MAX_BYTES,human:human,run:run,files:selectedFiles,validate:validate,renderList:renderList,selector:selector,upload:upload,esc:esc};
+})();
+</script>
+
+
+<?!= include('control-operativo-formulario-publico-limpieza'); ?>
+<?!= include('control-operativo-formulario-publico-plagas'); ?>
+<?!= include('control-operativo-formulario-publico-extintores'); ?>
+<script>
+let CO_PUB_BOOT=null;
+
+let CO_PUB_SELECTOR=null;
+
+function coPubRun(fn,args){return COUP.run(fn,args);}
+
+function coPubAppOcultar_(){const app=document.getElementById('coPubApp');if(app)app.style.display='none';}
+
+function coPubAppMostrar_(){const app=document.getElementById('coPubApp');if(app)app.style.display='block';document.body.style.background='#eef3ef';}
+
+function coPubSplashTheme_(){const k=(String(CO_PUB_MODO||'').toUpperCase()==='NOVEDAD'||String(CO_PUB_TIPO||'').toUpperCase().indexOf('NOV_')===0)?'NOVEDADES':String(CO_PUB_TIPO||'').toUpperCase(),m={AUTOELEVADORES:['Check list de Autoelevadores','Seguridad y disponibilidad de flota'],EXTINTORES:['Recorrido de Extintores','Prevención y protección contra incendios'],LIMPIEZA_DEPOSITO:['Limpieza de Depósito','Orden, limpieza y condiciones operativas'],LIMPIEZA_OFICINA:['Limpieza de Oficina','Condiciones del espacio de trabajo'],ROTURAS:['Registro de Roturas','Trazabilidad de incidentes y evidencias'],TEMPERATURA:['Control de Temperatura','Verificación de rangos y condiciones'],PLAGAS:['Control de Plagas','Prevención y puntos de control'],CONFIGURACION_CARGA:['Configuración de Carga','Validación de carga y operación'],FRESCURA:['Control de Frescura','Seguimiento de producto y condición'],BPM:['Evaluación BPM','Buenas prácticas y cumplimiento'],CINCO_S:['Cinco S','Orden, clasificación y estandarización'],CHOFERES:['Control de Choferes','Seguridad y condiciones de operación'],PRE_INVENTARIO:['Pre Inventario','Preparación y control previo'],NOVEDADES:['Novedades Operativas','Registro y seguimiento de novedades']},a=m[k]||[k.replace(/_/g,' ')||'Formulario operativo','Control y validación operativa'];return{key:k,label:a[0],kicker:a[1],title:k==='NOVEDADES'?'Novedades Operativas':'Control Operativo'};}
+
+let CO_PUB_SPLASH_PCT=8;
+
+function coPubSplashProgress_(pct,msg,phase){CO_PUB_SPLASH_PCT=Math.max(CO_PUB_SPLASH_PCT,Math.min(100,Number(pct)||0));const b=document.getElementById('coPubSplashProgress'),p=document.getElementById('coPubSplashPct'),m=document.getElementById('coPubSplashMsg'),ph=document.getElementById('coPubSplashPhase'),ring=document.getElementById('coPubSplashRing');if(b)b.style.width=CO_PUB_SPLASH_PCT+'%';if(p)p.textContent=Math.round(CO_PUB_SPLASH_PCT)+'%';if(m&&msg)m.textContent=msg;if(ph&&phase)ph.textContent=phase;if(ring){const segs=Array.from(ring.querySelectorAll('[data-co-ring-seg]')),activos=Math.ceil((CO_PUB_SPLASH_PCT/100)*segs.length);segs.forEach(function(s,i){s.classList.toggle('on',i<activos);});}}
+
+function coPubSplashPreparar_(){const t=coPubSplashTheme_(),ring=document.getElementById('coPubSplashRing'),el=document.getElementById('coPubSplash'),retry=document.getElementById('coPubSplashRetry');if(ring)ring.innerHTML='<strong id="coPubSplashPct">8%</strong>'+Array.from({length:24},function(_,i){return '<i data-co-ring-seg style="transform:translateX(-50%) rotate('+(i*15)+'deg)"></i>';}).join('');if(el)el.classList.remove('error','hide');if(retry)retry.disabled=true;CO_PUB_SPLASH_PCT=8;coPubSplashProgress_(8,'Preparando formulario y validaciones','Inicializando pantalla');return t;}
+
+function coPubSplash(show){const el=document.getElementById('coPubSplash');if(!el)return;if(show)el.classList.remove('hide');else el.classList.add('hide');}
+
+function coPubMsg(text,ok){const el=document.getElementById('coPubMsg');el.className='alert '+(ok?'ok':'bad');el.textContent=text;el.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+
+function coPubSetCheck(btn,key,value){const box=btn.closest('.coAutoButtons,.tri')||btn.parentNode,inp=box?box.querySelector('[data-co-key="'+key+'"]'):null;if(inp)inp.value=value;Array.from(box.querySelectorAll('button')).forEach(function(b){b.classList.remove('sel','ok','warn','bad','na');});btn.classList.add('sel');if(value==='PASA'||value==='OK'||value==='SI')btn.classList.add('ok');else if(value==='DESGASTE'||value==='OBSERVAR')btn.classList.add('warn');else if(value==='NO APLICA')btn.classList.add('na');else btn.classList.add('bad');if(key==='enFuncionamiento')coPubAutoEstado_(value);}
+
+function coPubAutoEstado_(value){if(!CO_PUB_BOOT||CO_PUB_BOOT.tipo!=='AUTOELEVADORES')return;const fuera=value==='NO';document.querySelectorAll('#coPubFields [data-co-key]').forEach(function(el){const k=el.getAttribute('data-co-key');if(['chofer','autoelevador','enFuncionamiento'].indexOf(k)>=0)return;const box=el.closest('.coAutoButtons,.tri'),wrap=el.closest('.coAutoRow')||(box?box.parentElement:el.parentElement);if(el.dataset.coAutoReq===undefined)el.dataset.coAutoReq=el.required?'1':'0';el.required=fuera?false:el.dataset.coAutoReq==='1';if(el.type==='hidden'){el.value=fuera?'NO APLICA':'';Array.from(box&&box.querySelectorAll?box.querySelectorAll('button'):[]).forEach(function(b){b.disabled=fuera;b.classList.remove('sel','ok','warn','bad','na');});}else{el.disabled=fuera;if(fuera)el.value='';el.style.display='';}if(wrap){let note=wrap.querySelector('.coAutoNaNote');if(fuera&&!note){note=document.createElement('div');note.className='coAutoNaNote';note.textContent='NO APLICA · AUTOELEVADOR SIN FUNCIONAMIENTO';wrap.appendChild(note);}if(!fuera&&note)note.remove();}});}
+
+function coPubAutoLabel(a){a=a||{};let code=String(a.codigo||a.numero||'').trim(),s=(code?'N° '+code:'Autoelevador');if(a.marca)s+=' · '+String(a.marca);if(a.modelo)s+=' · '+String(a.modelo);if(a.color)s+=' · '+String(a.color);if(a.alias)s+=' · '+String(a.alias);return s;}
+
+function coPubFieldHtml(c){const req=c.required?' required':'',star=c.required?' *':'',key=COUP.esc(c.key),crit=c.criticalFail?'<span class="critBadge">CRÍTICO</span>':'',lab=COUP.esc(c.label+star)+crit,ph=COUP.esc(c.placeholder||'');if(CO_PUB_BOOT&&CO_PUB_BOOT.tipo==='AUTOELEVADORES'&&c.key==='descripcionNoConformes')return '';if(CO_PUB_BOOT&&CO_PUB_BOOT.tipo==='AUTOELEVADORES'&&c.type==='okfail')return '<div class="full coAutoRow'+(c.criticalFail===true?' critical':'')+'"><div class="coAutoLabel">'+lab+'</div><div class="coAutoButtons"><input type="hidden" data-co-key="'+key+'"'+req+'><button type="button" onclick="coPubSetCheck(this,&quot;'+key+'&quot;,&quot;OK&quot;)">OK</button><button type="button" onclick="coPubSetCheck(this,&quot;'+key+'&quot;,&quot;NO OK&quot;)">NO OK</button></div></div>';if(['passfail','passfailna','traffic','okfail','okfailna','yesno','yesnona'].indexOf(c.type)>=0){const vals=c.type==='traffic'?['PASA','DESGASTE','NO PASA']:c.type==='passfailna'?['PASA','NO PASA','NO APLICA']:c.type==='passfail'?['PASA','NO PASA']:c.type==='okfailna'?['OK','NO OK','NO APLICA']:c.type==='yesnona'?['SI','NO','NO APLICA']:c.type==='yesno'?['SI','NO']:['OK','NO OK'];return '<div><label>'+lab+'</label><div class="tri '+(vals.length===2?'two':'')+'"><input type="hidden" data-co-key="'+key+'"'+req+'>'+vals.map(function(v){return '<button type="button" onclick="coPubSetCheck(this,&quot;'+key+'&quot;,&quot;'+COUP.esc(v)+'&quot;)">'+COUP.esc(v)+'</button>';}).join('')+'</div></div>';}if(c.type==='select')return '<div><label>'+lab+'</label><select class="field" data-co-key="'+key+'"'+req+'><option value="">Seleccionar...</option>'+(c.options||[]).map(function(o){return '<option>'+COUP.esc(o)+'</option>';}).join('')+'</select></div>';if(c.type==='score')return '<div><label>'+lab+'</label><select class="field" data-co-key="'+key+'"><option value="">Seleccionar...</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>';if(c.type==='driver'){const ps=(CO_PUB_BOOT&&CO_PUB_BOOT.autoelevadoristas||[]).filter(function(x){return x.activo!==false;}),dl='coPubDriverList';return '<div><label>'+lab+'</label><input class="field" data-co-key="'+key+'" type="text" list="'+dl+'" autocomplete="off" placeholder="Escribí el nombre"'+req+'><datalist id="'+dl+'">'+ps.map(function(x){return '<option value="'+COUP.esc(x.nombre||'')+'"></option>';}).join('')+'</datalist></div>';}if(c.type==='asset'){const autos=(CO_PUB_BOOT&&CO_PUB_BOOT.autoelevadores||[]).filter(function(x){return x.activo!==false;}).slice().sort(function(a,b){return Number(a.numero||0)-Number(b.numero||0);});return '<div><label>'+lab+'</label><select class="field" data-co-key="'+key+'"'+req+(autos.length?'':' disabled')+'><option value="">'+(autos.length?'Seleccionar...':'Sin flota configurada para este depósito')+'</option>'+autos.map(function(a){return '<option value="'+COUP.esc(a.id)+'">'+COUP.esc(coPubAutoLabel(a))+'</option>';}).join('')+'</select></div>';}if(c.type==='textarea')return '<div class="full"><label>'+lab+'</label><textarea class="field" rows="3" maxlength="2000" data-co-key="'+key+'"'+req+' placeholder="Observación opcional"></textarea></div>';const type=c.type==='number'?'number':c.type==='date'?'date':'text';return '<div><label>'+lab+'</label><input class="field" data-co-key="'+key+'" type="'+type+'" step="'+COUP.esc(c.step||'any')+'" placeholder="'+ph+'"'+req+'></div>';}
+
+function coPubNovedadBotonesHtml_(boot){const tipos=boot&&Array.isArray(boot.novedadTipos)?boot.novedadTipos:[];const iconos={NOV_ROTACION_ESTIBAS:'🔄',NOV_RELEVAMIENTO_ESTIBAS:'📦',NOV_COMPORTAMIENTOS_INSEGUROS:'⚠️'};return '<style>.coPubNovChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 6px}.coPubNovChoice button{border:1px solid #86c9a5;background:#fff;color:#125f3d;border-radius:14px;padding:13px 9px;font-weight:900;font-size:.78rem;line-height:1.15;min-height:62px}.coPubNovChoice button.active{background:linear-gradient(135deg,#126b45,#198754);border-color:#198754;color:#fff;box-shadow:0 7px 18px rgba(25,135,84,.2)}.coPubNovHint{padding:9px 11px;border-radius:11px;background:#eef8f2;border:1px solid #cce9d7;color:#315c43;font-size:.76rem}@media(max-width:620px){.coPubNovChoice{grid-template-columns:1fr}.coPubNovChoice button{min-height:52px}}</style><div class="full"><label>Tipo de novedad *</label><div class="coPubNovChoice">'+tipos.map(function(x){return '<button type="button" data-co-pub-nov="'+COUP.esc(x.tipo)+'" onclick="coPubElegirNovedad_(this,&quot;'+COUP.esc(x.tipo)+'&quot;)">'+(iconos[x.tipo]||'📝')+' '+COUP.esc(x.label)+'</button>';}).join('')+'</div><div id="coPubNovSelected" class="coPubNovHint">Seleccioná el tipo de novedad para continuar.</div></div>';}
+
+function coPubElegirNovedad_(btn,tipo){if(!CO_PUB_BOOT||CO_PUB_BOOT.modo!=='NOVEDAD')return;const x=(CO_PUB_BOOT.novedadTipos||[]).find(function(a){return a.tipo===tipo;});if(!x)return;CO_PUB_BOOT.tipo=tipo;document.querySelectorAll('[data-co-pub-nov]').forEach(function(b){b.classList.toggle('active',b===btn);});const s=document.getElementById('coPubNovSelected');if(s)s.textContent='Tipo seleccionado: '+x.label;}
+
+var CO_PUB_LIMP={tipo:'OFICINA',nave:'',lugarId:''};
+
+function coPubSpecialMsg_(id,text,ok){const el=document.getElementById(id);if(!el)return;el.className='alert '+(ok?'ok':'bad');el.textContent=text;el.classList.remove('hidden');}
+
+var CO_PUB_LIMP_DEP={nave:''};
+
+var CO_PUB_PLAG={nave:'',trampaId:'',selector:null};
+
+function coPubRender(boot){CO_PUB_BOOT=boot;document.getElementById('coPubTitle').textContent=boot.modo==='NOVEDAD'?'Novedades Operativas':boot.label;document.getElementById('coPubSub').textContent=boot.deposito+' · '+(boot.modo==='NOVEDAD'?'Novedad operativa':'Control operativo');if(boot.tipo==='EXTINTORES'){document.getElementById('coPubGeneric').classList.add('hidden');document.getElementById('coPubExtWrap').classList.remove('hidden');document.getElementById('coPubExtDep').textContent=boot.deposito;coPubExtInit(boot);return;}if(boot.tipo==='LIMPIEZA_OFICINA'){document.getElementById('coPubGeneric').classList.add('hidden');document.getElementById('coPubLimpWrap').classList.remove('hidden');coPubLimpInit_(boot);return;}if(boot.tipo==='LIMPIEZA_DEPOSITO'){document.getElementById('coPubGeneric').classList.add('hidden');document.getElementById('coPubLimpDepWrap').classList.remove('hidden');coPubLimpDepInit_(boot);return;}if(boot.tipo==='PLAGAS'){document.getElementById('coPubGeneric').classList.add('hidden');document.getElementById('coPubPlagWrap').classList.remove('hidden');coPubPlagInit_(boot);return;}document.getElementById('coPubDep').textContent=boot.deposito;if(boot.modo==='NOVEDAD'){CO_PUB_BOOT.tipo='';document.getElementById('coPubFields').innerHTML=coPubNovedadBotonesHtml_(boot);document.getElementById('coPubEstadoWrap').classList.add('hidden');document.getElementById('coPubComentarioLabel').textContent='Comentario de la novedad *';document.getElementById('coPubComentario').placeholder='Describí la novedad';}else{document.getElementById('coPubFields').innerHTML=(boot.campos||[]).map(coPubFieldHtml).join('');const iw=document.getElementById('coPubIdentWrap');if(iw)iw.classList.toggle('hidden',boot.tipo==='AUTOELEVADORES');if(boot.tipo==='AUTOELEVADORES'){document.getElementById('coPubEstadoWrap').classList.add('hidden');document.getElementById('coPubComentarioLabel').textContent='Comentario / observaciones (opcional)';}}CO_PUB_SELECTOR=COUP.selector(document.getElementById('coPubFiles'),document.getElementById('coPubFileList'),document.getElementById('coPubFileWarn'),function(v){document.getElementById('coPubSubmit').disabled=!v.ok;});CO_PUB_SELECTOR.render();}
+
+function coPubCollect(){const respuestas={};let faltan=[];document.querySelectorAll('#coPubGeneric [data-co-key]').forEach(function(el){const k=el.getAttribute('data-co-key');respuestas[k]=el.value;if(el.required&&!String(el.value||'').trim())faltan.push(k);});const comentario=document.getElementById('coPubComentario').value.trim();if(CO_PUB_BOOT.modo==='NOVEDAD'){if(!CO_PUB_BOOT.tipo)faltan.push('Tipo de novedad');if(!comentario)faltan.push('Comentario');}if(faltan.length)throw new Error('Falta completar: '+faltan.join(', '));return {tipo:CO_PUB_BOOT.tipo,modo:CO_PUB_BOOT.modo,deposito:CO_PUB_BOOT.deposito,identificador:document.getElementById('coPubIdent').value.trim(),estado:document.getElementById('coPubEstado').value,comentario:comentario,respuestas:respuestas};}
+
+async function coPubEnviar(){ const btn=document.getElementById('coPubSubmit');try{btn.disabled=true;btn.textContent='PREPARANDO...';document.getElementById('coPubReadBar').style.width='0%';document.getElementById('coPubSendBar').style.width='0%';const req=coPubCollect();const files=CO_PUB_SELECTOR?CO_PUB_SELECTOR.getFiles():[];const v=COUP.validate(files);if(!v.ok)throw new Error('Los archivos marcados superan 18 MB. Desmarcá alguno.');let up={uploadId:'',uploadToken:''};if(files.length){btn.textContent='CARGANDO EVIDENCIAS...';up=await COUP.upload({publico:true,tipo:req.tipo,modo:req.modo,deposito:req.deposito,files:files,onRead:function(p){document.getElementById('coPubReadBar').style.width=Math.round(p*100)+'%';},onSend:function(p){document.getElementById('coPubSendBar').style.width=Math.round(p*100)+'%';}});}req.uploadId=up.uploadId;req.uploadToken=up.uploadToken;btn.textContent='GUARDANDO Y ENVIANDO MAIL...';const r=await coPubRun('CO_guardarPublicoApp',[req]);if(!r||r.status!=='OK')throw new Error('No se pudo guardar.');coPubMsg('✅ Guardado correctamente'+(r.mailEnviado?' y enviado por mail.':' · Se guardó, pero el mail no pudo enviarse.'),true);document.getElementById('coPubIdent').value='';document.getElementById('coPubComentario').value='';document.querySelectorAll('[data-co-key]').forEach(function(el){el.value='';});if(CO_PUB_SELECTOR)CO_PUB_SELECTOR.clear();document.getElementById('coPubReadBar').style.width='0%';document.getElementById('coPubSendBar').style.width='0%';} catch(e){coPubMsg(e&&e.message?e.message:String(e),false);}finally{btn.disabled=false;btn.textContent='ENVIAR';} }
+
+var CO_PUB_EXT={boot:null,sessionId:'',nave:'',currentId:'',results:{},queue:[],sending:false};
+
+let CO_PUB_BOOT_INTENTO=0;
+
+function coPubInicioPublico_(){const intento=++CO_PUB_BOOT_INTENTO,el=document.getElementById('coPubSplash'),retry=document.getElementById('coPubSplashRetry'),inicio=Date.now();coPubAppOcultar_();document.body.style.background='#052d22';const theme=coPubSplashPreparar_();coPubSplash(true);coPubSplashProgress_(14,'Preparando '+String(theme.label||'formulario').toLowerCase()+'...','Cargando presentación');let terminado=false;const mostrarError_=function(e){if(terminado||intento!==CO_PUB_BOOT_INTENTO)return;terminado=true;clearTimeout(timeout);if(el)el.classList.add('error');coPubSplashProgress_(100,'No se pudo cargar el formulario',e&&e.message?e.message:'Revisá la conexión e intentá nuevamente');if(retry)retry.disabled=false;};const timeout=setTimeout(function(){mostrarError_(new Error('La carga tardó demasiado. Revisá la conexión e intentá nuevamente.'));},20000);requestAnimationFrame(function(){if(terminado||intento!==CO_PUB_BOOT_INTENTO)return;coPubSplashProgress_(30,'Conectando con Control Operativo...','Solicitando datos del formulario');coPubRun('CO_publicoBootApp',[{modo:CO_PUB_MODO,tipo:CO_PUB_TIPO,deposito:CO_PUB_DEP}]).then(function(boot){if(terminado||intento!==CO_PUB_BOOT_INTENTO)return;if(!boot||boot.status!=='OK')throw new Error(boot&&boot.message?boot.message:'Respuesta inválida al cargar el formulario.');coPubSplashProgress_(65,'Datos recibidos','Armando formulario completo');coPubRender(boot);const listo=boot.tipo==='EXTINTORES'?!!document.getElementById('coPubExtWrap'):boot.tipo==='LIMPIEZA_OFICINA'?!!document.getElementById('coPubLimpWrap'):boot.tipo==='PLAGAS'?!!document.getElementById('coPubPlagWrap'):!!document.getElementById('coPubFields');if(!listo)throw new Error('No se pudo construir la pantalla del formulario.');coPubSplashProgress_(88,'Formulario preparado','Verificando controles finales');const espera=Math.max(0,900-(Date.now()-inicio));setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(terminado||intento!==CO_PUB_BOOT_INTENTO)return;terminado=true;clearTimeout(timeout);coPubAppMostrar_();coPubSplashProgress_(100,'Listo','Formulario listo para usar');setTimeout(function(){if(intento!==CO_PUB_BOOT_INTENTO)return;coPubSplash(false);},320);});});},espera);}).catch(mostrarError_);});}
+</script>
+<script>
+const CO_PUB_MODO = <?!= JSON.stringify(typeof coModo !== 'undefined' ? coModo : '') ?>;
+
+const CO_PUB_TIPO = <?!= JSON.stringify(typeof coTipo !== 'undefined' ? coTipo : '') ?>;
+
+const CO_PUB_DEP = <?!= JSON.stringify(typeof coDeposito !== 'undefined' ? coDeposito : '') ?>;
+
+document.getElementById('coPubExtFinalizar').addEventListener('click',coPubExtFinalizar);
+
+document.getElementById('coPubSubmit').addEventListener('click',coPubEnviar);
+
+coPubInicioPublico_();
+</script>

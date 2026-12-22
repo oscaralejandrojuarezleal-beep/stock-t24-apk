@@ -1,0 +1,16 @@
+<style id="t24-volver-centrado-movil">
+@media (max-width:991.98px){
+.seccion .d-flex:has(>button[onclick*="t24VolverNavegacion_()"]),
+.seccion .d-flex:has(>button[onclick*="cambiarSeccion('dashboard')"]),
+.seccion .d-flex:has(>button[onclick*="cambiarSeccion('inicio')"]){display:grid!important;grid-template-columns:1fr!important}
+.seccion .d-flex:has(>button[onclick*="t24VolverNavegacion_()"])>button[onclick*="t24VolverNavegacion_()"],
+.seccion .d-flex:has(>button[onclick*="cambiarSeccion('dashboard')"])>button[onclick*="cambiarSeccion('dashboard')"],
+.seccion .d-flex:has(>button[onclick*="cambiarSeccion('inicio')"])>button[onclick*="cambiarSeccion('inicio')"]{justify-self:center!important;width:auto!important;margin:8px auto 0!important}
+}
+html[data-t24-dispositivo="TABLET"] .seccion .d-flex:has(>button[onclick*="t24VolverNavegacion_()"]),
+html[data-t24-dispositivo="TABLET"] .seccion .d-flex:has(>button[onclick*="cambiarSeccion('dashboard')"]),
+html[data-t24-dispositivo="TABLET"] .seccion .d-flex:has(>button[onclick*="cambiarSeccion('inicio')"]){display:grid!important;grid-template-columns:1fr!important}
+html[data-t24-dispositivo="TABLET"] button[onclick*="t24VolverNavegacion_()"],
+html[data-t24-dispositivo="TABLET"] button[onclick*="cambiarSeccion('dashboard')"],
+html[data-t24-dispositivo="TABLET"] button[onclick*="cambiarSeccion('inicio')"]{justify-self:center!important;width:auto!important;margin:8px auto 0!important}
+</style>

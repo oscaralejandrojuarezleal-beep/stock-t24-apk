@@ -1,0 +1,511 @@
+<!-- app-cache-respuestas: guarda en el equipo las respuestas de los paneles que solo LEEN datos.
+  29/11/2026 versión inicial. 07/12/2026: se guarda y NO se vuelve a bajar.
+  · Lo bajado queda en el equipo (IndexedDB) y lo comparten todas las pestañas: 2 pestañas = 1 sola descarga.
+  · Cada panel depende solo de SU revisión de la sincronización global (layout, viajes, frescura, KPI, retiros...).
+    Si cambia la de layout, no se toca lo de KPI ni lo de retiros.
+  · Mientras la revisión no cambie, se muestra lo guardado sin llamar al servidor (sin vencimiento por tiempo;
+    solo los paneles sin revisión se repasan cada 12 h).
+  · Cuando una revisión cambia, una sola pestaña (la "líder") vuelve a bajar por detrás lo que ya estaba guardado
+    de ese grupo, así al entrar al menú ya está todo listo.
+  · Si dos pestañas piden lo mismo a la vez, una sola va al servidor y la otra espera ese resultado.
+  · El control de dispositivos NO se guarda: se actualiza en vivo cada 30 s mientras Configuraciones está abierta.
+  · Guardar/enviar solo marca para refrescar su propio grupo. Los botones "Actualizar" siempre van al servidor. -->
+<script>
+(function () {
+  // Panel -> grupo. Cada grupo depende de una o más revisiones de la global.
+  var LECTURAS = {
+    layoutAdminObtenerApp: "layout", obtenerCategoriasStockPositivoInventarioApp: "inventario",
+    obtenerDashboardCriticosPrincipal: "frescura", consultarRedBullVisual: "frescura", consultarRedBullStockDiarioWebHtml: "frescura",
+    rbjPanelApp: "frescura", obtenerFechaCorteRoturaRedBullApp: "frescura",
+    fefoEvolucionSemanalApp: "fefo", fefoObtenerConfigApp: "fefo", kpiFefoPanelApp: "fefo",
+    consultarHistoricoIngresosEgresos: "viajes", consultarMovimientosProcesadosWeb: "movimientos", obtenerOpcionesFiltrosMovimientosWeb: "movimientos",
+    listarPendientesPorCodigoApp: "pendientes", pendOpListarApp: "pendientes",
+    obtenerUltimosInventariosKpiWeb: "inventario",
+    consultarPanelConfiabilidadWeb: "kpi", consultarPanelKxmilWeb: "kpi", consultarKxmilInternasWebHtml: "kpi",
+    kpiResumenMesApp: "kpi", kxmilCmqPanelApp: "kpi",
+    consultarPaletasSemanaApp: "roturas", consultarDerrameApp: "roturas", rmEvidenciaConteosApp: "roturas",
+    ccObtenerInformeOperativoApp: "circuito", ccpObtenerPanelApp: "circuito", ccPermDatosApp: "circuito", ccObtenerEmailSugeridoApp: "circuito",
+    retirosConfigLeerApp: "retiros",
+    listarConfigMailsReportes: "config", listarUsuariosAccesoApp: "config",
+    listarEliminacionesHistoricoAdminApp: "viajes"
+  };
+  // Revisión de la global -> grupos que la usan.
+  var REVISIONES = {
+    layoutRevision: ["layout", "inventario", "frescura"],
+    viajesRevision: ["viajes", "movimientos", "circuito", "roturas"],
+    movimientosRevision: ["movimientos"],
+    analisisFrescuraRevision: ["frescura", "fefo"],
+    inventarioFotoRevision: ["inventario", "kpi"],
+    inventarioDatosRevision: ["inventario"],
+    pendientesRevision: ["pendientes"],
+    maestroRev: ["inventario", "frescura", "roturas"],
+    vpsRev: ["viajes"],
+    kpiRev: ["kpi", "fefo"],
+    retirosRev: ["retiros"]
+  };
+  // Grupos sin revisión propia en la global: se repasan cada 12 h como máximo.
+  var SIN_REVISION = { circuito: 1, config: 1, roturas: 1, fefo: 1 };
+  var TTL_SIN_REV = 12 * 3600000;
+  // Llamadas que escriben -> grupo que dejan para refrescar. Las que no están acá no tocan lo guardado
+  // (errores de pantalla, borradores, etc.).
+  var ESCRITURAS = [
+    [/^(cc|ccp|ccPerm)\w*(Guardar|Subir|Procesar|Actualizar|Descartar|Decidir)/i, "circuito"],
+    [/^retiros(Accion|ConfigGuardar)/i, "retiros"],
+    [/^(fefo|kpiFefo)\w*(Guardar|Cerrar|Generar|Enviar|Importar|Publicar|Comentario)/i, "fefo"],
+    [/^(kpi|kxmil)\w*(Guardar|Publicar|Importar|Cargar|Recalcular)|^guardar\w*(Kpi|Kxmil|Confiabilidad)/i, "kpi"],
+    [/^(rm|rotura|guardarRotura|rco)\w*(Guardar|Evidencia|Lista)/i, "roturas"],
+    [/^layout\w*(Crear|Mover|Renombrar|Cambiar|Eliminar|Rotulo|Procesar)|^(guardarLayout|actualizarLayout)/i, "layout"],
+    [/^(guardarConfigMails|guardar\w*Admin|actualizarAlias|accionDispositivo|restablecerPin|activarDesactivarUsuario)/i, "config"],
+    [/^rbj\w*Marcar|^guardar\w*RedBull|CorteRotura\w*(Guardar|Quitar|Agregar)|^(guardar|actualizar|reiniciar)\w*Frescura/i, "frescura"]
+  ];
+  var DB = "t24-cache-local", ST = "kv", PREF = "swr|";
+  var ultimoClickActualizar = 0;
+  var TAB = Math.random().toString(36).slice(2);
+  var canal = null; try { canal = new BroadcastChannel("t24-swr"); } catch (e) {}
+  var esperas = {};
+  if (canal) canal.onmessage = function (ev) { var d = ev && ev.data; if (d && d.clave && esperas[d.clave]) { esperas[d.clave].forEach(function (f) { try { f(); } catch (e) {} }); delete esperas[d.clave]; } };
+
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function epocaGrupo(g) { return Number(ls("T24_SWR_EPOCA|" + g)) || 0; }
+  function invalidarGrupo(g) { if (g) lsSet("T24_SWR_EPOCA|" + g, String(Date.now())); }
+  // Lo guardado con la versión anterior (29/11) se descarta una sola vez.
+  if (ls("T24_SWR_V") !== "2") {
+    var todos = {}; Object.keys(LECTURAS).forEach(function (k) { todos[LECTURAS[k]] = 1; });
+    Object.keys(todos).forEach(invalidarGrupo);
+    lsSet("T24_SWR_V", "2");
+  }
+
+  function idb() {
+    if (idb.p) return idb.p;
+    idb.p = new Promise(function (ok, mal) {
+      try { var r = indexedDB.open(DB, 1); r.onupgradeneeded = function () { r.result.createObjectStore(ST); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { mal(r.error); }; } catch (e) { mal(e); }
+    });
+    return idb.p;
+  }
+  function leer(k) { return idb().then(function (db) { return new Promise(function (ok) { var q = db.transaction(ST).objectStore(ST).get(k); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; }); }
+  function grabar(k, v) { return idb().then(function (db) { return new Promise(function (ok) { var tx = db.transaction(ST, "readwrite"); tx.objectStore(ST).put(v, k); tx.oncomplete = function () { ok(); }; tx.onerror = function () { ok(); }; }); }).catch(function () {}); }
+  function clavesDe(prefijo) { return idb().then(function (db) { return new Promise(function (ok) { var out = []; var q = db.transaction(ST).objectStore(ST).openCursor(); q.onsuccess = function () { var c = q.result; if (!c) { ok(out); return; } if (String(c.key).indexOf(prefijo) === 0) out.push(c.key); c.continue(); }; q.onerror = function () { ok(out); }; }); }).catch(function () { return []; }); }
+
+  function limpiarArgs(a) {
+    return JSON.stringify(a, function (k, v) { return (k === "ctx" || k === "sessionToken" || k === "_deviceSessionToken") ? undefined : v; });
+  }
+  function fresco(c, grupo) {
+    if (!c || !c.t) return false;
+    if (c.t <= epocaGrupo(grupo)) return false;
+    if (SIN_REVISION[grupo] && Date.now() - c.t > TTL_SIN_REV) return false;
+    return true;
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button,a") : null;
+    if (b && /actualizar|recargar|refrescar|🔄/i.test(b.textContent || "")) ultimoClickActualizar = Date.now();
+  }, true);
+
+  var ORIGINAL = null;
+  // Va al servidor una sola vez aunque lo pidan varias pestañas a la vez.
+  function traer(prop, args, clave, grupo) {
+    return new Promise(function (ok, mal) {
+      var marca = "T24_SWR_EN_CURSO|" + clave;
+      var otro = ls(marca);
+      if (otro) { try { otro = JSON.parse(otro); } catch (e) { otro = null; } }
+      if (otro && otro.tab !== TAB && Date.now() - otro.t < 45000 && canal) {
+        var listo = false;
+        (esperas[clave] = esperas[clave] || []).push(function () { if (listo) return; listo = true; leer(clave).then(function (c) { if (c) ok(c.v); else ir(); }); });
+        setTimeout(function () { if (!listo) { listo = true; ir(); } }, 46000);
+        return;
+      }
+      ir();
+      function ir() {
+        lsSet(marca, JSON.stringify({ tab: TAB, t: Date.now() }));
+        var r = ORIGINAL.withSuccessHandler(function (v) {
+          var txt = ""; try { txt = JSON.stringify(v); } catch (e) {}
+          var bien = v !== undefined && v !== null && (v.status === undefined || v.status === "OK" || v.ok === true);
+          var fin = function () { try { localStorage.removeItem(marca); } catch (e) {} if (canal) try { canal.postMessage({ clave: clave }); } catch (e) {} ok(v); };
+          if (bien && txt && txt.length < 8000000) grabar(clave, { t: Date.now(), v: v, a: args, fn: prop, g: grupo }).then(fin); else fin();
+        }).withFailureHandler(function (err) { try { localStorage.removeItem(marca); } catch (e) {} mal(err); });
+        r[prop].apply(r, args);
+      }
+    });
+  }
+
+  function envolver(original) {
+    function corredor(s, f, u) {
+      var o = original;
+      if (s) o = o.withSuccessHandler(s);
+      if (f) o = o.withFailureHandler(f);
+      if (u !== undefined) o = o.withUserObject(u);
+      return o;
+    }
+    function crear(s, f, u) {
+      return new Proxy({}, {
+        get: function (_t, prop) {
+          if (prop === "withSuccessHandler") return function (h) { return crear(h, f, u); };
+          if (prop === "withFailureHandler") return function (h) { return crear(s, h, u); };
+          if (prop === "withUserObject") return function (x) { return crear(s, f, x); };
+          if (typeof prop !== "string") return undefined;
+          return function () {
+            var args = Array.prototype.slice.call(arguments);
+            var grupo = LECTURAS[prop];
+            if (!grupo) {
+              for (var i = 0; i < ESCRITURAS.length; i++) if (ESCRITURAS[i][0].test(prop)) { invalidarGrupo(ESCRITURAS[i][1]); break; }
+              var r = corredor(s, f, u); return r[prop].apply(r, args);
+            }
+            var clave = PREF + prop + "|" + limpiarArgs(args);
+            var forzar = Date.now() - ultimoClickActualizar < 1500;
+            leer(clave).then(function (c) {
+              if (c && !forzar && fresco(c, grupo)) { if (s) try { s(c.v, u); } catch (e) { console.warn("Caché " + prop + ":", e); } return; }
+              traer(prop, args, clave, grupo).then(function (v) { if (s) s(v, u); }, function (err) {
+                if (c && s) { try { s(c.v, u); } catch (e) {} return; }   // sin conexión: lo último guardado
+                if (f) f(err, u);
+              });
+            });
+          };
+        }
+      });
+    }
+    return crear(null, null, undefined);
+  }
+
+  // Pestaña líder: una sola vuelve a bajar por detrás lo guardado de los grupos que cambiaron.
+  function soyLider() {
+    var l = null; try { l = JSON.parse(ls("T24_SWR_LIDER") || "null"); } catch (e) {}
+    if (!l || l.tab === TAB || Date.now() - l.t > 15000) { lsSet("T24_SWR_LIDER", JSON.stringify({ tab: TAB, t: Date.now() })); return true; }
+    return false;
+  }
+  setInterval(function () { var l = null; try { l = JSON.parse(ls("T24_SWR_LIDER") || "null"); } catch (e) {} if (l && l.tab === TAB) lsSet("T24_SWR_LIDER", JSON.stringify({ tab: TAB, t: Date.now() })); }, 5000);
+  var cola = [], corriendo = false;
+  function recalentar(grupos) {
+    if (!grupos.length || !ORIGINAL || !soyLider()) return;
+    clavesDe(PREF).then(function (claves) {
+      var pend = [];
+      var hecho = 0;
+      claves.forEach(function (k) { pend.push(k); });
+      (function sig() {
+        if (hecho >= pend.length) return;
+        var k = pend[hecho++];
+        leer(k).then(function (c) {
+          if (!c || !c.fn || !c.a || grupos.indexOf(c.g || LECTURAS[c.fn]) < 0 || fresco(c, c.g || LECTURAS[c.fn])) { sig(); return; }
+          traer(c.fn, c.a, k, c.g || LECTURAS[c.fn]).then(function () { setTimeout(sig, 400); }, function () { setTimeout(sig, 2000); });
+        });
+      })();
+    });
+  }
+
+  var n = 0;
+  (function instalar() {
+    if (typeof google === "undefined" || !google.script || !google.script.run || typeof Proxy === "undefined") { if (n++ < 200) setTimeout(instalar, 200); return; }
+    if (google.script.run.__t24Cache) return;
+    var original = google.script.run;
+    ORIGINAL = original;
+    var nuevo = envolver(original);
+    try {
+      Object.defineProperty(google.script, "run", { configurable: true, get: function () { return nuevo; } });
+    } catch (e) { try { google.script.run = nuevo; } catch (e2) { return; } }
+    try { Object.defineProperty(nuevo, "__t24Cache", { value: true }); } catch (e) {}
+  })();
+
+  // Revisiones de la global: si cambia una, solo se marcan sus grupos y la líder los vuelve a bajar.
+  function revisionar(res) {
+    try {
+      if (!res || res.status !== "OK") return;
+      var actual = {
+        layoutRevision: res.layoutRevision, viajesRevision: res.viajesRevision, movimientosRevision: res.movimientosRevision,
+        analisisFrescuraRevision: res.analisisFrescuraRevision, inventarioFotoRevision: res.inventarioFotoRevision,
+        inventarioDatosRevision: res.inventarioDatosRevision, pendientesRevision: res.pendientesRevision,
+        maestroRev: res.maestroRev, vpsRev: res.vpsRev, kpiRev: res.kpiNotif && res.kpiNotif.rev, retirosRev: res.retiros && res.retiros.rev
+      };
+      var previo = null; try { previo = JSON.parse(ls("T24_SWR_REVS") || "null"); } catch (e) {}
+      var grupos = [];
+      if (previo) Object.keys(actual).forEach(function (k) {
+        if (actual[k] === undefined || actual[k] === null || actual[k] === "") return;
+        if (String(previo[k]) !== String(actual[k])) (REVISIONES[k] || []).forEach(function (g) { if (grupos.indexOf(g) < 0) grupos.push(g); });
+      });
+      var guardar = previo || {};
+      Object.keys(actual).forEach(function (k) { if (actual[k] !== undefined && actual[k] !== null && actual[k] !== "") guardar[k] = actual[k]; });
+      lsSet("T24_SWR_REVS", JSON.stringify(guardar));
+      grupos.forEach(invalidarGrupo);
+      if (grupos.length) setTimeout(function () { recalentar(grupos); }, 1500);
+    } catch (e) {}
+  }
+  var n2 = 0;
+  (function engancharGlobal() {
+    var g = window.t24GlobalProcesarRespuesta_;
+    if (typeof g !== "function") { if (n2++ < 300) setTimeout(engancharGlobal, 1000); return; }
+    if (g.__swr) return;
+    var w = function (res) {
+      revisionar(res);
+      return g.apply(this, arguments);
+    };
+    w.__swr = true;
+    Object.keys(g).forEach(function (k) { w[k] = g[k]; });
+    window.t24GlobalProcesarRespuesta_ = w;
+  })();
+  // Al abrir, repasa (líder) lo guardado que quedó viejo por cambios mientras la app estaba cerrada.
+  setTimeout(function () { var gs = []; Object.keys(LECTURAS).forEach(function (k) { if (gs.indexOf(LECTURAS[k]) < 0) gs.push(LECTURAS[k]); }); recalentar(gs); }, 20000);
+})();
+</script>
+
+<script>
+// 08/12/2026: ALMACÉN GRANDE (IndexedDB "t24-almacen").
+// Lo pesado que antes iba al espacio chico (10 MB, se llenaba) ahora va acá, que tiene cientos de MB:
+// foto de viajes, base de productos, histórico del día, ingreso rápido, viajes pendientes SAP, control operativo,
+// FEFO y copia completa del layout. Para no tocar cada menú, se intercepta localStorage solo para esas claves:
+//  · al abrir se carga todo a memoria (milisegundos) y la app arranca cuando está listo;
+//  · cada cambio se guarda en IndexedDB y se avisa al instante a las otras pestañas (quedan espejadas);
+//  · lo que estaba en el espacio chico se muda solo la primera vez (y se borra de ahí).
+// Si el navegador no tuviera IndexedDB, todo sigue como antes.
+(function () {
+  if (window.t24Almacen) return;
+  var PESADAS = /^(T24_VIAJES_ABIERTOS_V2\||baseDatosMaestro$|T24_HIST_DIA_V2\||T24_INGRESO_RAPIDO_V3_|VPS_LISTA_|T24_CO_BOOT_V1_|T24_KFEFO_|T24_LAYOUT_ULTIMO_COMPLETO\||T24_DIAGNOSTICO_CONFIG_CACHE$)/;
+  var S = window.localStorage; if (!S || !window.indexedDB) { window.t24Almacen = { listo: Promise.resolve(false), activo: false }; return; }
+  var proto = Storage.prototype, gO = proto.getItem, sO = proto.setItem, rO = proto.removeItem;
+  var MEM = {}, listo = false, sinIDB = false, borrados = {}, pend = {}, timer = null, db = null;
+  var canal = null; try { canal = new BroadcastChannel("t24-almacen"); } catch (e) {}
+  function esPesada(self, k) { return self === S && !sinIDB && typeof k === "string" && PESADAS.test(k); }
+  function abrir() {
+    return new Promise(function (ok, mal) {
+      try { var r = indexedDB.open("t24-almacen", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { db = r.result; ok(db); }; r.onerror = function () { mal(r.error); }; } catch (e) { mal(e); }
+    });
+  }
+  function vaciar() {
+    timer = null; if (!db) return;
+    var lote = pend; pend = {};
+    try { var tx = db.transaction("kv", "readwrite"), st = tx.objectStore("kv"); Object.keys(lote).forEach(function (k) { if (lote[k] === null) st.delete(k); else st.put(lote[k], k); }); } catch (e) { console.warn("Almacén: no se pudo guardar", e); }
+  }
+  function persistir(k, v) { pend[k] = v; if (!timer) timer = setTimeout(vaciar, 250); }
+  function avisar(k, v) { if (canal) try { canal.postMessage({ k: k, v: v }); } catch (e) {} }
+  if (canal) canal.onmessage = function (ev) { var d = ev && ev.data; if (!d || typeof d.k !== "string") return; if (d.v === null) { delete MEM[d.k]; borrados[d.k] = 1; } else { MEM[d.k] = d.v; delete borrados[d.k]; } };
+  // Histórico del día: quedan los 3 días más nuevos de cada depósito.
+  function fechaHist(k) { var m = String(k).match(/(\d{2})\/(\d{2})\/(\d{2,4})$/); if (!m) return 0; var a = Number(m[3]); if (a < 100) a += 2000; return a * 10000 + Number(m[2]) * 100 + Number(m[1]); }
+  function podarHistorico() {
+    var porDep = {};
+    Object.keys(MEM).forEach(function (k) { if (k.indexOf("T24_HIST_DIA_V2|") === 0) { var d = k.split("|")[1]; (porDep[d] = porDep[d] || []).push(k); } });
+    Object.keys(porDep).forEach(function (d) { porDep[d].sort(function (x, y) { return fechaHist(y) - fechaHist(x); }).slice(3).forEach(function (k) { delete MEM[k]; persistir(k, null); avisar(k, null); }); });
+  }
+  proto.getItem = function (k) {
+    if (esPesada(this, k)) { if (Object.prototype.hasOwnProperty.call(MEM, k)) return MEM[k]; if (!listo && !borrados[k]) return gO.call(this, k); return null; }
+    return gO.call(this, k);
+  };
+  proto.setItem = function (k, v) {
+    if (esPesada(this, k)) {
+      v = String(v); MEM[k] = v; delete borrados[k]; persistir(k, v); avisar(k, v);
+      try { rO.call(S, k); } catch (e) {}
+      if (k.indexOf("T24_HIST_DIA_V2|") === 0) podarHistorico();
+      return;
+    }
+    return sO.call(this, k, v);
+  };
+  proto.removeItem = function (k) {
+    if (esPesada(this, k)) { delete MEM[k]; borrados[k] = 1; persistir(k, null); avisar(k, null); }
+    return rO.call(this, k);
+  };
+  var listoProm = abrir().then(function () {
+    return new Promise(function (ok) {
+      var tx = db.transaction("kv"), st = tx.objectStore("kv"), q = st.openCursor();
+      q.onsuccess = function () { var c = q.result; if (!c) { ok(); return; } if (!Object.prototype.hasOwnProperty.call(MEM, c.key) && !borrados[c.key]) MEM[c.key] = c.value; c.continue(); };
+      q.onerror = function () { ok(); };
+    });
+  }).then(function () {
+    // Mudanza: lo pesado que siga en el espacio chico pasa al almacén y se borra de ahí.
+    var mover = []; try { for (var i = 0; i < S.length; i++) { var k = S.key(i); if (k && PESADAS.test(k)) mover.push(k); } } catch (e) {}
+    mover.forEach(function (k) { var v = gO.call(S, k); if (v !== null && !Object.prototype.hasOwnProperty.call(MEM, k)) { MEM[k] = v; persistir(k, v); } try { rO.call(S, k); } catch (e) {} });
+    podarHistorico(); listo = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    return true;
+  }).catch(function (e) { console.warn("Almacén grande no disponible, se usa el espacio chico:", e); sinIDB = true; listo = true; return false; });
+  window.addEventListener("pagehide", function () { if (timer) { clearTimeout(timer); vaciar(); } });
+  window.t24Almacen = {
+    activo: true,
+    listo: Promise.race([listoProm, new Promise(function (ok) { setTimeout(function () { ok(false); }, 4000); })]),
+    claves: function () { return Object.keys(MEM); },
+    tamKB: function () { var t = 0; Object.keys(MEM).forEach(function (k) { t += (MEM[k] || "").length; }); return Math.round(t * 2 / 1024); }
+  };
+})();
+</script>
+<script>
+// 08/12/2026: GUARDIÁN DEL ESPACIO CHICO (localStorage, 10 MB por dirección).
+// Si se llena, el navegador rechaza lo que se guarda: borradores, foto de viajes y hasta el canal entre pestañas
+// (por eso dejaban de espejarse). Este guardián:
+//  · al abrir borra lo que se vuelve a bajar solo: el caché del diagnóstico y los históricos del día viejos (quedan los 3 últimos por depósito);
+//  · si algún guardado igual choca con el límite, libera espacio y lo reintenta, así nada se cae.
+(function () {
+  if (window.__t24GuardianEspacio) return; window.__t24GuardianEspacio = true;
+  var S = window.localStorage; if (!S) return;
+  var setOriginal = Storage.prototype.setItem;
+  function claves() { var k = []; try { for (var i = 0; i < S.length; i++) k.push(S.key(i)); } catch (e) {} return k; }
+  function borrar(k) { try { S.removeItem(k); } catch (e) {} }
+  function fechaHist(t) { var m = String(t).match(/(\d{2})\/(\d{2})\/(\d{2,4})$/); if (!m) return 0; var a = Number(m[3]); if (a < 100) a += 2000; return a * 10000 + Number(m[2]) * 100 + Number(m[1]); }
+  function limpiarHistoricoDia() {
+    var porDep = {};
+    claves().forEach(function (k) { if (k && k.indexOf("T24_HIST_DIA_V2|") === 0) { var p = k.split("|"); (porDep[p[1]] = porDep[p[1]] || []).push(k); } });
+    Object.keys(porDep).forEach(function (d) { porDep[d].sort(function (x, y) { return fechaHist(y) - fechaHist(x); }).slice(3).forEach(borrar); });
+  }
+  function limpiezaBasica() {
+    borrar("T24_DIAGNOSTICO_CONFIG_CACHE");
+    limpiarHistoricoDia();
+    claves().forEach(function (k) { if (k && k.indexOf("T24_SWR_EN_CURSO|") === 0) { try { var x = JSON.parse(S.getItem(k) || "null"); if (!x || Date.now() - Number(x.t) > 3600000) borrar(k); } catch (e) { borrar(k); } } });
+  }
+  // Solo copias para arrancar rápido que la app vuelve a bajar sola.
+  function limpiezaFuerte() {
+    limpiezaBasica();
+    claves().forEach(function (k) { if (k && /^(T24_INGRESO_RAPIDO_V3_|VPS_LISTA_|T24_CO_BOOT_V1_)/.test(k)) borrar(k); });
+  }
+  function esCupo(e) { return e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ""))); }
+  var reintentando = false;
+  Storage.prototype.setItem = function (k, v) {
+    try { return setOriginal.call(this, k, v); }
+    catch (e) {
+      if (this !== S || reintentando || !esCupo(e)) throw e;
+      reintentando = true;
+      try {
+        limpiezaBasica();
+        try { return setOriginal.call(this, k, v); } catch (e2) { if (!esCupo(e2)) throw e2; }
+        limpiezaFuerte();
+        console.warn("T24: el espacio local estaba lleno; se liberaron copias que se vuelven a bajar solas.");
+        return setOriginal.call(this, k, v);
+      } finally { reintentando = false; }
+    }
+  };
+  try { limpiezaBasica(); } catch (e) {}
+  // Para ver el uso desde Configuraciones o la consola: t24EspacioLocal()
+  window.t24EspacioLocal = function () { var t = 0, a = []; claves().forEach(function (k) { var v = S.getItem(k) || ""; t += k.length + v.length; a.push([k, v.length]); }); a.sort(function (x, y) { return y[1] - x[1]; }); return { totalKB: Math.round(t * 2 / 1024), limiteKB: 10240, almacenGrandeKB: window.t24Almacen && window.t24Almacen.tamKB ? window.t24Almacen.tamKB() : 0, mayores: a.slice(0, 15).map(function (x) { return x[0] + " · " + Math.round(x[1] * 2 / 1024) + " KB"; }) }; };
+})();
+</script>
+<script>
+/* 14/12/2026 · Cuadro "Guardando… / ✓ Listo" para cualquier botón que guarde en el servidor.
+   - Aparece solo si tocaste un botón hace menos de 3 s y esa acción llama al servidor para guardar,
+     enviar, eliminar, etc. Las cargas y sincronizaciones automáticas no lo muestran.
+   - Mientras guarda, el botón tocado queda bloqueado (no se registra dos veces).
+   - Termina en "✓ Listo" o en "No se pudo …" con el motivo. Si tarda más de 30 s, avisa y libera el botón. */
+(function () {
+  if (window.__t24Guardando) return;
+  window.__t24Guardando = true;
+  var CFG = window.T24_GUARDANDO_CFG || {};
+  var VERBOS = /(guardar|crear|registrar|enviar|eliminar|borrar|anular|marcar|subir|confirmar|cerrar|aprobar|mover|asignar|editar|corregir|agregar|modificar|reemplazar|bloquear|desbloquear|cambiar|responder|validar|devolver|desactivar|activar|publicar|reset|quitar|cargar)/i;
+  var EXCLUIR = /(error|log|ping|latido|heartbeat|sincroniz|sync|global|borrador|revision|manifest|obtener|leer|listar|consultar|buscar|traer|descargar|precarga|estado|huella|session|sesion|login|boot)/i;
+  var ultimoToque = 0, ultimoBoton = null, activos = 0, caja = null, timerOcultar = null;
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('button,[role="button"],a.btn,input[type="submit"],input[type="button"]') : null;
+    if (!b) return;
+    ultimoToque = Date.now();
+    ultimoBoton = b;
+  }, true);
+
+  function texto(nombre) {
+    if (/(eliminar|borrar|quitar)/i.test(nombre)) return 'Eliminando…';
+    if (/anular/i.test(nombre)) return 'Anulando…';
+    if (/enviar/i.test(nombre)) return 'Enviando…';
+    if (/subir|cargar/i.test(nombre)) return 'Subiendo…';
+    return 'Guardando…';
+  }
+  function asegurarCaja() {
+    if (caja && document.body.contains(caja)) return caja;
+    caja = document.createElement('div');
+    caja.id = 't24Guardando';
+    caja.setAttribute('role', 'status');
+    caja.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;min-width:200px;max-width:88vw;' +
+      'background:#1f2937;color:#fff;border-radius:14px;padding:12px 16px;font:600 14px/1.3 system-ui,Arial,sans-serif;' +
+      'box-shadow:0 8px 28px rgba(0,0,0,.28);display:none;align-items:center;gap:10px;transition:background .2s';
+    caja.innerHTML = '<span class="t24gIcono" style="width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:t24gGira .8s linear infinite;box-sizing:border-box"></span>' +
+      '<span class="t24gTexto"></span>';
+    var st = document.createElement('style');
+    st.textContent = '@keyframes t24gGira{to{transform:rotate(360deg)}}';
+    document.head.appendChild(st);
+    document.body.appendChild(caja);
+    return caja;
+  }
+  function mostrar(msg) {
+    var c = asegurarCaja();
+    clearTimeout(timerOcultar);
+    c.style.background = '#1f2937';
+    var ic = c.querySelector('.t24gIcono');
+    ic.textContent = ''; ic.style.border = '3px solid rgba(255,255,255,.35)'; ic.style.borderTopColor = '#fff'; ic.style.animation = 't24gGira .8s linear infinite';
+    c.querySelector('.t24gTexto').textContent = msg;
+    c.style.display = 'flex';
+  }
+  function terminar(ok, msg, ms) {
+    var c = asegurarCaja();
+    clearTimeout(timerOcultar);
+    c.style.background = ok ? '#15803d' : '#b42318';
+    var ic = c.querySelector('.t24gIcono');
+    ic.style.animation = 'none'; ic.style.border = 'none'; ic.textContent = ok ? '✓' : '!';
+    ic.style.cssText += ';display:flex;align-items:center;justify-content:center;font-size:18px';
+    c.querySelector('.t24gTexto').textContent = msg;
+    c.style.display = 'flex';
+    timerOcultar = setTimeout(function () { if (activos <= 0) c.style.display = 'none'; }, ms || (ok ? 1300 : 3500));
+  }
+  function nombreLlamada(fn, args) {
+    if (typeof CFG.nombre === 'function') { try { return CFG.nombre(fn, args) || fn; } catch (e) {} }
+    return fn;
+  }
+  function decidir(fn, args) {
+    if (Date.now() - ultimoToque > 3000) return null;
+    if (CFG.omitir && CFG.omitir.test(fn)) return null;
+    var nombre = nombreLlamada(fn, args);
+    if (!VERBOS.test(nombre) || EXCLUIR.test(nombre.replace(VERBOS, ''))) return null;
+    var boton = ultimoBoton, bloqueado = false;
+    ultimoToque = 0; // un toque = una indicación
+    if (boton && !boton.disabled && 'disabled' in boton) { boton.disabled = true; bloqueado = true; }
+    activos++;
+    mostrar(texto(nombre));
+    var cerrado = false;
+    var liberar = function () { if (bloqueado && boton) { boton.disabled = false; bloqueado = false; } };
+    var guardia = setTimeout(function () {
+      if (cerrado) return;
+      cerrado = true; activos = Math.max(0, activos - 1); liberar();
+      terminar(true, 'Sigue en proceso, revisá en un momento.', 4000);
+    }, 30000);
+    return {
+      fin: function (r) {
+        if (cerrado) return; cerrado = true; clearTimeout(guardia); activos = Math.max(0, activos - 1); liberar();
+        var mal = r && typeof r === 'object' && (String(r.status || '').toUpperCase() === 'ERROR' || r.ok === false || r.success === false);
+        if (mal) terminar(false, 'No se pudo: ' + String(r.message || r.error || 'error').slice(0, 140));
+        else terminar(true, 'Listo');
+      },
+      error: function (e) {
+        if (cerrado) return; cerrado = true; clearTimeout(guardia); activos = Math.max(0, activos - 1); liberar();
+        terminar(false, 'No se pudo: ' + String((e && e.message) || e || 'error').slice(0, 140));
+      }
+    };
+  }
+  function envolver(base) {
+    function crear(s, f, u) {
+      return new Proxy({}, {
+        get: function (_t, prop) {
+          if (prop === 'withSuccessHandler') return function (h) { return crear(h, f, u); };
+          if (prop === 'withFailureHandler') return function (h) { return crear(s, h, u); };
+          if (prop === 'withUserObject') return function (x) { return crear(s, f, x); };
+          if (typeof prop !== 'string') return undefined;
+          if (prop.indexOf('__') === 0) return base[prop];
+          return function () {
+            var args = Array.prototype.slice.call(arguments), ind = null;
+            try { ind = decidir(prop, args); } catch (e) { ind = null; }
+            var s2 = s, f2 = f;
+            if (ind) {
+              s2 = function (r, uo) { try { ind.fin(r); } catch (e) {} if (s) return s(r, uo); };
+              f2 = function (e, uo) { try { ind.error(e); } catch (x) {} if (f) return f(e, uo); };
+            }
+            var o = base;
+            if (s2) o = o.withSuccessHandler(s2);
+            if (f2) o = o.withFailureHandler(f2);
+            if (u !== undefined) o = o.withUserObject(u);
+            return o[prop].apply(o, args);
+          };
+        }
+      });
+    }
+    return crear(null, null, undefined);
+  }
+  var intentos = 0;
+  (function instalar() {
+    if (!window.google || !google.script || !google.script.run || typeof Proxy === 'undefined') { if (intentos++ < 300) setTimeout(instalar, 200); return; }
+    if (window.__t24GuardandoInstalado) return;
+    window.__t24GuardandoInstalado = true;
+    var nuevo = envolver(google.script.run);
+    try { Object.defineProperty(google.script, 'run', { configurable: true, get: function () { return nuevo; } }); }
+    catch (e) { try { google.script.run = nuevo; } catch (e2) {} }
+  })();
+})();
+</script>

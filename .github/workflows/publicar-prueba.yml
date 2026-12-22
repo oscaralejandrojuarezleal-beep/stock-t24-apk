@@ -1,0 +1,38 @@
+# Arma TODAS las pantallas de Stock desde web/pantallas y las publica en /prueba/ (solo lectura).
+# Vive sólo en la rama prueba-pantallas: no toca main, ni la app real, ni las APK.
+name: Publicar prueba
+on:
+  push:
+    branches: [prueba-pantallas]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publicar-prueba
+  cancel-in-progress: true
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: sitio
+      - name: Armar
+        run: node web/herramientas/armar-prueba.mjs "$RUNNER_TEMP/prueba"
+      - name: Publicar sólo la carpeta prueba
+        working-directory: sitio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin gh-pages && git reset -q --hard origin/gh-pages
+            rm -rf prueba && cp -a "$RUNNER_TEMP/prueba" prueba && git add -A prueba
+            if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
+            git commit -q -m "Prueba: pantallas desde GitHub ${GITHUB_SHA::7}"
+            git push -q origin HEAD:gh-pages && exit 0
+            sleep 5
+          done
+          exit 1
