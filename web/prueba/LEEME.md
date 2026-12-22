@@ -25,7 +25,14 @@ Datos de ejemplo, sin servidor. `datos.js` base única · `motor.js` piezas (cas
 Para sumar un menú: `menu(id, grupo, nombre, depósito => ({big, bt, st, ga, acc, lado, bl:[...]}))`.
 
 ## App conectada (`web/app/real.js` → `/prueba/app/`)
-Las mismas pantallas de `web/muestra` con datos reales. `real.js` pide, guarda copia en el equipo y deja los datos con la forma de `datos.js`. `X('clave')` es el dato propio de un menú. Sólo entra ADMIN y sólo lee (mismo resguardo `prueba.js` + `leer.txt`).
+Las mismas pantallas de `web/muestra` con datos reales. `real.js` pide, guarda copia en el equipo y deja los datos con la forma de `datos.js`. `X('clave')` es el dato propio de un menú. Sólo entra ADMIN.
+
+**Guarda en la base** lo que figura en `web/app/guarda.js` (lista cerrada `GU`); el resto queda como práctica en el equipo. El resguardo `prueba.js` deja pasar esas llamadas sólo si llevan `guarda:1` y esa lista está cargada, así que ninguna otra pantalla de prueba puede escribir.
+
+- `web/muestra/envio.js` · `arma(op)` traduce cada cambio a la función y los datos que espera el servidor. Un solo lugar.
+- El servidor **reemplaza enteras** las configuraciones de Control, FEFO, retiros y la preparación de derrame: `envio.js` lee lo que hay y suma el cambio. No mandar nunca sólo lo nuevo.
+- `noGuardo(r)` revisa la respuesta: «OK» no alcanza, hay que mirar cada confirmación.
+- Siguen en práctica: lo que manda mails, los procesos de la base y las cargas de Excel que faltan pasar (`NOVA`).
 No usar `ccVerTodoApp` ni `ccResEstadoApp`: ponen en marcha la actualización del circuito. Tampoco `vpsAnalisisApp`: guarda el análisis.
 Clara y oscura: `web/muestra/tema.css`. Saludo de enero: `web/muestra/saludo.js`.
 El saludo usa el año que termina (en enero y febrero, el anterior): `ANS()`. Los pallets se suman mes por mes (`pmv`) y los meses cerrados quedan guardados. La galaxia (`web/muestra/galaxia.js`) es un gráfico del layout: estrella = pallet, brazo = nave, distancia al centro = días para vencer; también abre desde Frescura / Layout.
