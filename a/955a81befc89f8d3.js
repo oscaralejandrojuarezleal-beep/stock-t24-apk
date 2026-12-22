@@ -38,16 +38,18 @@
     entrada.click();
   }
   window.t24EscanearQR=escanear;
+  window.t24QrDecodificar_=decodificar;window.t24QrParsear_=parsear;window.t24QrAviso_=aviso;
   function botonFrescura(){
     var sec=document.getElementById('sec-frescura');if(!sec)return;
     var b=document.getElementById('t24qrBtnFrescura');
     if(sec.classList.contains('activa')){if(!b){b=document.createElement('button');b.type='button';b.id='t24qrBtnFrescura';b.className='t24qr-boton t24qr-flotante';b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Escanear QR';b.setAttribute('aria-label','Escanear el QR del cartel de la posición');b.onclick=escanear;document.body.appendChild(b);}b.style.display='';}
     else if(b)b.style.display='none';
   }
-  setInterval(botonFrescura,800);
+  
+  (function(){var b=document.getElementById('t24qrBtnFrescura');if(b)b.remove();})();
   
   try{var q=new URLSearchParams(location.search).get('t24pos');if(q)sessionStorage.setItem('T24_QR_PENDIENTE','T24POS|'+q);}catch(e){}
-  var iv2=setInterval(function(){try{var pend=sessionStorage.getItem('T24_QR_PENDIENTE');if(!pend){clearInterval(iv2);return;}var shell=document.getElementById('appShell');if(window.usuarioActivo&&shell&&shell.classList.contains('activa')){sessionStorage.removeItem('T24_QR_PENDIENTE');clearInterval(iv2);var p=parsear(pend);if(p)setTimeout(function(){irA(p);},1500);}}catch(e){clearInterval(iv2);}},1000);
+  var iv2=setInterval(function(){try{var pend=sessionStorage.getItem('T24_QR_PENDIENTE');if(!pend){clearInterval(iv2);return;}var shell=document.getElementById('appShell');if(window.usuarioActivo&&shell&&shell.classList.contains('activa')){sessionStorage.removeItem('T24_QR_PENDIENTE');clearInterval(iv2);var p=parsear(pend);if(p)setTimeout(function(){if(window.t24QrAbrirRotura_)t24QrAbrirRotura_(p);else irA(p);},1500);}}catch(e){clearInterval(iv2);}},1000);
 
   
   function cargarQrLib(){if(window.qrcode)return Promise.resolve();return new Promise(function(ok,mal){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=ok;s.onerror=mal;document.head.appendChild(s);});}
@@ -73,7 +75,7 @@
   window.t24CartelesQR=carteles;
   function botonLayout(){
     var sec=document.getElementById('sec-layout-admin');if(!sec||!sec.classList.contains('activa')||document.getElementById('t24qrBtnLayout'))return;
-    var h=sec.querySelector('h4,h5');if(!h)return;
+    var h=Array.prototype.find.call(sec.querySelectorAll('h4,h5'),function(x){return !x.closest('.t24pl,.t24ctx,.t24r-caja');});if(!h)return;
     var b=document.createElement('button');b.type='button';b.id='t24qrBtnLayout';b.className='t24qr-boton';b.style.margin='8px 0 4px';b.textContent='🖨️ Carteles QR de un pasillo';b.onclick=carteles;
     h.parentNode.insertBefore(b,h.nextSibling);
   }
