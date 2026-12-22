@@ -43,12 +43,14 @@
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return f0.apply(this, arguments);
     var q = null; try { q = JSON.parse(String((op && op.body) || '')); } catch (e) {}
     var fn = q && String(q.fn || ''), real = fn === 'portalRpc' ? String((q.args || [])[0] || '') : fn;
-    if (!fn || !LEER[real]) {
+    // La app nueva puede guardar lo que figura en su lista (web/app/guarda.js). Ninguna otra pantalla de prueba la tiene.
+    var guarda = !!(q && q.guarda === 1 && window.T24_GUARDA && window.T24_GUARDA[fn]);
+    if (!guarda && (!fn || !LEER[real])) {
       window.T24_PRUEBA_FRENADAS.push(real);
       if (CALLAR.test(real)) return resp({ ok: true, r: fn === 'portalRpc' ? { __gpRpc: true, serverMs: 0, data: { status: 'OK' } } : { status: 'OK', confirmados: [] } });
       aviso(); return resp({ ok: false, error: MSJ });
     }
-    if (fn === 'obtenerEstadoGlobalT24App' && q.args && q.args[0]) {
+    if (!guarda && fn === 'obtenerEstadoGlobalT24App' && q.args && q.args[0]) {
       var r = q.args[0];
       ['auditoriaLlamadas', 'auditoriaEventos', 'viajesCambiosLocales', 'viajesOperacionesLocales', 'viajesIncidenciasLocales'].forEach(function (c) { delete r[c]; });
       ['borradoresFrescura', 'borradoresInventario'].forEach(function (c) { if (r[c] && Array.isArray(r[c].items)) r[c].items = []; });
