@@ -103,3 +103,4 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .lotc{display:block;width:fit-content;margin:5px 0 6px;padding:4px 10px;border-radius:8px;background:#f4c544;color:#1c1500;font:600 14px Inter,sans-serif}.lotc b,.ep>div .lotc b{display:inline;font-weight:800;font-size:15.5px;letter-spacing:.02em}.lota{margin:6px 0}
 .desp :is(.nov div,.luz::before,.est,.pul){animation-play-state:paused!important}
 #wli .pz,#ali .anc,.fm{content-visibility:auto;contain-intrinsic-size:auto 120px}#wli .pz{contain-intrinsic-size:auto 210px}
+.es{isolation:isolate}/* las tarjetas de la rueda nunca tapan la barra de abajo */
