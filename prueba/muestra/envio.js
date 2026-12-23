@@ -91,14 +91,18 @@ ENVI.VIAJE_BORRAR=(p,o)=>({fn:'solicitarEliminarHistoricoDtApp',args:[{ctx:cxT()
 // El servidor puede contestar «OK» y aun así no haber guardado una parte: se revisa línea por línea
 const noGuardo=r=>{if(!r||typeof r!=="object")return'El servidor no contestó.';if(r.status==='ERROR'||r.ok===false)return r.message||r.mensaje||'El servidor no lo guardó.';if(r.status&&!/^(OK|REVISAR|WARN|SIN_CAMBIOS|YA_APLICADO|EN_PROCESO|PENDIENTE)$/i.test(r.status))return r.message||r.mensaje||r.status;const c=((r.viajesCambiosLocales||{}).confirmaciones||[]).find(x=>!['CONFIRMADA','STOCK_APLICADO'].includes(x.estado));if(c)return c.message||c.estado;if((r.viajesCambiosLocales||{}).status==='ERROR')return r.viajesCambiosLocales.message;const l=(r.resultados||[]).find(x=>x.status&&x.status!=='OK');if(l)return l.message||'No se aplicó.';if(r.noEncontradas)return'No se encontró la línea en el layout: cambió desde que lo abriste.';return''};
 // Análisis de Frescura: la corrección va a la base y, como en la clásica, el renglón entero queda en los borradores compartidos (ahí viven «debió quedar» y «no considerar»)
-ENVI.ANALISIS=async(p,o)=>{const v=o.vencimiento||'',dep=DN0[o.d],S1=[],hay=o.eliminar||o.total!==''&&o.total!=null,ac=o.eliminar?(v?'ELIMINAR':'EXCLUIR_CODIGO'):'MODIFICAR',tb=o.eliminar?'':Number(o.total);
- if(hay)S1.push(['guardarCambiosVisiblesFrescuraAjustadaApp',[{cambios:[{accion:ac,deposito:dep,codigo:o.codigo,vencimiento:v,totalBultos:tb}]}]]);
- if(v){const r=await leS('obtenerBorradoresCompartidosApp',{modulo:'ANALISIS_FRESCURA',depositos:[dep]}),k=o.codigo+'|'+v,it=(r.items||[]).find(x=>x.clave===k&&x.deposito===dep),b={...(it&&it.datos)};
-  if(hay){b.accion=ac;b.totalBultos=tb}else{delete b.accion;delete b.totalBultos}
-  if(o.debio!==''&&o.debio!=null){b.debioTieneManual=true;b.debioManual=Number(o.debio)}else{delete b.debioTieneManual;delete b.debioManual}
-  if(o.noCons!=null){b.debioNoConsiderarDefinido=true;b.debioNoConsiderar=!!o.noCons}else{delete b.debioNoConsiderarDefinido;delete b.debioNoConsiderar}
-  const lleno=!!b.accion||b.debioTieneManual||b.debioNoConsiderarDefinido;if(it||lleno)S1.push(['guardarBorradoresCompartidosApp',[{modulo:'ANALISIS_FRESCURA',versiones:{[dep]:(r.versiones||{})[dep]},usuario:usN(),items:[lleno?{deposito:dep,clave:k,datos:{...b,deposito:dep,codigo:o.codigo,vencimiento:v,fecha:new Date().toISOString()}}:{deposito:dep,clave:k,eliminar:true}]}]])}
+// Recibe uno o varios: los cambios del mismo depósito van juntos en las mismas llamadas.
+const armaAN=async O=>{const dep=DN0[O[0].d],S1=[],hay=o=>!!(o.eliminar||o.total!==''&&o.total!=null),ac=o=>o.eliminar?(o.vencimiento?'ELIMINAR':'EXCLUIR_CODIGO'):'MODIFICAR',tb=o=>o.eliminar?'':Number(o.total),H=O.filter(hay),V=O.filter(o=>o.vencimiento);
+ if(H.length)S1.push(['guardarCambiosVisiblesFrescuraAjustadaApp',[{cambios:H.map(o=>({accion:ac(o),deposito:dep,codigo:o.codigo,vencimiento:o.vencimiento||'',totalBultos:tb(o)}))}]]);
+ if(V.length){const r=await leS('obtenerBorradoresCompartidosApp',{modulo:'ANALISIS_FRESCURA',depositos:[dep]}),B=new Map((r.items||[]).filter(x=>x.deposito===dep).map(x=>[x.clave,{...x.datos}])),I=new Map;
+  for(const o of V){const k=o.codigo+'|'+o.vencimiento,ya=B.has(k),b=B.get(k)||{};
+   if(hay(o)){b.accion=ac(o);b.totalBultos=tb(o)}else{delete b.accion;delete b.totalBultos}
+   if(o.debio!==''&&o.debio!=null){b.debioTieneManual=true;b.debioManual=Number(o.debio)}else{delete b.debioTieneManual;delete b.debioManual}
+   if(o.noCons!=null){b.debioNoConsiderarDefinido=true;b.debioNoConsiderar=!!o.noCons}else{delete b.debioNoConsiderarDefinido;delete b.debioNoConsiderar}
+   const lleno=!!b.accion||b.debioTieneManual||b.debioNoConsiderarDefinido;B.set(k,b);if(ya||lleno)I.set(k,lleno?{deposito:dep,clave:k,datos:{...b,deposito:dep,codigo:o.codigo,vencimiento:o.vencimiento,fecha:new Date().toISOString()}}:{deposito:dep,clave:k,eliminar:true})}
+  if(I.size)S1.push(['guardarBorradoresCompartidosApp',[{modulo:'ANALISIS_FRESCURA',versiones:{[dep]:(r.versiones||{})[dep]},usuario:usN(),items:[...I.values()]}]])}
  return{varios:S1}};
+ENVI.ANALISIS=(p,o)=>armaAN([o]);
 ENVI.ANALISIS_ALTA=(p,o)=>({fn:'guardarCambiosVisiblesFrescuraAjustadaApp',args:[{cambios:[{accion:'MODIFICAR',deposito:DN0[o.d],codigo:o.codigo,vencimiento:o.vencimiento,totalBultos:Number(o.total)}]}]});
 ENVI.ANALISIS_RESET=()=>({fn:'reiniciarAnalisisFrescuraDiarioApp',args:[{deposito:'TODOS'}]});
 // ---------- Archivos ----------
