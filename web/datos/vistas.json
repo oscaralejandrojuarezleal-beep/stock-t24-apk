@@ -1,7 +1,7 @@
 {
- "version": "",
+ "version": "|2026-12-23T18:10:01.836Z",
  "h": {
-  "Index": "cf3ad7910d6773fa",
+  "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
   "analisis-frescura-ajustes-vencimientos": "d68fee6ad59eff70",
   "analisis-frescura-como-debio-quedar": "3441f525757879c9",
@@ -186,6 +186,7 @@
   "trazabilidad-control": "43b96f5037807c0f",
   "velocidad-medicion": "b6ca2a5dcd28d241",
   "velocidad-panel": "b28604d7a7bc4687",
-  "viajes-pendientes-sap": "f77b5690d10a7db4"
+  "viajes-pendientes-sap": "f77b5690d10a7db4",
+  "aviso-direccion-nueva": "25d929abb8660e84"
  }
 }
