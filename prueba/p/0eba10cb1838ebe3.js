@@ -22,23 +22,11 @@
       else{aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);}
     }else seguir();
   }
-  function decodificar(file){
-    return createImageBitmap(file).then(function(bmp){
-      if('BarcodeDetector' in window){return new BarcodeDetector({formats:['qr_code']}).detect(bmp).then(function(r){if(r&&r[0])return r[0].rawValue;return conJsQR(bmp);}).catch(function(){return conJsQR(bmp);});}
-      return conJsQR(bmp);
-    });
-  }
-  function cargarJsQR(){if(window.jsQR)return Promise.resolve();return new Promise(function(ok,mal){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=mal;document.head.appendChild(s);});}
-  function conJsQR(bmp){return cargarJsQR().then(function(){var max=1400,k=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);var x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);var d=x.getImageData(0,0,c.width,c.height),r=window.jsQR(d.data,c.width,c.height);return r?r.data:null;});}
-  var entrada=null;
-  function escanear(){
-    if(!entrada){entrada=document.createElement('input');entrada.type='file';entrada.accept='image/*';entrada.setAttribute('capture','environment');entrada.style.display='none';document.body.appendChild(entrada);
-      entrada.onchange=function(){var f=entrada.files&&entrada.files[0];entrada.value='';if(!f)return;aviso('Leyendo el QR…',1800);
-        decodificar(f).then(function(txt){var p=parsear(txt);if(!p){aviso(txt?'Ese QR no es de una posición T24.':'No se pudo leer el QR. Probá más cerca y con luz.',4500);return;}irA(p);}).catch(function(){aviso('No se pudo leer el QR. Probá de nuevo.',4000);});};}
-    entrada.click();
-  }
+  // 23/12/2026: lee la cámara de la app (lector-qr), no la del equipo.
+  function leer(){return window.T24LectorQR({valido:parsear,noEs:'Ese QR no es de una posición T24.'}).then(function(t){return t?parsear(t):null;});}
+  function escanear(){leer().then(function(p){if(p)irA(p);});}
   window.t24EscanearQR=escanear;
-  window.t24QrDecodificar_=decodificar;window.t24QrParsear_=parsear;window.t24QrAviso_=aviso;
+  window.t24QrLeer_=leer;window.t24QrParsear_=parsear;window.t24QrAviso_=aviso;
   function botonFrescura(){
     var sec=document.getElementById('sec-frescura');if(!sec)return;
     var b=document.getElementById('t24qrBtnFrescura');

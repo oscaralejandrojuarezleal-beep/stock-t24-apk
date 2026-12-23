@@ -7647,6 +7647,9 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
 <!-- criticos-para-todos (22/12/2026, pedido de Oscar): el menú Críticos Frescura queda habilitado para todos los usuarios. -->
 <script src="p/6e63a52e62663914.js"></script>
 
+<!-- lector-qr (23/12/2026, pedido de Oscar): lector de QR propio de la app. Abre la cámara y lee solo; no depende de que la cámara del equipo lea QR. -->
+<script src="p/35459bda34acd955.js"></script>
+
 <!-- qr-producto (22/12/2026): el QR del cartel de la posición se escanea DENTRO del formulario de cargar posición y del de
      Rotura operativa: completa código y vencimiento y muestra días, estado de frescura/waiver y si está OK para despacho.
      Leído con la cámara común (fuera de la app) abre Rotura operativa con el producto ya cargado. -->
@@ -7669,7 +7672,7 @@ html[data-t24-tema="oscura"] .t24qp-caja{background:#101d2e;color:#eef4fa;border
 .t24qp-caja h3{font-size:1rem;font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .t24qp-caja .pie{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.t24qp-caja .pie button{border:0;border-radius:10px;padding:8px 12px;font-weight:800}.t24qp-opc button{text-align:left;border:1px solid rgba(127,127,127,.4);border-radius:9px;padding:6px 9px;background:transparent;color:inherit}
 </style>
-<script src="p/87b6fa8b5b0f6652.js"></script>
+<script src="p/2bd920de7f586278.js"></script>
 
 <style id="t24-qr">
 /* ---------- QR ---------- */
@@ -7684,7 +7687,7 @@ html[data-t24-tema="oscura"] .t24qp-caja{background:#101d2e;color:#eef4fa;border
 #t24qrCarteles .qc-cartel small{display:block;font-size:12px;color:#444}
 @media print{body > *:not(#t24qrCarteles){display:none!important}#t24qrCarteles{position:static;padding:0}#t24qrCarteles .qc-barra{display:none}}
 </style>
-<script src="p/e5437dcd85c74506.js"></script>
+<script src="p/0eba10cb1838ebe3.js"></script>
 
 <!-- Avisos y confirmaciones centrados (por ahora sólo ADMIN). -->
 <!-- app-dialogos-centrados: avisos, confirmaciones y pedidos de dato en un cuadro centrado y moderno,
@@ -7793,4 +7796,4 @@ html[data-t24-vista] #t24Dlg .caja.t-ok{--d-cab:linear-gradient(135deg,color-mix
 
 </body></html>
 
-<script>window.T24_PRUEBA_BUILD="f5c175805632b6ca";if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(r){navigator.serviceWorker.ready.then(function(q){setTimeout(function(){q.active.postMessage("revisar")},5000)});setInterval(function(){if(!document.hidden&&r.active)r.active.postMessage("revisar")},180000)}).catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.t24!=="nueva"||document.getElementById("t24PruNueva"))return;var b=document.createElement("button");b.id="t24PruNueva";b.textContent="Hay una versión nueva · Actualizar";b.style.cssText="position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:2147483001;border:0;border-radius:999px;background:#003d32;color:#fff;font:800 14px system-ui,sans-serif;padding:12px 18px";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>
+<script>window.T24_PRUEBA_BUILD="4aea806fa7832324";if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(r){navigator.serviceWorker.ready.then(function(q){setTimeout(function(){q.active.postMessage("revisar")},5000)});setInterval(function(){if(!document.hidden&&r.active)r.active.postMessage("revisar")},180000)}).catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.t24!=="nueva"||document.getElementById("t24PruNueva"))return;var b=document.createElement("button");b.id="t24PruNueva";b.textContent="Hay una versión nueva · Actualizar";b.style.cssText="position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:2147483001;border:0;border-radius:999px;background:#003d32;color:#fff;font:800 14px system-ui,sans-serif;padding:12px 18px";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>

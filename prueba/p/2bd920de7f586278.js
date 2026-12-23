@@ -62,13 +62,9 @@
   }
   function poner(el,v){if(!el)return;el.value=v;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}}
   function escanearPara(cb){
-    var i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.display='none';document.body.appendChild(i);
-    i.onchange=function(){var f=i.files&&i.files[0];i.remove();if(!f)return;aviso('Leyendo el QR…',1500);
-      (window.t24QrDecodificar_?t24QrDecodificar_(f):Promise.reject()).then(function(txt){var p=window.t24QrParsear_&&t24QrParsear_(txt);
-        if(!p){aviso(txt?'Ese QR no es de un cartel de posición T24.':'No se pudo leer el QR. Probá más cerca y con luz.',4500);return;}
-        var act=depAct();if(p.dep&&act&&act!=='TODOS'&&p.dep!==act){aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);return;}
-        cb(p);}).catch(function(){aviso('No se pudo leer el QR. Probá de nuevo.',4000);});};
-    i.click();
+    window.t24QrLeer_().then(function(p){if(!p)return;
+      var act=depAct();if(p.dep&&act&&act!=='TODOS'&&p.dep!==act){aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);return;}
+      cb(p);});
   }
   function aplicar(p,lugar,llenar){
     articulos(p).then(function(arts){
