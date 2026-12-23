@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -17,6 +18,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -60,6 +62,31 @@ class MainActivity : ComponentActivity() {
             archivosPendientes?.onReceiveValue(urisElegidas(resultado.resultCode, resultado.data))
             archivosPendientes = null
         }
+
+    /** Lo que se hace apenas contestan el permiso de cámara. */
+    private var alContestarCamara: ((Boolean) -> Unit)? = null
+    private val pedirPermisoCamara =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { si ->
+            val seguir = alContestarCamara
+            alContestarCamara = null
+            seguir?.invoke(si)
+        }
+
+    private fun tieneCamara() =
+        checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    /** Con el permiso dado sigue en el momento; si no, lo pide una vez y sigue con la respuesta. */
+    private fun conCamara(seguir: (Boolean) -> Unit) {
+        if (tieneCamara()) { seguir(true); return }
+        if (alContestarCamara != null) { seguir(false); return }
+        alContestarCamara = seguir
+        try {
+            pedirPermisoCamara.launch(Manifest.permission.CAMERA)
+        } catch (e: Exception) {
+            alContestarCamara = null
+            seguir(false)
+        }
+    }
 
     /**
      * Archivos elegidos. Android devuelve varias fotos en "clipData" (y a veces una sola también),
@@ -105,7 +132,8 @@ class MainActivity : ComponentActivity() {
         }
         val extras = mutableListOf<Intent>()
         val aceptaImagen = tipos.isEmpty() || tipos.any { it.startsWith("image/") || it == "*/*" }
-        if (aceptaImagen) {
+        // Con el permiso de cámara declarado, Android exige tenerlo dado para sacar la foto.
+        if (aceptaImagen && tieneCamara()) {
             try {
                 val carpeta = File(cacheDir, "fotos").apply { mkdirs() }
                 carpeta.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 86_400_000L) it.delete() }
@@ -255,20 +283,35 @@ class MainActivity : ComponentActivity() {
             ): Boolean {
                 archivosPendientes?.onReceiveValue(null)
                 archivosPendientes = filePathCallback
-                return try {
-                    elegirArchivo.launch(intentElegir(fileChooserParams))
-                    true
-                } catch (e: Exception) {
-                    // Si el selector propio falla, se usa el estándar de Android.
-                    fotoCamara = null
-                    try {
-                        elegirArchivo.launch(fileChooserParams.createIntent())
-                        true
-                    } catch (e2: ActivityNotFoundException) {
-                        archivosPendientes = null
-                        false
-                    }
+                val pideImagen = fileChooserParams.isCaptureEnabled ||
+                    fileChooserParams.acceptTypes.any { it.contains("image") }
+                if (pideImagen) conCamara { abrirElegir(fileChooserParams) } else abrirElegir(fileChooserParams)
+                return true
+            }
+
+            // Lector de QR: la página pide la cámara. Sólo video, y sólo para las pantallas de la app.
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val video = PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                if (request.origin.host != WebViewAssetLoader.DEFAULT_DOMAIN || video !in request.resources) {
+                    request.deny()
+                    return
                 }
+                conCamara { si -> if (si) request.grant(arrayOf(video)) else request.deny() }
+            }
+        }
+    }
+
+    private fun abrirElegir(params: WebChromeClient.FileChooserParams) {
+        try {
+            elegirArchivo.launch(intentElegir(params))
+        } catch (e: Exception) {
+            // Si el selector propio falla, se usa el estándar de Android.
+            fotoCamara = null
+            try {
+                elegirArchivo.launch(params.createIntent())
+            } catch (e2: ActivityNotFoundException) {
+                archivosPendientes?.onReceiveValue(null)
+                archivosPendientes = null
             }
         }
     }
