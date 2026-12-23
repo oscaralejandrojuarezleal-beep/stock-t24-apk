@@ -99,3 +99,5 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 @media(max-width:1200px){.par2:has(.dif){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:759px){.he.rep>div:first-child{display:none}.he.rep{padding:14px!important}.pest.pas,.pest.fil{flex-wrap:wrap;overflow:visible;margin-inline:0;padding:0;gap:6px}.pest.pas button,.pest.fil button{padding:0 11px;font-size:13px}
 .tb:not(.tbx):not(.dif) table{min-width:620px}.tb:not(.tbx):not(.dif) :is(th,td){padding-inline:8px}.tb:not(.tbx):not(.dif) :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--x0d1815)}}
+
+.lotc{display:block;width:fit-content;margin:5px 0 6px;padding:4px 10px;border-radius:8px;background:#f4c544;color:#1c1500;font:600 14px Inter,sans-serif}.lotc b,.ep>div .lotc b{display:inline;font-weight:800;font-size:15.5px;letter-spacing:.02em}.lota{margin:6px 0}

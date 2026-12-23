@@ -240,6 +240,8 @@ maximumFractionDigits:
 );
 }
 // despachos.html
+// Pallets y sueltos de una cantidad. Hay productos con pallet de 317,8 bultos: sin esto, 5 pallets salían como 4 pallets + 317
+function ptB(t,b){t=Number(t)||0;b=Number(b)||0;if(b<=0)return[0,Math.round(t)];const p=Math.floor((t+.5)/b);return[p,Math.max(0,Math.round(t-p*b))]}
 function diCantidadTexto_(
 total,
 bpp
@@ -253,12 +255,7 @@ total
 ) || 0
 )
 );
-bpp =
-Math.round(
-Number(
-bpp
-) || 0
-);
+bpp = Number(bpp) || 0;
 if (bpp <= 0) {
 return (
 diNumeroTexto_(
@@ -267,12 +264,8 @@ total
 " bultos"
 );
 }
-const pallets =
-Math.floor(
-total / bpp
-);
-const bultos =
-total % bpp;
+const pallets = ptB(total, bpp)[0];
+const bultos = ptB(total, bpp)[1];
 if (
 pallets > 0 &&
 bultos > 0
@@ -341,11 +334,11 @@ c=c||{};var codigo=String(c.codigo||"").trim(),mov=diMovimientoCambio_(c);
 if(!codigo||mov<=0)return;
 var s=diSectorCarga_(c);
 if(!sectores[s.clave]){sectores[s.clave]={sector:s,codigos:{},ordenCodigos:[]};orden.push(s.clave);}
-var sec=sectores[s.clave],bpp=Math.max(0,Math.round(Number(c.bpp)||0));
+var sec=sectores[s.clave],bpp=Math.max(0,Number(c.bpp)||0);
 if(!sec.codigos[codigo]){sec.codigos[codigo]={codigo:codigo,descripcion:String(c.descripcion||"").trim(),bpp:bpp,totalBultos:0,posiciones:[]};sec.ordenCodigos.push(codigo);}
 var g=sec.codigos[codigo];if(g.bpp<=0&&bpp>0)g.bpp=bpp;
 g.totalBultos+=mov;
-g.posiciones.push({nave:String(c.nave||"-").trim()||"-",pasillo:String(c.pasillo||"-").trim()||"-",posicion:String(c.posicion||"-").trim()||"-",vencimiento:String(c.vencimiento||"SIN FECHA").trim()||"SIN FECHA",movimiento:mov});
+g.posiciones.push({nave:String(c.nave||"-").trim()||"-",pasillo:String(c.pasillo||"-").trim()||"-",posicion:String(c.posicion||"-").trim()||"-",vencimiento:String(c.vencimiento||"SIN FECHA").trim()||"SIN FECHA",lote:String(c.lote||"").trim(),movimiento:mov});
 });
 orden.sort(function(a,b){var x=sectores[a].sector,y=sectores[b].sector;return diCompararNaturalLocal_(x.nave,y.nave)||diCompararNaturalLocal_(x.porton,y.porton);});
 return orden.map(function(k){var sec=sectores[k];return{sector:sec.sector,codigos:sec.ordenCodigos.map(function(cod){return sec.codigos[cod];})};});
@@ -356,11 +349,11 @@ var naves={},orden=[];
 (Array.isArray(cambios)?cambios:[]).forEach(function(c){
 c=c||{};var mov=diMovimientoCambio_(c),codigo=String(c.codigo||"").trim();if(!codigo||mov<=0)return;
 var n=diNaveNumero_(c.nave);if(!naves[n]){naves[n]={};orden.push(n);}
-var g=naves[n][codigo]||(naves[n][codigo]={bpp:0,bultos:0}),bpp=Math.max(0,Math.round(Number(c.bpp)||0));
+var g=naves[n][codigo]||(naves[n][codigo]={bpp:0,bultos:0}),bpp=Math.max(0,Number(c.bpp)||0);
 if(g.bpp<=0&&bpp>0)g.bpp=bpp;g.bultos+=mov;
 });
 orden.sort(diCompararNaturalLocal_);
-return orden.map(function(n){var p=0,b=0;Object.keys(naves[n]).forEach(function(k){var g=naves[n][k];if(g.bpp>0){p+=Math.floor(g.bultos/g.bpp);b+=g.bultos%g.bpp;}else b+=g.bultos;});return{nave:n,pallets:p,bultos:b};});
+return orden.map(function(n){var p=0,b=0;Object.keys(naves[n]).forEach(function(k){var g=naves[n][k];if(g.bpp>0){var q=ptB(g.bultos,g.bpp);p+=q[0];b+=q[1];}else b+=g.bultos;});return{nave:n,pallets:p,bultos:b};});
 }
 // despachos-guardar-imprimir-whatsapp.html
 function diResumenNaveTexto_(r){return r.pallets+(r.pallets===1?" pallet":" pallets")+(r.bultos?" + "+r.bultos+(r.bultos===1?" bulto":" bultos"):"");}
@@ -371,13 +364,13 @@ const lista=Array.isArray(cambios)?cambios:[];
 const porCodigo={},ordenCodigos=[];
 lista.forEach(function(c){
 c=c||{};const codigo=String(c.codigo||"").trim(),mov=diMovimientoCambio_(c);if(!codigo||mov<=0)return;
-const bpp=Math.max(0,Math.round(Number(c.bpp)||0));
+const bpp=Math.max(0,Number(c.bpp)||0);
 if(!porCodigo[codigo]){porCodigo[codigo]={bpp:bpp,totalBultos:0};ordenCodigos.push(codigo);}
 if(porCodigo[codigo].bpp<=0&&bpp>0)porCodigo[codigo].bpp=bpp;
 porCodigo[codigo].totalBultos+=mov;
 });
 let totalPalletsViaje=0;
-ordenCodigos.forEach(function(k){const g=porCodigo[k];if(g.bpp>0)totalPalletsViaje+=Math.floor(g.totalBultos/g.bpp);});
+ordenCodigos.forEach(function(k){const g=porCodigo[k];if(g.bpp>0)totalPalletsViaje+=ptB(g.totalBultos,g.bpp)[0];});
 const lineas=[];
 lineas.push(window.DI_AGREGAR_VIAJE_?"🚛 *FALTANTE PARA COMPLETAR LA CARGA · VIAJE ABIERTO*":"🚛 *PRECARGA DE DESPACHO · PENDIENTE DE CONTROL*");
 if(cab.origenDestino)lineas.push("Destino: "+cab.origenDestino);
@@ -396,6 +389,7 @@ lineas.push("Cantidad código: "+diCantidadTexto_(grupo.totalBultos,grupo.bpp));
 grupo.posiciones.forEach(function(pos,i){
 lineas.push("  📍 "+(grupo.posiciones.length>1?(i+1)+". ":"")+"Nave "+pos.nave+" | Pasillo "+pos.pasillo+" | Posición "+pos.posicion);
 lineas.push("     Vto: "+pos.vencimiento);
+if(pos.lote)lineas.push("     *LOTE: "+pos.lote+"*");
 lineas.push("     Retirar: "+diCantidadTexto_(pos.movimiento,grupo.bpp));
 });
 lineas.push("");
