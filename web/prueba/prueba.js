@@ -57,9 +57,9 @@
       op = Object.assign({}, op, { body: JSON.stringify(q) });
     }
     var p = f0.call(this, url, op);
-    // El Portal se abre en su pantalla de GitHub (también en solo lectura), no en la real.
+    // El Portal se abre en su pantalla de GitHub, con el pase después del # para que no viaje.
     if (fn === 'GP_obtenerUrlPortalApp') p = p.then(function (x) { return x.json(); }).then(function (d) {
-      if (d && d.r && d.r.url) d.r.url = new URL('portal/', window.T24_PRUEBA_BASE || location.href).href + '?sso=' + encodeURIComponent(new URL(d.r.url).searchParams.get('sso') || '');
+      if (d && d.r && d.r.url) d.r.url = new URL('../portal/', window.T24_PRUEBA_BASE || location.href).href + '#sso=' + encodeURIComponent(new URL(d.r.url).searchParams.get('sso') || '');
       return new Response(JSON.stringify(d), { status: 200 });
     });
     return p;
