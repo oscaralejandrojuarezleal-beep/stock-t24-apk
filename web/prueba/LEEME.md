@@ -60,3 +60,9 @@ No llamar `abrirRecuentoInventarioApp` ni `frescuraCsvFefoApp` desde la prueba: 
 - Los números de matafuego se repiten entre naves: el recorrido va por nave y manda el id del equipo, nunca el número solo.
 - `muestra/completo.js`: archivos que arma el servidor, consultas por período y resoluciones que faltaban en los demás menús.
 - No incluido: asistente de IA, trabajo sin conexión, Portal de Empleados y las publicaciones de KPI que mandan avisos (apagadas a pedido).
+
+## Bajar solo lo que cambió y cambios al instante
+- `app/real.js` (`srv`, `cortaD`, `basesD`): manda las huellas de lo guardado y `t24BajarDiferenciasApp` (servidor, solo lectura) contesta los bloques que faltan. `cortaD` y `t24DifCortar_` tienen que ser iguales. Si la función no está, se pide entero.
+- `fondo()`: baja todo de a cuatro pedidos, primero el menú a la vista. Se repite después de un reset o de actualizar la base, y cada hora.
+- `app/cola.js`: los cambios del Layout se ven en el momento y se mandan por atrás, en orden y con número único.
+- `muestra/sugerir.js`: lista propia de códigos y destinos en lugar de la del navegador.
