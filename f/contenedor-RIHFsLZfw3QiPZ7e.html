@@ -1,0 +1,1313 @@
+<!-- roturas-contenedor-formulario-publico: Rotura en DESCARGA DE CONTENEDORES (?form=contenedor&dep=CAMPANA | ESCOBAR 2). 16/11/2026 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* cliente-transporte-apk.html  (Stock T24)
+ * Puente único entre la app y el servidor. Lo agrega SOLO la APK (T24_apiAppApk);
+ * la web no lo carga nunca, así que en la web no cambia absolutamente nada.
+ *
+ * En la APK:
+ *  - crea un google.script.run "de reemplazo" que manda cada llamada por internet al /exec
+ *    (doPost de api-rest-apk-servidor). Todo el código existente funciona sin tocarlo,
+ *    incluida la sincronización global (revisiones + cambios), el modo reposo y el líder.
+ *  - si hay una versión nueva de la app (huella automática), ofrece actualizar.
+ *  - compartir, descargar (Excel/PDF) e imprimir pasan por Android.
+ */
+(function () {
+  'use strict';
+  if (window.google && window.google.script && window.google.script.run) {
+    window.T24_ENTORNO = 'WEB';
+    return;
+  }
+  window.T24_ENTORNO = window.T24Android ? 'APK' : 'EXTERNO';
+
+  // Igual que la web: Apps Script deja trabajar hasta 6 minutos por llamada (procesos largos como
+  // "Actualizar base"). Se espera 7 minutos antes de dar por perdida la respuesta.
+  var TIEMPO_MAXIMO_MS = 7 * 60 * 1000;
+  var android = window.T24Android || null;
+
+  function urlApi() {
+    var u = window.T24_API_URL || '';
+    if (!u && android) {
+      try {
+        u = android.apiUrl() || '';
+      } catch (e) {}
+    }
+    if (!u) {
+      try {
+        u = localStorage.getItem('T24_API_URL') || '';
+      } catch (e) {}
+    }
+    return u;
+  }
+
+  /* ---------- ¿Hay versión nueva? (huella automática) ---------- */
+
+  var CADA_MS = 10 * 60 * 1000;
+  var ultimaConsulta = 0;
+
+  function hoy() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function descartadaHoy(huella) {
+    try {
+      return localStorage.getItem('T24_APK_DESCARTE') === huella + '|' + hoy();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function buscarVersionNueva(forzar) {
+    if (!android || typeof android.buildLocal !== 'function') return;
+    // Las APK nuevas lo revisan desde Android (más seguro); la página sólo lo hace en las viejas.
+    if (typeof android.revisaSolo === 'function' && android.revisaSolo()) return;
+    if (navigator.onLine === false) return;
+    var ahora = Date.now();
+    if (!forzar && ahora - ultimaConsulta < CADA_MS) return;
+    ultimaConsulta = ahora;
+    llamar('T24_apiHuellaApp', [], true)
+      .then(function (r) {
+        if (!r || r.ok !== true || !r.huella) return;
+        var local = '';
+        try {
+          local = android.buildLocal() || '';
+        } catch (e) {}
+        if (String(r.huella) !== String(local) && !descartadaHoy(String(r.huella))) mostrarBotonActualizar(String(r.huella));
+      })
+      .catch(function () {});
+  }
+
+  /* ---------- Botón "hay una versión nueva" ---------- */
+
+  var botonDescartado = false;
+
+  function mostrarBotonActualizar(build) {
+    if (botonDescartado || document.getElementById('preApkActualizar')) return;
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', function () {
+        mostrarBotonActualizar(build);
+      });
+      return;
+    }
+    var caja = document.createElement('div');
+    caja.id = 'preApkActualizar';
+    caja.setAttribute('role', 'dialog');
+    caja.style.cssText =
+      'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;max-width:460px;margin:0 auto;' +
+      'background:#fff;color:#14213d;border-radius:18px;box-shadow:0 18px 50px rgba(12,25,68,.35);' +
+      'padding:14px 14px 12px;font-family:inherit;display:grid;gap:10px;border:1px solid #dbe2ef';
+    caja.innerHTML =
+      '<div style="display:flex;gap:10px;align-items:flex-start">' +
+      '<span style="font-size:24px;line-height:1">⬆️</span>' +
+      '<div><strong style="display:block;font-size:15px">Hay una versión nueva de la app</strong>' +
+      '<small id="preApkActualizarTxt" style="color:#5f6e89">Mejoras y novedades. Tarda unos segundos.</small></div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button type="button" id="preApkDespues" style="border:1px solid #dbe2ef;background:#fff;color:#003d32;border-radius:12px;padding:10px 14px;font-weight:800">Después</button>' +
+      '<button type="button" id="preApkAhora" style="border:0;background:#003d32;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800">Actualizar</button>' +
+      '</div>';
+    document.body.appendChild(caja);
+    document.getElementById('preApkDespues').onclick = function () {
+      botonDescartado = true;
+      try {
+        localStorage.setItem('T24_APK_DESCARTE', build + '|' + hoy());
+      } catch (e) {}
+      caja.remove();
+    };
+    document.getElementById('preApkAhora').onclick = function () {
+      this.disabled = true;
+      this.textContent = 'Descargando…';
+      document.getElementById('preApkActualizarTxt').textContent = 'No cierres la app, se reinicia sola.';
+      try {
+        android.actualizarApp();
+      } catch (e) {
+        window.T24_APK_error(e && e.message);
+      }
+    };
+  }
+
+  window.T24_APK_error = function (mensaje) {
+    var t = document.getElementById('preApkActualizarTxt');
+    var b = document.getElementById('preApkAhora');
+    if (t) t.textContent = 'No se pudo actualizar: ' + (mensaje || 'error') + '. Probá más tarde.';
+    if (b) {
+      b.disabled = false;
+      b.textContent = 'Reintentar';
+    }
+  };
+
+  /* ---------- Llamada al servidor ---------- */
+
+  function llamarUnaVez(fn, args, silencioso, idLlamada) {
+    var url = urlApi();
+    if (!url) return Promise.reject(new Error('La app no tiene configurada la dirección del servidor.'));
+    if (typeof navigator !== 'undefined' && navigator.onLine === false)
+      return Promise.reject(new Error('Sin conexión a internet.'));
+
+    var control = typeof AbortController === 'function' ? new AbortController() : null;
+    var reloj = setTimeout(function () {
+      if (control) control.abort();
+    }, TIEMPO_MAXIMO_MS);
+
+    var med = window.T24_MED, idMed = med ? med.ini(fn) : 0, medido = { ok: false };
+    var cuerpo = JSON.stringify(idLlamada ? { fn: fn, args: args, id: idLlamada } : { fn: fn, args: args });
+    medido.env = cuerpo.length;
+    return fetch(url, {
+      method: 'POST',
+      // text/plain evita el "preflight" CORS que Apps Script no responde.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: cuerpo,
+      redirect: 'follow',
+      signal: control ? control.signal : undefined
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Servidor respondió ' + res.status);
+        return res.text();
+      })
+      .then(function (texto) {
+        var data;
+        medido.rec = texto.length; medido.txt = texto;
+        try {
+          data = JSON.parse(texto);
+        } catch (e) {
+          throw new Error('Respuesta inválida del servidor.');
+        }
+        if (data && data.ms >= 0) medido.srv = data.ms;
+        if (!data || data.ok !== true) throw new Error((data && data.error) || 'Error del servidor.');
+        medido.ok = true;
+        return data.r;
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') { var ab = new Error('El servidor tardó demasiado en responder.'); ab.t24Abortado = true; throw ab; }
+        throw err instanceof Error ? err : new Error(String(err));
+      })
+      .then(
+        function (r) {
+          clearTimeout(reloj);
+          if (med) med.fin(idMed, medido);
+          return r;
+        },
+        function (e) {
+          clearTimeout(reloj);
+          if (med) med.fin(idMed, medido);
+          throw e;
+        }
+      );
+  }
+
+  /* 16/11/2026 — Llamadas que no se pierden.
+   * Si la conexión se corta mientras el servidor trabaja ("Failed to fetch": cambio de red, el equipo se
+   * suspendió, o un proceso largo como generar y mandar un reporte), el servidor igual termina y deja la
+   * respuesta guardada unos minutos. Acá se la va a buscar con el mismo número de llamada, en vez de mostrar
+   * un error de algo que en realidad se hizo (y evitar que se vuelva a tocar el botón y choque con el candado).
+   */
+  var SIN_RECUPERO_ = { T24_apiResultado: 1, T24_apiHuellaApp: 1, T24_apiAppApk: 1, T24_apiRegistrarErroresApk: 1, obtenerEstadoGlobalT24App: 1, aeViajesApp: 1, aeEstadoApp: 1, aeListaApp: 1, aeAsignarApp: 1, aeEquipoApp: 1 }; // la sincronización global se repite sola
+  function esCorteDeRed_(e) {
+    if (!e || e.t24Abortado) return false;
+    var m = String(e.message || e);
+    return e.name === 'TypeError' || /failed to fetch|networkerror|network request failed|load failed/i.test(m);
+  }
+  function recuperarResultado_(id, errorOriginal, inicio) {
+    var limite = inicio + TIEMPO_MAXIMO_MS, desconocidos = 0;
+    return new Promise(function (resolver, rechazar) {
+      function intentar() {
+        if (Date.now() > limite) return rechazar(errorOriginal);
+        llamarUnaVez('T24_apiResultado', [id], true).then(function (r) {
+          r = r || {};
+          if (r.estado === 'LISTO') {
+            var s = r.salida || {};
+            if (s.ok === true) return resolver(s.r === undefined ? null : s.r);
+            return rechazar(new Error(s.error || 'Error del servidor.'));
+          }
+          if (r.estado === 'GRANDE') return rechazar(new Error('Se cortó la conexión, pero el servidor terminó. Actualizá la pantalla para ver el resultado.'));
+          if (r.estado === 'DESCONOCIDO' && ++desconocidos >= 4) return rechazar(errorOriginal);
+          setTimeout(intentar, 4000);
+        }, function () { setTimeout(intentar, 5000); });
+      }
+      setTimeout(intentar, 2500);
+    });
+  }
+  function llamar(fn, args, silencioso) {
+    if (SIN_RECUPERO_[fn]) return llamarUnaVez(fn, args, silencioso, '');
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    var inicio = Date.now();
+    return llamarUnaVez(fn, args, silencioso, id).catch(function (e) {
+      if (!esCorteDeRed_(e)) throw e;
+      return recuperarResultado_(id, e, inicio);
+    });
+  }
+
+  // Imita google.script.run: withSuccessHandler / withFailureHandler / withUserObject encadenables.
+  function corredor(ok, falla, usuario) {
+    return new Proxy(
+      {},
+      {
+        get: function (_, nombre) {
+          if (nombre === 'withSuccessHandler')
+            return function (f) {
+              return corredor(f, falla, usuario);
+            };
+          if (nombre === 'withFailureHandler')
+            return function (f) {
+              return corredor(ok, f, usuario);
+            };
+          if (nombre === 'withUserObject')
+            return function (u) {
+              return corredor(ok, falla, u);
+            };
+          if (typeof nombre !== 'string' || nombre === 'then') return undefined;
+          return function () {
+            var args = Array.prototype.slice.call(arguments);
+            llamar(nombre, args).then(
+              function (r) {
+                if (typeof ok !== 'function') return;
+                try {
+                  ok(r, usuario);
+                } catch (e) {
+                  avisarErrorApk('Al procesar ' + nombre, e);
+                }
+              },
+              function (e) {
+                if (typeof falla === 'function') {
+                  try {
+                    falla(e, usuario);
+                  } catch (e2) {
+                    avisarErrorApk('Al manejar el error de ' + nombre, e2);
+                  }
+                } else {
+                  console.error('[APK ' + nombre + ']', e);
+                  avisarErrorApk('Servidor (' + nombre + ')', e);
+                }
+              }
+            );
+          };
+        }
+      }
+    );
+  }
+
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  Object.defineProperty(window.google.script, 'run', {
+    configurable: true,
+    get: function () {
+      return corredor(null, null, undefined);
+    }
+  });
+
+  // Acceso directo con promesa, por si algún módulo nuevo lo prefiere.
+  window.T24_llamarServidor = function (fn, args) {
+    return llamar(fn, args);
+  };
+
+  /* ---------- Errores visibles (sólo APK) ----------
+   * En el celular no hay consola: si algo falla, se muestra un cartelito rojo abajo
+   * (se toca para cerrarlo). Así sabemos qué pasó en vez de quedar "cargando". */
+  var erroresMostrados = 0;
+  var erroresPorEnviar = [];
+  var envioProgramado = null;
+  // Los errores también se anotan en el Drive (ERRORES-APK-STOCK.txt) para poder revisarlos después.
+  function enviarErrores() {
+    envioProgramado = null;
+    if (!erroresPorEnviar.length) return;
+    var lote = erroresPorEnviar.splice(0, 20);
+    llamar('T24_apiRegistrarErroresApk', [lote], true).catch(function () {});
+  }
+  function avisarErrorApk(donde, e) {
+    var msg = String((e && (e.message || e.reason)) || e || 'error');
+    try {
+      console.error('[APK] ' + donde + ': ' + msg, e);
+    } catch (x) {}
+    if (String(donde).indexOf('T24_apiRegistrarErroresApk') === -1 && erroresPorEnviar.length < 40) {
+      var quien = '';
+      try {
+        quien = (JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO') || '{}').clave || '') + '';
+      } catch (x) {}
+      erroresPorEnviar.push({
+        cuando: new Date().toISOString(),
+        donde: String(donde).slice(0, 120),
+        error: msg.slice(0, 400),
+        pila: String((e && e.stack) || '').slice(0, 600),
+        usuario: quien.slice(0, 30),
+        seccion: String(location.hash || '').slice(0, 60),
+        equipo: (navigator.userAgent || '').slice(0, 120)
+      });
+      if (!envioProgramado) envioProgramado = setTimeout(enviarErrores, 4000);
+    }
+    if (erroresMostrados >= 3 || !document.body) return;
+    erroresMostrados++;
+    var d = document.createElement('div');
+    d.style.cssText =
+      'position:fixed;left:10px;right:10px;bottom:' + (10 + (erroresMostrados - 1) * 64) + 'px;z-index:100000;' +
+      'background:#b42318;color:#fff;border-radius:12px;padding:10px 12px;font:13px/1.35 system-ui,sans-serif;' +
+      'box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:520px;margin:0 auto;word-break:break-word';
+    d.textContent = 'Error en la app · ' + donde + ': ' + msg.slice(0, 220);
+    d.onclick = function () {
+      d.remove();
+    };
+    document.body.appendChild(d);
+  }
+  window.T24_APK_avisarError = avisarErrorApk;
+  window.addEventListener('error', function (ev) {
+    if (!ev || !ev.message) return; // errores de carga de imágenes, etc.
+    // Avisos inofensivos del navegador (no son errores reales): no se muestran.
+    if (/ResizeObserver loop|^Script error\.?$/i.test(String(ev.message))) return;
+    avisarErrorApk((ev.filename ? 'línea ' + ev.lineno : 'script'), ev.error || ev.message);
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    avisarErrorApk('promesa', ev && ev.reason);
+  });
+
+  /* ---------- google.script.history y google.script.url (como en la web) ----------
+   * Con esto el botón "Atrás" de Android vuelve al menú anterior en lugar de cerrar la app. */
+  var manejadorHistorial = null;
+  function ubicacion() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    return { hash: hash, parameter: {}, parameters: {} };
+  }
+  window.google.script.history = {
+    push: function (estado, params, hash) {
+      try {
+        history.pushState(estado, '', hash ? '#' + hash : location.href);
+      } catch (e) {}
+    },
+    replace: function (estado, params, hash) {
+      try {
+        history.replaceState(estado, '', hash ? '#' + hash : location.href);
+      } catch (e) {}
+    },
+    setChangeHandler: function (f) {
+      manejadorHistorial = typeof f === 'function' ? f : null;
+    }
+  };
+  window.addEventListener('popstate', function (ev) {
+    if (!manejadorHistorial) return;
+    try {
+      manejadorHistorial({ state: ev.state, location: ubicacion() });
+    } catch (e) {
+      avisarErrorApk('al volver atrás', e);
+    }
+  });
+  window.google.script.url = {
+    getLocation: function (cb) {
+      if (typeof cb === 'function') setTimeout(function () { cb(ubicacion()); }, 0);
+    }
+  };
+
+  /* ---------- Compartir, guardar e imprimir dentro de la APK ----------
+   * El WebView de Android no trae "compartir" ni descargas ni impresión: los conectamos a Android,
+   * así compartir una imagen por WhatsApp, guardarla o sacar un PDF funciona igual que en la web. */
+
+  function blobABase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var lector = new FileReader();
+      lector.onload = function () {
+        resolve(String(lector.result || '').split(',')[1] || '');
+      };
+      lector.onerror = function () {
+        reject(lector.error || new Error('No se pudo leer el archivo.'));
+      };
+      lector.readAsDataURL(blob);
+    });
+  }
+
+  function definir(obj, nombre, valor) {
+    try {
+      Object.defineProperty(obj, nombre, { configurable: true, writable: true, value: valor });
+    } catch (e) {
+      try {
+        obj[nombre] = valor;
+      } catch (e2) {}
+    }
+  }
+
+  if (android && typeof android.compartir === 'function') {
+    definir(navigator, 'canShare', function (datos) {
+      return !!datos;
+    });
+    definir(navigator, 'share', function (datos) {
+      datos = datos || {};
+      var archivos = Array.prototype.slice.call(datos.files || []);
+      return Promise.all(
+        archivos.map(function (f) {
+          return blobABase64(f).then(function (b64) {
+            return { name: f.name || 'imagen.png', type: f.type || 'application/octet-stream', b64: b64 };
+          });
+        })
+      ).then(function (lista) {
+        android.compartir(
+          JSON.stringify({ title: datos.title || '', text: datos.text || '', url: datos.url || '', files: lista })
+        );
+      });
+    });
+  }
+
+  // Links de descarga (<a download href="blob:..."> o "data:..."): se guardan en el celular.
+  function descargarEnlace(a) {
+    var href = a.getAttribute('href') || '';
+    if (!/^(blob:|data:)/i.test(href) || !android || typeof android.guardarArchivo !== 'function') return false;
+    var nombre = a.getAttribute('download') || 'archivo';
+    fetch(href)
+      .then(function (r) {
+        return r.blob();
+      })
+      .then(function (blob) {
+        return blobABase64(blob).then(function (b64) {
+          android.guardarArchivo(nombre, blob.type || 'application/octet-stream', b64);
+        });
+      })
+      .catch(function (e) {
+        console.error('[APK descarga]', e);
+      });
+    return true;
+  }
+  var clickOriginal = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.hasAttribute('download') && descargarEnlace(this)) return;
+    return clickOriginal.apply(this, arguments);
+  };
+  // jsPDF / FileSaver disparan el click con dispatchEvent sobre un link que ni está en la página.
+  var despacharOriginal = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && this.hasAttribute('download') && descargarEnlace(this)) return false;
+    return despacharOriginal.apply(this, arguments);
+  };
+  document.addEventListener(
+    'click',
+    function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[download]') : null;
+      if (a && descargarEnlace(a)) ev.preventDefault();
+    },
+    true
+  );
+
+  // Imprimir / guardar como PDF.
+  if (android && typeof android.imprimir === 'function') {
+    window.print = function () {
+      android.imprimir(document.title || 'Stock T24');
+    };
+    // Ventanas en blanco que se arman con document.write y después se imprimen (reportes).
+    var abrirOriginal = window.open;
+    window.open = function (url) {
+      // PDF/Excel generados en el momento (blob: o data:): se guardan/abren con Android.
+      if (url && /^(blob:|data:)/i.test(String(url))) {
+        var a = document.createElement('a');
+        a.href = String(url);
+        a.setAttribute('download', 'T24-' + Date.now() + (/pdf/i.test(String(url)) ? '.pdf' : ''));
+        descargarEnlace(a);
+        return null;
+      }
+      if (url && url !== 'about:blank') return abrirOriginal.apply(window, arguments);
+      var partes = [];
+      var doc = {
+        title: '',
+        open: function () {
+          partes = [];
+          return doc;
+        },
+        write: function () {
+          partes.push(Array.prototype.join.call(arguments, ''));
+        },
+        writeln: function () {
+          partes.push(Array.prototype.join.call(arguments, '') + '\n');
+        },
+        close: function () {}
+      };
+      var ventana = {
+        document: doc,
+        closed: false,
+        focus: function () {},
+        blur: function () {},
+        addEventListener: function () {},
+        removeEventListener: function () {},
+        close: function () {
+          ventana.closed = true;
+        },
+        print: function () {
+          android.imprimirHtml(partes.join(''), doc.title || document.title || 'Stock T24');
+        }
+      };
+      return ventana;
+    };
+  }
+
+  /* ---------- Precarga que se cortó: se retoma sola ----------
+   * La app ya baja de a poco lo que necesita cada usuario según sus menús
+   * (base, layout, stock, frescura, dashboard, control operativo, ingresos).
+   * Si algún paso falló por falta de señal, al volver la conexión o la app se reintenta.
+   * Cada paso revisa revisiones/fechas, así que lo que ya está al día no se vuelve a bajar. */
+  var ultimoReintentoPrecarga = 0;
+  function retomarPrecarga() {
+    try {
+      if (navigator.onLine === false || document.visibilityState === 'hidden') return;
+      if (typeof window.t24PrecargarVisualesInicio_ !== 'function' || !window.usuarioActivo) return;
+      var r = window.T24_PRECARGA_COMUN_RESULTADO_ || {};
+      var fallo = Object.keys(r).some(function (k) {
+        return r[k] && r[k].ok === false;
+      });
+      if (!fallo || Date.now() - ultimoReintentoPrecarga < 60000) return;
+      ultimoReintentoPrecarga = Date.now();
+      window.T24_PRECARGA_INICIO_CLAVE_ = '';
+      Promise.resolve(window.t24PrecargarVisualesInicio_(false)).catch(function () {});
+    } catch (e) {}
+  }
+  window.addEventListener('online', function () {
+    setTimeout(retomarPrecarga, 4000);
+  });
+  setInterval(retomarPrecarga, 3 * 60 * 1000);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      buscarVersionNueva(false);
+      setTimeout(retomarPrecarga, 3000);
+    }
+  });
+  // Versión nueva: a los 8 segundos de abrir (para no competir con la carga) y después cada 10 minutos.
+  setTimeout(function () {
+    buscarVersionNueva(true);
+  }, 8000);
+  setInterval(function () {
+    if (document.visibilityState === 'visible') buscarVersionNueva(false);
+  }, CADA_MS);
+})();
+</script>
+
+  <base target="_top">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    :root{--g:#198754;--gd:#0b5438;--gl:#62f5b0}
+
+    body{
+      margin:0;
+      background:#f1f7f4;
+      padding:12px;
+      font-family:Arial,sans-serif
+    }
+
+    .qr-header{
+      max-width:900px;
+      margin:0 auto 14px;
+      background:linear-gradient(135deg,#083c29,#198754);
+      color:#fff;
+      border-radius:18px;
+      padding:16px 18px;
+      box-shadow:0 10px 30px rgba(8,78,48,.18)
+    }
+
+    .qr-deposito{
+      font-size:19px;
+      font-weight:900;
+      color:#c9ffe2
+    }
+
+    #rotSplash{
+      position:fixed;
+      inset:0;
+      z-index:999999;
+      background:#031b13;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      transition:opacity .34s ease,visibility .34s ease
+    }
+
+    #rotSplash.hide{
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none
+    }
+
+    .rotSplashBg{
+      position:absolute;
+      inset:-25px;
+      width:calc(100% + 50px);
+      height:calc(100% + 50px);
+      object-fit:cover;
+      filter:blur(22px) brightness(.38) saturate(1.15);
+      transform:scale(1.04)
+    }
+
+    .rotSplashPhoto{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      object-position:center center;
+      z-index:1
+    }
+
+    .rotSplashShade{
+      position:absolute;
+      inset:0;
+      z-index:2;
+      pointer-events:none;
+      background:linear-gradient(180deg,rgba(0,20,14,.05) 0%,transparent 53%,rgba(0,24,17,.16) 68%,rgba(0,22,15,.82) 100%)
+    }
+
+    .rotLoader{
+      position:absolute;
+      z-index:3;
+      left:50%;
+      bottom:clamp(12px,3vh,32px);
+      transform:translateX(-50%);
+      width:min(88vw,520px);
+      padding:13px 15px 12px;
+      border-radius:21px;
+      background:linear-gradient(180deg,rgba(3,64,42,.38),rgba(1,39,27,.72));
+      backdrop-filter:blur(15px);
+      -webkit-backdrop-filter:blur(15px);
+      box-shadow:0 18px 55px rgba(0,0,0,.30)
+    }
+
+    .rotPhase{
+      margin-bottom:9px;
+      font-size:.68rem;
+      font-weight:900;
+      letter-spacing:.09em;
+      text-transform:uppercase;
+      color:rgba(220,255,237,.82)
+    }
+
+    .rotLoadRow{
+      display:flex;
+      align-items:center;
+      gap:14px
+    }
+
+    .rotTrack{
+      position:relative;
+      flex:1;
+      height:7px;
+      border-radius:999px;
+      background:rgba(230,255,241,.14)
+    }
+
+    #rotProgress{
+      position:relative;
+      height:100%;
+      width:8%;
+      border-radius:999px;
+      background:linear-gradient(90deg,#11db83,#58f5ad,#c7ffe2);
+      box-shadow:0 0 17px rgba(76,248,174,.52);
+      transition:width .32s cubic-bezier(.2,.8,.2,1)
+    }
+
+    #rotProgress:after{
+      content:'';
+      position:absolute;
+      width:11px;
+      height:11px;
+      border-radius:50%;
+      background:#caffdf;
+      right:-5px;
+      top:50%;
+      transform:translateY(-50%);
+      box-shadow:0 0 14px 4px rgba(92,255,185,.55)
+    }
+
+    .rotRing{
+      position:relative;
+      width:62px;
+      height:62px;
+      flex:0 0 62px;
+      display:grid;
+      place-items:center
+    }
+
+    .rotRing i{
+      position:absolute;
+      left:50%;
+      top:2px;
+      width:3px;
+      height:9px;
+      border-radius:999px;
+      background:rgba(220,255,237,.17);
+      transform-origin:50% 29px;
+      transition:background .2s,box-shadow .2s
+    }
+
+    .rotRing i.on{
+      background:#65f7b3;
+      box-shadow:0 0 8px rgba(90,250,181,.7)
+    }
+
+    .rotRing strong{
+      position:relative;
+      z-index:2;
+      color:#effff7;
+      font-size:.76rem;
+      font-weight:950
+    }
+
+    .rotMsg{
+      min-height:16px;
+      margin-top:7px;
+      font-size:.72rem;
+      color:rgba(236,255,245,.78)
+    }
+
+    @media(max-width:600px){
+      body{padding:8px}
+      .qr-header{border-radius:15px}
+      .rotLoader{bottom:10px;width:91vw;padding:11px 13px}
+      .rotRing{width:56px;height:56px;flex-basis:56px}
+      .rotRing i{transform-origin:50% 26px}
+      .rotTrack{height:6px}
+    }
+  </style>
+
+  <style>
+  /* Rotura en descarga de contenedores (formulario público). El splash y el encabezado vienen de estilos-roturas-formulario-publico. */
+  .rco-wrap{max-width:900px;margin:0 auto}
+  .rco-card{background:#fff;border-radius:18px;box-shadow:0 8px 26px rgba(8,78,48,.10);padding:16px;margin-bottom:14px}
+  .rco-titulo{font-weight:900;color:#0b5438;font-size:1.02rem;margin:0 0 10px}
+  .rco-label{font-weight:800;font-size:.86rem;margin-bottom:4px;display:block;color:#173d2d}
+  .rco-ayuda{font-size:.78rem;color:#5f7268;margin-top:4px}
+  .rco-card .form-control,.rco-card .form-select{border-radius:11px;min-height:44px;font-size:16px}
+  .rco-fecha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .rco-fecha .form-control{max-width:170px}
+
+  .rco-sug{display:none;margin-top:8px;border:1px dashed #198754;background:#effaf4;border-radius:12px;padding:10px 12px;font-size:.86rem}
+  .rco-sug.on{display:block}
+  .rco-sug button{margin-top:8px}
+
+  .rco-linea{border:1px solid #d7e8df;border-radius:14px;padding:12px;margin-bottom:10px;background:#fbfefc;position:relative}
+  .rco-linea-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .rco-linea-num{font-weight:900;font-size:.8rem;letter-spacing:.06em;color:#198754}
+  .rco-quitar{border:0;background:#fde8e8;color:#b42318;border-radius:9px;width:34px;height:34px;font-weight:900}
+  .rco-card .form-control[readonly]{background:#f2f7f4}
+  .rco-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .rco-grid .rco-label{font-size:.76rem}
+  .rco-nuevo{display:inline-block;margin-top:6px;font-size:.8rem;font-weight:800;color:#8a5a00;background:none;border:0;padding:0;text-decoration:underline}
+  .rco-badge-nuevo{display:none;margin-bottom:6px;font-size:.78rem;font-weight:800;color:#8a5a00;background:#fff4d6;border-radius:8px;padding:5px 8px}
+  .rco-linea.es-nuevo .rco-badge-nuevo{display:block}
+
+  .rco-buscador{position:relative}
+  .rco-elegido{font-size:.8rem;color:#0b5438;font-weight:800;margin-top:4px;min-height:1em}
+  .rco-lista{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid #cfe3d8;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);max-height:300px;overflow:auto;display:none}
+  .rco-lista.on{display:block}
+  .rco-op{padding:10px 12px;border-bottom:1px solid #eef4f0;cursor:pointer;line-height:1.25}
+  .rco-op:hover,.rco-op.act{background:#e9f7ef}
+  .rco-op b{display:block;font-size:.9rem}
+  .rco-op small{color:#5f7268}
+  .rco-op .rb{color:#c8102e;font-weight:900}
+  .rco-op.nuevo{color:#8a5a00;font-weight:800}
+  .rco-sep{padding:6px 12px;font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#7a8a82;background:#f5f8f6}
+
+  .rco-fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .rco-foto{position:relative;width:86px;height:86px;border-radius:12px;overflow:hidden;background:#e8efeb;display:flex;align-items:center;justify-content:center;font-size:.72rem;text-align:center}
+  .rco-foto img,.rco-foto video{width:100%;height:100%;object-fit:cover}
+  .rco-foto button{position:absolute;top:3px;right:3px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.65);color:#fff;font-weight:900;line-height:1}
+
+  .rco-enviar{width:100%;min-height:54px;border-radius:14px;font-weight:900;font-size:1.02rem;letter-spacing:.04em}
+  .rco-estado{display:none;margin-top:12px;border-radius:12px;padding:12px;font-size:.9rem}
+  .rco-estado.on{display:block}
+  .rco-ok{text-align:center}
+  .rco-ok .ic{font-size:44px}
+
+  @media(max-width:700px){
+    .rco-card{padding:13px;border-radius:15px}
+    .rco-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+
+</head>
+<body>
+
+  <div id="rotSplash">
+    <img class="rotSplashBg" src="%%BASE%%img/form-contenedor.webp" alt="">
+    <img id="rotSplashPhoto" class="rotSplashPhoto" src="%%BASE%%img/form-contenedor.webp" alt="Rotura de contenedores T24">
+    <div class="rotSplashShade"></div>
+    <div class="rotLoader">
+      <div id="rotPhase" class="rotPhase">Inicializando formulario</div>
+      <div class="rotLoadRow">
+        <div class="rotTrack"><div id="rotProgress"></div></div>
+        <div id="rotRing" class="rotRing"></div>
+      </div>
+      <div id="rotMsg" class="rotMsg">Preparando formulario de contenedores...</div>
+    </div>
+  </div>
+
+  <div class="qr-header">
+    <div class="small text-uppercase fw-bold">Rotura en descarga de contenedores</div>
+    <div class="qr-deposito">%%dep%%</div>
+    <div class="small" style="opacity:.78">Carga directa T24</div>
+  </div>
+
+  <div class="rco-wrap" id="rcoFormulario">
+    <div class="rco-card">
+      <div class="rco-titulo">📦 Datos de la descarga</div>
+      <div class="row g-3">
+        <div class="col-12 col-md-5">
+          <label class="rco-label" for="rcoFecha">Fecha de descarga</label>
+          <div class="rco-fecha">
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" id="rcoFechaHoy" checked onchange="rcoAlternarFecha()">
+              <label class="form-check-label fw-bold" for="rcoFechaHoy">Es hoy</label>
+            </div>
+            <input type="text" id="rcoFecha" class="form-control" inputmode="numeric" maxlength="8" placeholder="DD/MM/AA" oninput="rcoFormatearFecha(this)" disabled>
+          </div>
+        </div>
+        <div class="col-12 col-md-7">
+          <label class="rco-label" for="rcoContenedor">Número de contenedor</label>
+          <input type="text" id="rcoContenedor" class="form-control text-uppercase" placeholder="Ej: MSBU1397960" autocomplete="off" maxlength="20" oninput="rcoContenedorCambio()">
+          <div id="rcoSug" class="rco-sug"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rco-card">
+      <div class="rco-titulo">🥫 Productos con rotura</div>
+      <div id="rcoLineas"></div>
+      <button type="button" class="btn btn-outline-success fw-bold w-100" onclick="rcoAgregarLinea()">+ Agregar producto</button>
+      <div class="rco-ayuda">Buscá por sabor o descripción, o por código. El código se completa solo al elegir. Las roturas son en bultos.</div>
+    </div>
+
+    <div class="rco-card">
+      <div class="rco-titulo">📷 Fotos o videos</div>
+      <input type="file" id="rcoArchivos" class="form-control" accept="image/*,video/*" multiple onchange="rcoAgregarArchivos(this)">
+      <div class="rco-ayuda">Hasta 6 entre fotos y videos. Las fotos se achican solas; cada video hasta 25 MB.</div>
+      <div id="rcoFotos" class="rco-fotos"></div>
+      <label class="rco-label mt-3" for="rcoComentario">Comentarios (opcional)</label>
+      <textarea id="rcoComentario" class="form-control" rows="2" maxlength="500" placeholder="Ej: pallets volcados en la puerta del contenedor"></textarea>
+    </div>
+
+    <button type="button" id="rcoBtnEnviar" class="btn btn-success rco-enviar" onclick="rcoEnviar()">ENVIAR ROTURA</button>
+    <div id="rcoEstado" class="rco-estado"></div>
+    <div style="height:28px"></div>
+  </div>
+
+  <div class="rco-wrap d-none" id="rcoListo">
+    <div class="rco-card rco-ok">
+      <div class="ic">✅</div>
+      <h5 class="fw-bold mt-2" id="rcoListoTitulo">Rotura guardada</h5>
+      <div class="text-muted" id="rcoListoDetalle"></div>
+      <button type="button" class="btn btn-success fw-bold mt-3 px-4" onclick="rcoNuevaCarga()">Cargar otro contenedor</button>
+    </div>
+  </div>
+
+<script>
+var RCO_DEP = "%%dep%%";
+var RCO_CAT = { items: [], contenedores: [], porClave: {}, porCodigo: {}, porContenedor: {} };
+var RCO_FOTOS = [];
+var RCO_ENVIO_ID = "";
+var RCO_ENVIANDO = false;
+var RCO_N = 0;
+var RCO_MAX_LADO = 1600, RCO_MAX_VIDEO = 25 * 1048576, RCO_MAX_TOTAL = 45 * 1048576;
+
+/* ---------- utilidades ---------- */
+function rcoNorm(v) {
+  return String(v == null ? "" : v).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, " ").trim();
+}
+function rcoEsc(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function rcoSoloNumeros(input) { input.value = input.value.replace(/\D+/g, ""); }
+function rcoFormatearFecha(input) {
+  var d = input.value.replace(/\D+/g, "").slice(0, 6), r = d;
+  if (d.length > 4) r = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4);
+  else if (d.length > 2) r = d.slice(0, 2) + "/" + d.slice(2);
+  input.value = r;
+}
+/** "DD/MM/AA" -> "AAAA-MM-DD" ("" si está vacía, null si es inválida). */
+function rcoIsoDesdeTexto(t) {
+  t = String(t || "").trim();
+  if (!t) return "";
+  var m = t.match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
+  if (!m) return null;
+  var y = 2000 + Number(m[3]), mo = Number(m[2]), d = Number(m[1]);
+  var f = new Date(y, mo - 1, d);
+  if (f.getFullYear() !== y || f.getMonth() !== mo - 1 || f.getDate() !== d) return null;
+  return y + "-" + m[2] + "-" + m[1];
+}
+function rcoTextoDesdeIso(iso) {
+  var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1].slice(2) : "";
+}
+function rcoHoyTexto() {
+  var d = new Date();
+  return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + String(d.getFullYear()).slice(2);
+}
+function rcoMB(b) { return (b / 1048576).toFixed(1).replace(".", ",") + " MB"; }
+function rcoEstado(msg, tipo) {
+  var el = document.getElementById("rcoEstado");
+  el.className = "rco-estado on alert alert-" + (tipo || "info");
+  el.innerHTML = msg;
+}
+
+/* ---------- fecha ---------- */
+function rcoAlternarFecha() {
+  var hoy = document.getElementById("rcoFechaHoy").checked, f = document.getElementById("rcoFecha");
+  f.disabled = hoy;
+  f.value = rcoHoyTexto();
+  if (!hoy) { f.focus(); f.select(); }
+}
+
+/* ---------- catálogo ---------- */
+function rcoAplicarCatalogo(c) {
+  if (!c || !Array.isArray(c.items)) return;
+  RCO_CAT.items = c.items;
+  RCO_CAT.contenedores = c.contenedores || [];
+  // Ítem: [clave, descripción, 1 = lista Red Bull | 0 = otro, bultos por pallet, código ("" si todavía no tiene)]
+  RCO_CAT.porClave = {}; RCO_CAT.porCodigo = {};
+  RCO_CAT.items.forEach(function (it) {
+    RCO_CAT.porClave[String(it[0])] = it;
+    if (it[4] && !RCO_CAT.porCodigo[String(it[4])]) RCO_CAT.porCodigo[String(it[4])] = it;
+    it._n = rcoNorm(it[1]) + " " + (it[4] || "");
+  });
+  RCO_CAT.porContenedor = {};
+  RCO_CAT.contenedores.forEach(function (c2) { RCO_CAT.porContenedor[c2[0]] = c2; });
+  rcoContenedorCambio();
+}
+function rcoCargarCatalogo() {
+  try { var g = JSON.parse(localStorage.getItem("RCO_CAT_V2") || "null"); if (g) rcoAplicarCatalogo(g); } catch (e) {}
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (!r || r.status !== "OK") { if (!RCO_CAT.items.length) rcoEstado("No se pudo cargar la lista de productos. " + rcoEsc(r && r.message || ""), "warning"); return; }
+      var c = { items: r.items, contenedores: r.contenedores };
+      rcoAplicarCatalogo(c);
+      try { localStorage.setItem("RCO_CAT_V2", JSON.stringify(c)); } catch (e) {}
+    })
+    .withFailureHandler(function () {
+      if (!RCO_CAT.items.length) rcoEstado("Sin conexión para bajar la lista de productos. Revisá la señal y recargá.", "warning");
+    })
+    .rcoCatalogoPublico(RCO_DEP);
+}
+function rcoBuscar(texto) {
+  var q = rcoNorm(texto);
+  if (!q) return RCO_CAT.items.filter(function (it) { return it[2] === 1; }).slice(0, 30);
+  var pal = q.split(" "), rb = [], otros = [];
+  for (var i = 0; i < RCO_CAT.items.length; i++) {
+    var it = RCO_CAT.items[i], ok = true;
+    for (var j = 0; j < pal.length; j++) if (it._n.indexOf(pal[j]) < 0) { ok = false; break; }
+    if (!ok) continue;
+    (it[2] === 1 ? rb : otros).push(it);
+    if (rb.length + otros.length >= 60) break;
+  }
+  return rb.concat(otros).slice(0, 40);
+}
+
+/* ---------- contenedor: propone lo que dice el archivo de Red Bull ---------- */
+function rcoContenedorCambio() {
+  var inp = document.getElementById("rcoContenedor");
+  var v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (inp.value !== v) inp.value = v;
+  var sug = document.getElementById("rcoSug"), c = RCO_CAT.porContenedor[v];
+  if (!c || v.length < 6) { sug.className = "rco-sug"; sug.innerHTML = ""; return; }
+  var lista = (c[2] || []).map(function (x) {
+    var it = RCO_CAT.porCodigo[x[0]];
+    return "• " + rcoEsc(it ? it[1] : x[0]) + " <small class='text-muted'>(" + rcoEsc(x[0]) + (x[1] ? " · lote " + rcoEsc(x[1]) : "") + (x[2] ? " · vto " + rcoTextoDesdeIso(x[2]) : "") + ")</small>";
+  }).join("<br>");
+  sug.innerHTML = "<b>Este contenedor figura en el archivo de Red Bull</b>" + (c[1] ? " (ingreso " + rcoTextoDesdeIso(c[1]) + ")" : "") + ":<br>" + lista +
+    "<br><button type='button' class='btn btn-success btn-sm fw-bold' onclick='rcoUsarContenedor()'>Usar estos productos</button>";
+  sug.className = "rco-sug on";
+}
+function rcoUsarContenedor() {
+  var c = RCO_CAT.porContenedor[document.getElementById("rcoContenedor").value];
+  if (!c) return;
+  // Reemplaza las líneas vacías; las que ya tienen datos quedan.
+  Array.prototype.slice.call(document.querySelectorAll(".rco-linea")).forEach(function (l) {
+    if (!l.querySelector(".rco-cod").value && !l.querySelector(".rco-desc").value && !l.querySelector(".rco-bultos").value) l.remove();
+  });
+  (c[2] || []).forEach(function (x) {
+    var l = rcoAgregarLinea();
+    var it = RCO_CAT.porCodigo[x[0]];
+    if (it) rcoElegir(l, it);
+    else { l.querySelector(".rco-cod").value = x[0]; l.querySelector(".rco-cod").dispatchEvent(new Event("input")); }
+    l.querySelector(".rco-lote").value = x[1] || "";
+    l.querySelector(".rco-vto").value = rcoTextoDesdeIso(x[2]);
+  });
+  rcoNumerar();
+  document.getElementById("rcoSug").className = "rco-sug";
+  var b = document.querySelector(".rco-linea .rco-bultos");
+  if (b) b.focus();
+}
+
+/* ---------- líneas de producto ---------- */
+function rcoAgregarLinea() {
+  RCO_N++;
+  var l = document.createElement("div");
+  l.className = "rco-linea";
+  l.innerHTML =
+    "<div class='rco-linea-cab'><span class='rco-linea-num'>PRODUCTO</span><button type='button' class='rco-quitar' title='Quitar'>✕</button></div>" +
+    "<div class='rco-badge-nuevo'>🆕 Producto que no está en la lista: escribí la descripción como figura en la caja o lata. Queda \"a identificar\".</div>" +
+    "<div class='rco-buscador'>" +
+      "<label class='rco-label'>Producto (sabor / descripción)</label>" +
+      "<input type='text' class='form-control rco-desc' placeholder='Ej: sugar free, sandía, 355…' autocomplete='off'>" +
+      "<div class='rco-lista'></div>" +
+      "<div class='rco-elegido'></div>" +
+    "</div>" +
+    "<div class='rco-grid'>" +
+      "<div><label class='rco-label'>Código</label><input type='text' class='form-control rco-cod' inputmode='numeric' pattern='[0-9]*' placeholder='Se completa solo'></div>" +
+      "<div><label class='rco-label'>Lote</label><input type='text' class='form-control text-uppercase rco-lote' placeholder='Lote' maxlength='30'></div>" +
+      "<div><label class='rco-label'>Vencimiento</label><input type='text' class='form-control rco-vto' inputmode='numeric' maxlength='8' placeholder='DD/MM/AA'></div>" +
+      "<div><label class='rco-label'>Roturas (bultos)</label><input type='text' class='form-control rco-bultos' inputmode='numeric' pattern='[0-9]*' placeholder='0'></div>" +
+    "</div>" +
+    "<button type='button' class='rco-nuevo'>¿No está en la lista? Es un producto nuevo</button>";
+  document.getElementById("rcoLineas").appendChild(l);
+
+  var desc = l.querySelector(".rco-desc"), lista = l.querySelector(".rco-lista"), cod = l.querySelector(".rco-cod");
+  l.querySelector(".rco-quitar").onclick = function () {
+    if (document.querySelectorAll(".rco-linea").length <= 1) { rcoLimpiarLinea(l); return; }
+    l.remove(); rcoNumerar();
+  };
+  l.querySelector(".rco-nuevo").onclick = function () { rcoModoNuevo(l, !l.classList.contains("es-nuevo")); };
+  desc.addEventListener("input", function () {
+    if (l.classList.contains("es-nuevo")) return;
+    l.dataset.elegido = "";
+    cod.value = ""; cod.readOnly = false; cod.placeholder = "Se completa solo";
+    l.querySelector(".rco-elegido").textContent = "";
+    rcoMostrarLista(l);
+  });
+  desc.addEventListener("focus", function () { if (!l.classList.contains("es-nuevo") && !l.dataset.elegido) rcoMostrarLista(l); });
+  desc.addEventListener("blur", function () { setTimeout(function () { lista.classList.remove("on"); }, 180); });
+  desc.addEventListener("keydown", function (e) {
+    var ops = lista.querySelectorAll(".rco-op"); if (!ops.length || !lista.classList.contains("on")) return;
+    var i = Array.prototype.indexOf.call(ops, lista.querySelector(".rco-op.act"));
+    if (e.key === "ArrowDown") { i = Math.min(ops.length - 1, i + 1); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { i = Math.max(0, i - 1); e.preventDefault(); }
+    else if (e.key === "Enter") { if (i >= 0) { ops[i].dispatchEvent(new Event("mousedown")); } e.preventDefault(); return; }
+    else return;
+    ops.forEach(function (o) { o.classList.remove("act"); });
+    ops[i].classList.add("act"); ops[i].scrollIntoView({ block: "nearest" });
+  });
+  cod.addEventListener("input", function () {
+    rcoSoloNumeros(cod);
+    if (l.classList.contains("es-nuevo")) return;
+    var it = RCO_CAT.porCodigo[cod.value];
+    if (it) rcoElegir(l, it, true);
+    else { l.dataset.elegido = ""; l.querySelector(".rco-elegido").textContent = cod.value ? "Código sin descripción en la lista" : ""; }
+  });
+  l.querySelector(".rco-lote").addEventListener("input", function () { this.value = this.value.toUpperCase(); });
+  l.querySelector(".rco-vto").addEventListener("input", function () { rcoFormatearFecha(this); });
+  l.querySelector(".rco-bultos").addEventListener("input", function () { rcoSoloNumeros(this); });
+  rcoNumerar();
+  return l;
+}
+function rcoNumerar() {
+  var ls = document.querySelectorAll(".rco-linea");
+  ls.forEach(function (l, i) { l.querySelector(".rco-linea-num").textContent = "PRODUCTO " + (i + 1); });
+}
+function rcoLimpiarLinea(l) {
+  rcoModoNuevo(l, false);
+  l.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+  l.dataset.elegido = "";
+  l.querySelector(".rco-elegido").textContent = "";
+}
+function rcoModoNuevo(l, nuevo) {
+  l.classList.toggle("es-nuevo", nuevo);
+  l.dataset.elegido = "";
+  var desc = l.querySelector(".rco-desc"), cod = l.querySelector(".rco-cod");
+  cod.readOnly = false;
+  l.querySelector(".rco-nuevo").textContent = nuevo ? "← Volver a buscar en la lista" : "¿No está en la lista? Es un producto nuevo";
+  desc.placeholder = nuevo ? "Descripción como figura en la caja / lata" : "Ej: sugar free, sandía, 355…";
+  cod.placeholder = nuevo ? "Si se ve en la caja (opcional)" : "Se completa solo";
+  l.querySelector(".rco-elegido").textContent = "";
+  l.querySelector(".rco-lista").classList.remove("on");
+  if (nuevo) desc.focus();
+}
+function rcoMostrarLista(l) {
+  var lista = l.querySelector(".rco-lista"), q = l.querySelector(".rco-desc").value;
+  var res = rcoBuscar(q), html = "", sepOtros = false;
+  if (!RCO_CAT.items.length) html = "<div class='rco-sep'>CARGANDO LISTA…</div>";
+  else if (!q) html = "<div class='rco-sep'>RED BULL</div>";
+  res.forEach(function (it, i) {
+    if (it[2] !== 1 && !sepOtros) { html += "<div class='rco-sep'>OTROS PRODUCTOS</div>"; sepOtros = true; }
+    html += "<div class='rco-op' data-c='" + rcoEsc(it[0]) + "'><b>" + (it[2] === 1 ? "<span class='rb'>RB</span> " : "") + rcoEsc(it[1]) + "</b><small>" + (it[4] ? "Código " + rcoEsc(it[4]) : "Sin código todavía") + (it[3] ? " · " + it[3] + " bultos por pallet" : "") + "</small></div>";
+  });
+  if (q && !res.length && RCO_CAT.items.length) html += "<div class='rco-sep'>SIN RESULTADOS</div>";
+  if (q) html += "<div class='rco-op nuevo' data-nuevo='1'>🆕 No está: cargar \"" + rcoEsc(q) + "\" como producto nuevo</div>";
+  lista.innerHTML = html;
+  lista.classList.toggle("on", !!html);
+  lista.querySelectorAll(".rco-op").forEach(function (op) {
+    op.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+      if (op.dataset.nuevo) { var t = l.querySelector(".rco-desc").value; rcoModoNuevo(l, true); l.querySelector(".rco-desc").value = t; return; }
+      rcoElegir(l, RCO_CAT.porClave[op.dataset.c]);
+      var sig = l.querySelector(".rco-lote"); if (sig && !sig.value) sig.focus();
+    });
+  });
+}
+function rcoElegir(l, it, desdeCodigo) {
+  if (!it) return;
+  rcoModoNuevo(l, false);
+  l.dataset.elegido = String(it[0]);
+  l.querySelector(".rco-cod").placeholder = it[4] ? "Se completa solo" : "Sin código todavía";
+  l.querySelector(".rco-cod").readOnly = true;
+  if (!desdeCodigo) l.querySelector(".rco-cod").value = it[4] || "";
+  l.querySelector(".rco-desc").value = it[1] || "";
+  l.querySelector(".rco-elegido").textContent = "✔ " + (it[2] === 1 ? "Red Bull · " : "") + (it[4] ? "código " + it[4] : "sin código todavía (se completa después)") + (it[3] ? " · " + it[3] + " bultos/pallet" : "");
+  l.querySelector(".rco-lista").classList.remove("on");
+}
+
+/* ---------- fotos y videos ---------- */
+function rcoLeerDataUrl(blob) {
+  return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { mal(r.error); }; r.readAsDataURL(blob); });
+}
+function rcoComprimir(file) {
+  return new Promise(function (ok) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var esc = Math.min(1, RCO_MAX_LADO / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * esc); c.height = Math.round(img.naturalHeight * esc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) { ok(b && b.size < file.size ? b : file); }, "image/jpeg", 0.8);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); ok(file); };
+    img.src = url;
+  });
+}
+async function rcoAgregarArchivos(input) {
+  var files = Array.prototype.slice.call(input.files || []);
+  input.value = "";
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    if (RCO_FOTOS.length >= 6) { rcoEstado("Máximo 6 fotos o videos.", "warning"); break; }
+    var esVideo = /^video\//.test(f.type), esImg = /^image\//.test(f.type);
+    if (!esVideo && !esImg) { rcoEstado("\"" + rcoEsc(f.name) + "\" no es foto ni video.", "warning"); continue; }
+    if (esVideo && f.size > RCO_MAX_VIDEO) { rcoEstado("El video \"" + rcoEsc(f.name) + "\" pesa " + rcoMB(f.size) + ". El máximo es 25 MB: grabalo más corto.", "warning"); continue; }
+    var blob = esImg ? await rcoComprimir(f) : f;
+    var total = RCO_FOTOS.reduce(function (s, x) { return s + x.bytes; }, 0);
+    if (total + blob.size > RCO_MAX_TOTAL) { rcoEstado("Entre todos los archivos no pueden pasar 45 MB.", "warning"); continue; }
+    var dataUrl = await rcoLeerDataUrl(blob);
+    var tipo = blob.type || f.type, ext = esImg ? "jpg" : (f.name.split(".").pop() || "mp4");
+    RCO_FOTOS.push({ dataUrl: dataUrl, tipo: tipo, nombre: "contenedor_" + (RCO_FOTOS.length + 1) + "." + ext, bytes: blob.size, esVideo: esVideo, vista: URL.createObjectURL(blob) });
+  }
+  rcoPintarFotos();
+}
+function rcoPintarFotos() {
+  var cont = document.getElementById("rcoFotos");
+  cont.innerHTML = RCO_FOTOS.map(function (f, i) {
+    return "<div class='rco-foto'>" + (f.esVideo ? "<video src='" + f.vista + "' muted playsinline></video>" : "<img src='" + f.vista + "' alt=''>") +
+      "<button type='button' onclick='rcoQuitarFoto(" + i + ")'>✕</button></div>";
+  }).join("");
+}
+function rcoQuitarFoto(i) {
+  var f = RCO_FOTOS.splice(i, 1)[0];
+  try { URL.revokeObjectURL(f.vista); } catch (e) {}
+  rcoPintarFotos();
+}
+
+/* ---------- envío ---------- */
+function rcoArmarPedido() {
+  var fechaTxt = document.getElementById("rcoFechaHoy").checked ? rcoHoyTexto() : document.getElementById("rcoFecha").value;
+  var fecha = rcoIsoDesdeTexto(fechaTxt);
+  if (!fecha) throw new Error("Revisá la fecha de descarga (DD/MM/AA).");
+  if (new Date(fecha + "T00:00:00") > new Date()) throw new Error("La fecha de descarga no puede ser futura.");
+  var contenedor = document.getElementById("rcoContenedor").value.trim();
+  if (contenedor.length < 4) throw new Error("Escribí el número de contenedor.");
+  var lineas = [];
+  document.querySelectorAll(".rco-linea").forEach(function (l, i) {
+    var n = i + 1, nuevo = l.classList.contains("es-nuevo");
+    var cod = l.querySelector(".rco-cod").value.trim(), desc = l.querySelector(".rco-desc").value.trim();
+    var lote = l.querySelector(".rco-lote").value.trim(), vtoTxt = l.querySelector(".rco-vto").value.trim(), bultos = l.querySelector(".rco-bultos").value.trim();
+    if (!cod && !desc && !bultos && !lote && !vtoTxt) return;
+    var it = nuevo ? null : RCO_CAT.porClave[l.dataset.elegido || ""] || (cod ? RCO_CAT.porCodigo[cod] : null);
+    if (!nuevo && !it) throw new Error("Producto " + n + ": elegilo de la lista (o marcá que es un producto nuevo).");
+    if (nuevo && desc.length < 3) throw new Error("Producto " + n + ": escribí la descripción como figura en la caja.");
+    if (bultos !== "" && (!(Number(bultos) >= 0) || Math.floor(Number(bultos)) !== Number(bultos))) throw new Error("Producto " + n + ": la cantidad de roturas tiene que ser un número entero (o dejala vacía si no se sabe).");
+    var vto = rcoIsoDesdeTexto(vtoTxt);
+    if (vto === null) throw new Error("Producto " + n + ": revisá el vencimiento (DD/MM/AA).");
+    lineas.push({ producto: it && it[2] === 1 ? it[0] : "", codigo: it ? it[4] : cod, descripcion: nuevo ? desc.toUpperCase() : it[1], nuevo: nuevo, lote: lote, vencimiento: vto, bultos: bultos === "" ? "" : Number(bultos) });
+  });
+  if (!lineas.length) throw new Error("Cargá al menos un producto con sus roturas.");
+  return {
+    dep: RCO_DEP, envioId: RCO_ENVIO_ID, fecha: fecha, contenedor: contenedor,
+    comentario: document.getElementById("rcoComentario").value.trim(), lineas: lineas,
+    fotos: RCO_FOTOS.map(function (f) { return { dataUrl: f.dataUrl, tipo: f.tipo, nombre: f.nombre }; })
+  };
+}
+function rcoEnviar() {
+  if (RCO_ENVIANDO) return;
+  var req;
+  try { req = rcoArmarPedido(); } catch (e) { rcoEstado("⚠️ " + rcoEsc(e.message), "warning"); return; }
+  RCO_ENVIANDO = true;
+  var btn = document.getElementById("rcoBtnEnviar");
+  btn.disabled = true; btn.textContent = "ENVIANDO…";
+  rcoEstado("Enviando" + (req.fotos.length ? " con " + req.fotos.length + " archivo" + (req.fotos.length === 1 ? "" : "s") + " (puede tardar un poco)" : "") + "…", "info");
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (r && r.status === "OK") return rcoTerminado(req, r);
+      rcoFallo("⚠️ " + rcoEsc(r && r.message || "No se pudo guardar."));
+    })
+    .withFailureHandler(function (err) {
+      // Pudo haberse guardado igual (señal que se corta): se pregunta antes de pedir que reintente.
+      rcoEstado("Se cortó la conexión. Verificando si quedó guardado…", "warning");
+      google.script.run
+        .withSuccessHandler(function (v) {
+          if (v && v.guardado) return rcoTerminado(req, { filas: v.filas });
+          rcoFallo("⚠️ No se guardó (" + rcoEsc(err && err.message || "sin conexión") + "). Revisá la señal y tocá ENVIAR de nuevo: no se duplica.");
+        })
+        .withFailureHandler(function () { rcoFallo("⚠️ Sin conexión. Tocá ENVIAR de nuevo cuando tengas señal: no se duplica."); })
+        .rcoEstadoEnvioPublico(RCO_DEP, RCO_ENVIO_ID);
+    })
+    .rcoEnviarPublico(req);
+}
+function rcoFallo(msg) {
+  RCO_ENVIANDO = false;
+  var btn = document.getElementById("rcoBtnEnviar");
+  btn.disabled = false; btn.textContent = "ENVIAR ROTURA";
+  rcoEstado(msg, "danger");
+}
+function rcoTerminado(req, r) {
+  RCO_ENVIANDO = false;
+  var total = req.lineas.reduce(function (s, l) { return s + l.bultos; }, 0);
+  document.getElementById("rcoListoTitulo").textContent = "Contenedor " + req.contenedor + " guardado";
+  document.getElementById("rcoListoDetalle").innerHTML = req.lineas.length + " producto" + (req.lineas.length === 1 ? "" : "s") + " · " + total + " bultos rotos" +
+    (req.lineas.some(function (l) { return l.nuevo; }) ? "<br><small>Los productos nuevos quedan a identificar.</small>" : "");
+  document.getElementById("rcoFormulario").classList.add("d-none");
+  document.getElementById("rcoListo").classList.remove("d-none");
+  window.scrollTo(0, 0);
+}
+function rcoNuevaCarga() {
+  RCO_ENVIO_ID = "RCO" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  document.getElementById("rcoContenedor").value = "";
+  document.getElementById("rcoComentario").value = "";
+  document.getElementById("rcoFechaHoy").checked = true;
+  rcoAlternarFecha();
+  document.getElementById("rcoLineas").innerHTML = "";
+  RCO_FOTOS.forEach(function (f) { try { URL.revokeObjectURL(f.vista); } catch (e) {} });
+  RCO_FOTOS = []; rcoPintarFotos();
+  rcoAgregarLinea();
+  rcoContenedorCambio();
+  var btn = document.getElementById("rcoBtnEnviar");
+  btn.disabled = false; btn.textContent = "ENVIAR ROTURA";
+  document.getElementById("rcoEstado").className = "rco-estado";
+  document.getElementById("rcoListo").classList.add("d-none");
+  document.getElementById("rcoFormulario").classList.remove("d-none");
+}
+
+/* ---------- arranque + splash ---------- */
+(function () {
+  var pct = 8, splash = document.getElementById("rotSplash"), bar = document.getElementById("rotProgress"), ring = document.getElementById("rotRing"),
+    msg = document.getElementById("rotMsg"), phase = document.getElementById("rotPhase");
+  ring.innerHTML = "<strong id='rotPct'>8%</strong>" + Array.from({ length: 24 }, function (_, i) { return "<i style='transform:translateX(-50%) rotate(" + (i * 15) + "deg)'></i>"; }).join("");
+  function setP(p, m, f) {
+    pct = Math.max(pct, Math.min(100, Number(p) || 0));
+    if (bar) bar.style.width = pct + "%";
+    var t = document.getElementById("rotPct"); if (t) t.textContent = Math.round(pct) + "%";
+    if (msg && m) msg.textContent = m; if (phase && f) phase.textContent = f;
+    var seg = ring ? ring.querySelectorAll("i") : [], act = Math.ceil(seg.length * pct / 100);
+    seg.forEach(function (x, i) { x.classList.toggle("on", i < act); });
+  }
+  function terminar() { setP(100, "Listo", "Formulario preparado"); setTimeout(function () { if (splash) splash.classList.add("hide"); }, 280); }
+  setP(30, "Preparando formulario de contenedores...", "Inicializando formulario");
+  rcoNuevaCarga();
+  rcoCargarCatalogo();
+  setP(70, "Cargando lista de productos...", "Cargando controles");
+  if (document.readyState === "complete") requestAnimationFrame(function () { requestAnimationFrame(terminar); });
+  else window.addEventListener("load", function () { setP(90, "Terminando...", "Últimos ajustes"); requestAnimationFrame(function () { requestAnimationFrame(terminar); }); }, { once: true });
+  setTimeout(function () { if (splash && !splash.classList.contains("hide")) terminar(); }, 5000);
+})();
+</script>
+</body>
+</html>
