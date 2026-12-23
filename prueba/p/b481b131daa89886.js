@@ -184,6 +184,7 @@ const mueveStock=!soloDatos;
  // Subir enseguida al JSON (adelanta el próximo ciclo global; no agrega consultas aparte).
  if(typeof t24GlobalForzar_==='function')setTimeout(t24GlobalForzar_,300);
  const modo=document.getElementById('movFormularioOperacionLog')?.dataset.modoIngreso||'';
+ if(tipo==='INGRESO'&&modo==='PRECARGA'&&continuar&&!anterior&&typeof aeOfrecerIngreso_==='function')setTimeout(function(){aeOfrecerIngreso_(viaje);},700);
  if(typeof movUiLimpiarCacheSugerencias_==='function')movUiLimpiarCacheSugerencias_();
  resetearFormularioLogistica_();if(modo==='MANUAL'||modo==='PRECARGA')movCerrarModalIngreso_(modo);else if(tipo==='EGRESO'&&!continuar)movCerrarEgresoManual_();
  movUiEstadoGuardado_(stockLocalConfirmado===true?'success':'warning',!mueveStock?'DT guardada localmente · Solo datos, sin modificar stock':stockLocalConfirmado===true?'✓ DT y Layout local guardados · sincronización JSON pendiente':'DT guardada · stock local pendiente de conciliación',100,false);

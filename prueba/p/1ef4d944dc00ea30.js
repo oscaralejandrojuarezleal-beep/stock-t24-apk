@@ -644,7 +644,8 @@ function diActualizarBotones_() {
   [
     "diBtnGuardar",
     "diBtnImprimir",
-    "diBtnWhatsapp"
+    "diBtnWhatsapp",
+    "diBtnPreparar"
   ].forEach(
     function(id) {
       const boton =

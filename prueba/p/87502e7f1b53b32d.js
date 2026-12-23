@@ -92,6 +92,7 @@ function histMovSolicitarBorradoDt_(key){
    finalizar();
    if(!res||res.status!=='OK')return recuperar(res?.message||'No se registró la operación.');
    if(res.eliminada===true){
+    if(typeof aeTrasGuardar_==='function')aeTrasGuardar_(dep,'ANULAR',{tipo:tipo,dt:dt},id);
     const guardado=histMovEtapa3ConfirmarLocal_(dep,id,dt);
     movT24AvisoIE_((res.message||'DT anulada en JSON.')+(guardado?'':' La actualización visual local se recuperará por sincronización global.'));
    }else{if(admin){logViajesRenderAbiertos_(logViajesLeerLocal_(dep)||[],'LOCAL');buscarHistoricoIngresosEgresos();}movT24AvisoIE_(res.message||'Solicitud pendiente de aprobación administrativa.');}

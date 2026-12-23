@@ -462,6 +462,7 @@ db.eventos.push({operacionId,viajeId:id,accion,fecha:new Date().toISOString(),vi
  // Ediciones, controles y cierres (sin stock) se suben enseguida; los movimientos con stock se suben
  // cuando terminan de reflejarse en el Layout local (ver ejecutarEnvioMulticlave y el despacho).
  if(!stock&&typeof t24GlobalForzar_==='function')setTimeout(t24GlobalForzar_,300);
+ if(typeof aeTrasGuardar_==='function')setTimeout(function(){aeTrasGuardar_(dep,accion,copia,id);},0);
  return stock?operacionId:true;
 }
 
