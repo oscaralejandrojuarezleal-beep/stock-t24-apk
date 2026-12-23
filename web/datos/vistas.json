@@ -1,5 +1,5 @@
 {
- "version": "|2026-12-23T18:10:01.836Z",
+ "version": "|2026-12-23T20:00:01.447Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -25,7 +25,7 @@
   "app-trabajo-sin-conexion": "20c921607eae2e99",
   "app-trabajo-sin-conexion-pendientes-operativos": "4f4446eb720f04e3",
   "app-trabajo-sin-conexion-rescate": "13d7f0b5552a47a1",
-  "app-vistas-admin-ambar-aurora": "bb091df67477a5a8",
+  "app-vistas-admin-ambar-aurora": "ad4bf98b46dea75d",
   "app-vistas-futurista": "9a7649bfcbdc60a8",
   "app-vistas-rotor": "a8b33870429c15a6",
   "autoelevadoristas-viajes": "ff8b5246172f92dd",
@@ -187,6 +187,7 @@
   "velocidad-medicion": "b6ca2a5dcd28d241",
   "velocidad-panel": "b28604d7a7bc4687",
   "viajes-pendientes-sap": "f77b5690d10a7db4",
-  "aviso-direccion-nueva": "25d929abb8660e84"
+  "aviso-direccion-nueva": "25d929abb8660e84",
+  "lector-qr": "acd2276d28db73ab"
  }
 }
