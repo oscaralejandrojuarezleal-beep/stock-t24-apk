@@ -1,1 +1,0 @@
-window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/[^/]*$/,'');

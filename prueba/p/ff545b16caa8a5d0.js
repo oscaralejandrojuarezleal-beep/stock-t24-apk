@@ -1,3 +1,0 @@
-
-setTimeout(trzUiInit,0);
-

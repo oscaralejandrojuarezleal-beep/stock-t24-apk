@@ -1,3 +1,0 @@
-
-setTimeout(cargarDiagnosticoConfigLocal,0);
-
