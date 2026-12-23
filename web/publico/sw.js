@@ -106,3 +106,21 @@ self.addEventListener('fetch', function (e) {
     })
   );
 });
+
+// ---------- Avisos (Firebase): los muestra aunque la app esté cerrada. Sólo llegan a los equipos que los activaron ----------
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = (e.data && e.data.json()) || {}; } catch (x) {}
+  d = d.data || d; if (!d.titulo) return;
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.titulo, { body: d.texto || '', tag: d.k || d.id || 't24', renotify: true, icon: 'icono-192.png', badge: 'icono-192.png', vibrate: [300, 120, 300], data: d }),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) { l.forEach(function (c) { c.postMessage({ t24Aviso: d }); }); })
+  ]));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close(); var d = e.notification.data || {};
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+    var c = l.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0 && x.url.indexOf('/prueba/') < 0; })[0] || l[0];
+    if (!c) return self.clients.openWindow('./?aviso=' + encodeURIComponent(JSON.stringify({ menu: d.menu, dep: d.dep, k: d.k })));
+    c.postMessage({ t24Aviso: d, tocado: true }); return c.focus();
+  }));
+});

@@ -191,7 +191,7 @@
    * respuesta guardada unos minutos. Acá se la va a buscar con el mismo número de llamada, en vez de mostrar
    * un error de algo que en realidad se hizo (y evitar que se vuelva a tocar el botón y choque con el candado).
    */
-  var SIN_RECUPERO_ = { T24_apiResultado: 1, T24_apiHuellaApp: 1, T24_apiAppApk: 1, T24_apiRegistrarErroresApk: 1, obtenerEstadoGlobalT24App: 1 }; // la sincronización global se repite sola
+  var SIN_RECUPERO_ = { T24_apiResultado: 1, T24_apiHuellaApp: 1, T24_apiAppApk: 1, T24_apiRegistrarErroresApk: 1, obtenerEstadoGlobalT24App: 1, aeViajesApp: 1, aeEstadoApp: 1, aeListaApp: 1, aeAsignarApp: 1, aeEquipoApp: 1 }; // la sincronización global se repite sola
   function esCorteDeRed_(e) {
     if (!e || e.t24Abortado) return false;
     var m = String(e.message || e);

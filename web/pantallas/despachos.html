@@ -73,6 +73,16 @@
         </button>
 
         <button
+          id="diBtnPreparar"
+          type="button"
+          data-ae-boton="1"
+          class="btn btn-warning fw-bold d-none" style="font-size:.85rem"
+          disabled
+          onclick="aeDesdeDespacho_()">
+          💾🚜 Guardar y enviar a preparar
+        </button>
+
+        <button
           id="diBtnGuardar"
           type="button"
           class="btn btn-primary fw-bold flex-grow-1 py-2"
@@ -781,7 +791,8 @@ function diActualizarBotones_() {
   [
     "diBtnGuardar",
     "diBtnImprimir",
-    "diBtnWhatsapp"
+    "diBtnWhatsapp",
+    "diBtnPreparar"
   ].forEach(
     function(id) {
       const boton =

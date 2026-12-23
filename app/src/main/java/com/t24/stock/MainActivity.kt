@@ -10,6 +10,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
+import android.os.Handler
 import android.os.Message
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -136,6 +138,8 @@ class MainActivity : ComponentActivity() {
 
         Notificaciones.crearCanal(this)
         AvisosStock.programar(this)
+        AvisosFirebase.pedir(this)
+        if (savedInstanceState == null) avisoTocado = intent?.getStringExtra(Notificaciones.EXTRA_AVISO)
 
         val contenedor = FrameLayout(this)
         contenedor.setBackgroundColor(Color.parseColor("#003D32"))
@@ -282,6 +286,23 @@ class MainActivity : ComponentActivity() {
         RevisarApp.revisar(this)
     }
 
+    /** Tocaron una notificación con la app abierta. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val aviso = intent.getStringExtra(Notificaciones.EXTRA_AVISO) ?: return
+        ejecutarJs("window.T24_AVISO && window.T24_AVISO(" + aviso + ", true)")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        abierta = this
+    }
+
+    override fun onStop() {
+        if (abierta === this) abierta = null
+        super.onStop()
+    }
+
     fun recargar() {
         web.clearCache(false)
         web.loadUrl(Config.URL_INICIO)
@@ -326,5 +347,21 @@ class MainActivity : ComponentActivity() {
         (web.parent as? ViewGroup)?.removeView(web)
         web.destroy()
         super.onDestroy()
+    }
+
+    companion object {
+        /** La pantalla que se está viendo (si hay): los avisos la actualizan sin esperar. */
+        private var abierta: MainActivity? = null
+
+        /** Notificación que abrió la app; la página la pide cuando terminó de entrar. */
+        @Volatile
+        var avisoTocado: String? = null
+
+        /** datos es JSON armado por JSONObject: se puede pasar tal cual a la página. */
+        fun avisar(datos: String) {
+            Handler(Looper.getMainLooper()).post {
+                abierta?.ejecutarJs("window.T24_AVISO && window.T24_AVISO($datos, false)")
+            }
+        }
     }
 }

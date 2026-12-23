@@ -656,7 +656,7 @@ async function diGuardarTodo(accionPosterior,confirmacionCentralHecha){
  }):false;
 if(!operacionLocal)return diEstado_('No se pudo guardar el despacho localmente.','danger');
  let ventanaAccion=null;
- if(accionPosterior){try{ventanaAccion=window.open('about:blank','_blank');}catch(e){console.warn('No se pudo reservar ventana para WhatsApp o impresión:',e);}}
+ if(accionPosterior&&accionPosterior.tipo!=='PREPARAR'){try{ventanaAccion=window.open('about:blank','_blank');}catch(e){console.warn('No se pudo reservar ventana para WhatsApp o impresión:',e);}}
  let layoutAplicado=false;
 try{
  layoutAplicado=await diReflejarDespachoLocalExacto_(dep,cambios)===true;
@@ -693,6 +693,7 @@ try{
 }catch(e){
  console.warn('Despacho: no se pudo confirmar estado físico local: '+id,e);
 }
+ if(accionPosterior&&accionPosterior.tipo==='PREPARAR'&&typeof aeEnviar_==='function')aeEnviar_(Object.assign(aeViajeDe_(viaje),{dep}),accionPosterior.a);
  if(typeof t24GlobalForzar_==='function')setTimeout(t24GlobalForzar_,300);
  const mismaDT=String(document.getElementById('diPlanDt')?.value||'').trim()===String(cab.dt)&&String(document.getElementById('diPlanPatente')?.value||'').trim().toUpperCase()===String(cab.patente).toUpperCase();
  if(ventanaAccion&&accionPosterior){

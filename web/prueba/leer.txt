@@ -14,4 +14,4 @@ GP_obtenerUrlPortalApp authLoginPrecarga authLoginSsoPrecarga authRestaurarSesio
 fotoStockResumenApp
 resumenMesExtraApp
 resumenOcupacionApp
-resumenPdfApp resumenDestinatariosApp
+resumenPdfApp resumenDestinatariosApp aeViajesApp aeListaApp
