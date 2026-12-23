@@ -1,0 +1,184 @@
+<style>
+    *{box-sizing:border-box}
+    :root{--g:#198754;--gd:#0b5438;--gl:#62f5b0}
+
+    body{
+      margin:0;
+      background:#f1f7f4;
+      padding:12px;
+      font-family:Arial,sans-serif
+    }
+
+    .qr-header{
+      max-width:900px;
+      margin:0 auto 14px;
+      background:linear-gradient(135deg,#083c29,#198754);
+      color:#fff;
+      border-radius:18px;
+      padding:16px 18px;
+      box-shadow:0 10px 30px rgba(8,78,48,.18)
+    }
+
+    .qr-deposito{
+      font-size:19px;
+      font-weight:900;
+      color:#c9ffe2
+    }
+
+    #rotSplash{
+      position:fixed;
+      inset:0;
+      z-index:999999;
+      background:#031b13;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      transition:opacity .34s ease,visibility .34s ease
+    }
+
+    #rotSplash.hide{
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none
+    }
+
+    .rotSplashBg{
+      position:absolute;
+      inset:-25px;
+      width:calc(100% + 50px);
+      height:calc(100% + 50px);
+      object-fit:cover;
+      filter:blur(22px) brightness(.38) saturate(1.15);
+      transform:scale(1.04)
+    }
+
+    .rotSplashPhoto{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      object-position:center center;
+      z-index:1
+    }
+
+    .rotSplashShade{
+      position:absolute;
+      inset:0;
+      z-index:2;
+      pointer-events:none;
+      background:linear-gradient(180deg,rgba(0,20,14,.05) 0%,transparent 53%,rgba(0,24,17,.16) 68%,rgba(0,22,15,.82) 100%)
+    }
+
+    .rotLoader{
+      position:absolute;
+      z-index:3;
+      left:50%;
+      bottom:clamp(12px,3vh,32px);
+      transform:translateX(-50%);
+      width:min(88vw,520px);
+      padding:13px 15px 12px;
+      border-radius:21px;
+      background:linear-gradient(180deg,rgba(3,64,42,.38),rgba(1,39,27,.72));
+      backdrop-filter:blur(15px);
+      -webkit-backdrop-filter:blur(15px);
+      box-shadow:0 18px 55px rgba(0,0,0,.30)
+    }
+
+    .rotPhase{
+      margin-bottom:9px;
+      font-size:.68rem;
+      font-weight:900;
+      letter-spacing:.09em;
+      text-transform:uppercase;
+      color:rgba(220,255,237,.82)
+    }
+
+    .rotLoadRow{
+      display:flex;
+      align-items:center;
+      gap:14px
+    }
+
+    .rotTrack{
+      position:relative;
+      flex:1;
+      height:7px;
+      border-radius:999px;
+      background:rgba(230,255,241,.14)
+    }
+
+    #rotProgress{
+      position:relative;
+      height:100%;
+      width:8%;
+      border-radius:999px;
+      background:linear-gradient(90deg,#11db83,#58f5ad,#c7ffe2);
+      box-shadow:0 0 17px rgba(76,248,174,.52);
+      transition:width .32s cubic-bezier(.2,.8,.2,1)
+    }
+
+    #rotProgress:after{
+      content:'';
+      position:absolute;
+      width:11px;
+      height:11px;
+      border-radius:50%;
+      background:#caffdf;
+      right:-5px;
+      top:50%;
+      transform:translateY(-50%);
+      box-shadow:0 0 14px 4px rgba(92,255,185,.55)
+    }
+
+    .rotRing{
+      position:relative;
+      width:62px;
+      height:62px;
+      flex:0 0 62px;
+      display:grid;
+      place-items:center
+    }
+
+    .rotRing i{
+      position:absolute;
+      left:50%;
+      top:2px;
+      width:3px;
+      height:9px;
+      border-radius:999px;
+      background:rgba(220,255,237,.17);
+      transform-origin:50% 29px;
+      transition:background .2s,box-shadow .2s
+    }
+
+    .rotRing i.on{
+      background:#65f7b3;
+      box-shadow:0 0 8px rgba(90,250,181,.7)
+    }
+
+    .rotRing strong{
+      position:relative;
+      z-index:2;
+      color:#effff7;
+      font-size:.76rem;
+      font-weight:950
+    }
+
+    .rotMsg{
+      min-height:16px;
+      margin-top:7px;
+      font-size:.72rem;
+      color:rgba(236,255,245,.78)
+    }
+
+    @media(max-width:600px){
+      body{padding:8px}
+      .qr-header{border-radius:15px}
+      .rotLoader{bottom:10px;width:91vw;padding:11px 13px}
+      .rotRing{width:56px;height:56px;flex-basis:56px}
+      .rotRing i{transform-origin:50% 26px}
+      .rotTrack{height:6px}
+    }
+  </style>

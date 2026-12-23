@@ -1,0 +1,396 @@
+<script>
+// base-operativa-actualizar — funciones de Index (origen: Index). Sin cambios de lógica.
+let timerActualizacionBase=null;
+
+let pollingActualizacionBase=null;
+
+let inicioActualizacionBase=null;
+
+async function ejecutarActualizacionTaco(){if(false&&typeof esAdmin==="function"&&!esAdmin()){alert("Solo ADMIN puede actualizar el TACO.");return;}const confirmar=(await t24Confirmar("¿Actualizar BASE DATOS con el último TACO disponible?\n\n"+"En productos existentes solamente se actualizarán:\n"+"• Vida útil\n"+"• Frescura Interplanta\n"+"• Frescura PTA a CD\n"+"• Frescura CD a PDV\n\n"+"Las categorías, subcategorías y apilabilidad permanecerán sin cambios."));if(!confirmar){return;}const btn=document.getElementById("btnActualizarTaco");const estado=document.getElementById("estadoActualizacionTaco");function restaurarBoton_(){if(btn){btn.disabled=false;btn.innerText="🧾 Actualizar TACO";}}function mostrarError_(mensaje){restaurarBoton_();if(estado){estado.className="alert alert-danger border small";estado.classList.remove("d-none");estado.innerText="❌ "+String(mensaje||"No se pudo actualizar el TACO.");}}if(btn){btn.disabled=true;btn.innerText="⏳ Actualizando TACO...";}if(estado){estado.className="alert alert-warning border small";estado.classList.remove("d-none");estado.innerText="⏳ Leyendo y convirtiendo el último TACO. No cierres esta ventana.";}google.script.run.withSuccessHandler(function(res){if(!res||res.status!=="OK"){mostrarError_(res&&res.message?res.message:"El servidor no devolvió una respuesta válida.");return;}const resumen=res.resumen||{};if(estado){estado.className="alert alert-warning border small";estado.style.whiteSpace="pre-line";estado.innerText="⏳ TACO leído correctamente.\n"+"Ahora sincronizando BASE DATOS operativa, maestro JSON y caché local...";}google.script.run.withSuccessHandler(function(sync){if(!sync||sync.status!=="OK"){mostrarError_("El TACO se actualizó en la base madre, pero falló la propagación a la app: "+(sync&&sync.message?sync.message:"sin detalle"));return;}Promise.resolve(typeof actualizarCacheMaestro==="function"?actualizarCacheMaestro(true):null).then(function(baseActualizada){const cacheRenovada=!!(baseActualizada&&typeof baseActualizada==="object"&&Object.keys(baseActualizada).length>0);if(!cacheRenovada){restaurarBoton_();if(estado){estado.className="alert alert-warning border small";estado.style.whiteSpace="pre-line";estado.innerText="⚠️ TACO, BASE DATOS operativa y maestro JSON quedaron actualizados, "+"pero este navegador no pudo renovar BASE DATOS local.\n"+"Recargá la app antes de seguir cargando movimientos.";}return;}restaurarBoton_();const texto="✅ TACO actualizado y propagado correctamente.\n"+"Archivo: "+(res.archivoTaco||"-")+"\n"+"Códigos actualizados: "+(resumen.codigosActualizados||0)+"\n"+"Códigos nuevos: "+(resumen.codigosNuevos||0)+"\n"+"Códigos iguales: "+(resumen.codigosIguales||0)+"\n"+"Omitidos por conflicto: "+(resumen.codigosOmitidosPorConflicto||0)+"\n"+"Nuevos agregados al maestro JSON: "+Number(sync.maestroNuevos&&sync.maestroNuevos.agregados||0)+"\n"+"Productos con días TACO actualizados en JSON: "+Number(sync.maestroTaco&&sync.maestroTaco.productosActualizados||0);if(estado){estado.className="alert alert-success border small";estado.style.whiteSpace="pre-line";estado.innerText=texto;}console.log("RESPUESTA ACTUALIZAR TACO:",res,sync);}).catch(function(errorCache){restaurarBoton_();if(estado){estado.className="alert alert-warning border small";estado.innerText="⚠️ TACO, BASE DATOS y maestro JSON quedaron actualizados, pero no pude renovar la caché de este navegador. Recargá la app.";}console.warn("No se pudo renovar caché tras TACO:",errorCache);});}).withFailureHandler(function(errSync){mostrarError_("El TACO se actualizó en la base madre, pero falló la propagación a la app: "+(errSync&&errSync.message?errSync.message:errSync));}).sincronizarBaseTrasTacoApp();}).withFailureHandler(function(err){mostrarError_("Error actualizando TACO: "+(err&&err.message?err.message:err));}).actualizarBaseDatosSoloDiasDesdeUltimoXlsb();}
+
+function t24RefrescarLecturasTrasBaseOperativa_(){console.log("T24: invalidando lecturas después de Actualizar Base Operativa...");const refrescarMaestro=function(){if(typeof actualizarCacheMaestro!=="function")return;actualizarCacheMaestro(true).then(function(base){if(base&&typeof T24_MAESTRO_PRECARGADO_SESION_!=="undefined")T24_MAESTRO_PRECARGADO_SESION_=true;if(base&&typeof t24InvalidarReporteFrescuraLocal_==="function")t24InvalidarReporteFrescuraLocal_("");}).catch(function(error){console.warn("No se pudo renovar BASE DATOS local:",error);});};if(typeof t24EjecutarEnReposo_==="function")t24EjecutarEnReposo_(refrescarMaestro,300);else setTimeout(refrescarMaestro,0);if(typeof T24_REPORTE_FRESCURA_CACHE_!=="undefined")T24_REPORTE_FRESCURA_CACHE_={};if(typeof T24_REPORTE_FRESCURA_LOCAL_BASE_!=="undefined")T24_REPORTE_FRESCURA_LOCAL_BASE_=null;if(typeof T24_REPORTE_FRESCURA_LOCAL_DEP_!=="undefined")T24_REPORTE_FRESCURA_LOCAL_DEP_="";if(typeof T24_REPORTE_FRESCURA_CARGANDO_!=="undefined")T24_REPORTE_FRESCURA_CARGANDO_={};if(typeof T24_REPORTE_FRESCURA_PENDIENTE_!=="undefined")T24_REPORTE_FRESCURA_PENDIENTE_={};if(typeof T24_DASH_CRITICOS_CACHE_!=="undefined")T24_DASH_CRITICOS_CACHE_={};if(typeof T24_DASH_CRITICOS_CARGANDO_!=="undefined")T24_DASH_CRITICOS_CARGANDO_={};if(typeof T24_DASH_CRITICOS_ESPERAS_!=="undefined")T24_DASH_CRITICOS_ESPERAS_={};if(typeof T24_REDBULL_CACHE_!=="undefined")T24_REDBULL_CACHE_={};if(typeof T24_REDBULL_CARGANDO_!=="undefined")T24_REDBULL_CARGANDO_={};if(typeof movOpcionesFiltrosCargadas_!=="undefined")movOpcionesFiltrosCargadas_=false;if(typeof STOCK_MENU_INICIALIZADO!=="undefined")STOCK_MENU_INICIALIZADO=false;const activa=String(typeof seccionActiva!=="undefined"?seccionActiva:"");if(activa==="dashboard"&&typeof cargarDashboardCriticosPrincipal==="function")cargarDashboardCriticosPrincipal(true);else if(activa==="criticos"&&typeof cargarVistaCriticosFrescura==="function")cargarVistaCriticosFrescura(true);else if(activa==="red-bull"&&typeof cargarVistaRedBull==="function")cargarVistaRedBull(true);else if(activa==="movimientos"&&typeof cargarOpcionesFiltrosMovimientosWeb==="function")cargarOpcionesFiltrosMovimientosWeb(true);console.log("T24: caches invalidados; sólo se refresca la vista activa:",activa||"ninguna");}
+
+let T24_NUEVOS_MOV_SKU_=[],T24_CATALOGO_SIMILARES_=[];
+
+function t24EscSku_(v){return String(v===null||v===undefined?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+
+function t24NormSku_(v){return String(v===null||v===undefined?"":v).trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]+/g," ").replace(/\s+/g," ").trim();}
+
+async function ejecutarActualizacionBaseOperativa(){if(false&&!esAdmin()){alert("Solo ADMIN puede actualizar la base operativa.");return;}if(!(await t24Confirmar("Este proceso puede tardar varios minutos.\n\nPrimero revisará códigos nuevos de MOVIMIENTOS y luego actualizará stock, movimientos, frescura, Red Bull, críticos y reportes.\n\n¿Continuar?")))return;t24EjecutarActualizacionBaseReal_();}
+
+function t24PrepararNuevosSku_(res){const estado=document.getElementById("estadoActualizacionBase"),btn=document.getElementById("btnActualizarBaseOperativa"),nuevos=Array.isArray(res&&res.nuevos)?res.nuevos:[];T24_NUEVOS_MOV_SKU_=nuevos.map(function(x){return{codigo:String(x.codigo||""),descripcion:String(x.descripcion||""),tipo:String(x.tipo||"NUEVO"),codigoSimilar:"",inventario:"",cantP:null,apilabilidad:null};});T24_CATALOGO_SIMILARES_=(Array.isArray(res&&res.catalogo)?res.catalogo:[]).map(function(p){p=p||{};return{codigo:String(p.codigo||""),descripcion:String(p.descripcion||""),cantP:Number(p.cantP)||0,inventario:String(p.inventario||""),subCategoria:String(p.subCategoria||""),vidaUtil:p.vidaUtil,apilabilidad:p.apilabilidad,_q:t24NormSku_([p.codigo,p.descripcion,p.inventario,p.subCategoria].join(" "))};});if(btn){btn.disabled=true;btn.innerText="⚠️ Resolver códigos nuevos";}if(estado){estado.className="alert alert-warning small";estado.innerText="⚠️ Se encontraron "+nuevos.length+" código(s) nuevos/incompletos. Elegí un similar para continuar.";}t24MostrarModalSkuNuevos_();}
+
+function t24MostrarModalSkuNuevos_(){const anterior=document.getElementById("t24ModalSkuNuevos");if(anterior)anterior.remove();let filas="";T24_NUEVOS_MOV_SKU_.forEach(function(x,i){filas+='<div class="border rounded p-3 mb-3 bg-light"><div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="fw-bold fs-5">'+t24EscSku_(x.codigo)+' <span class="badge '+(x.tipo==="INCOMPLETO"?"bg-warning text-dark":"bg-primary")+'">'+(x.tipo==="INCOMPLETO"?"Completar":"Nuevo")+'</span></div><div class="small text-muted">'+t24EscSku_(x.descripcion||"SIN DESCRIPCIÓN")+'</div></div><span id="t24SkuEstado_'+i+'" class="badge bg-secondary align-self-start">Sin similar</span></div><div class="mt-2"><input class="form-control" autocomplete="off" placeholder="Buscar similar por código o texto..." oninput="t24BuscarSimilarSku_('+i+',this.value)"><div id="t24SkuRes_'+i+'" class="list-group mt-1"></div></div><div id="t24SkuSel_'+i+'" class="small mt-2"></div></div>';});document.body.insertAdjacentHTML("beforeend",'<div id="t24ModalSkuNuevos" style="position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.58);display:flex;align-items:center;justify-content:center;padding:12px;"><div class="card shadow-lg border-0" style="width:min(920px,100%);max-height:92vh;overflow:auto;"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><div><h5 class="fw-bold mb-1">Códigos para completar antes de actualizar</h5><div class="text-muted small">Buscá el similar por código o texto. La búsqueda es local sobre un resumen del maestro JSON.</div></div><button type="button" class="btn-close" onclick="t24CerrarModalSkuNuevos_(true)"></button></div>'+filas+'<div class="d-flex justify-content-end gap-2 sticky-bottom bg-white pt-2"><button class="btn btn-outline-secondary" type="button" onclick="t24CerrarModalSkuNuevos_(true)">Cancelar</button><button id="t24BtnCrearSkuNuevos" class="btn btn-success fw-bold" type="button" disabled onclick="t24CrearSkuNuevosYContinuar_()">Crear y continuar</button></div></div></div></div>');}
+
+function t24BuscarSimilarSku_(idx,valor){const box=document.getElementById("t24SkuRes_"+idx),q=t24NormSku_(valor);if(!box)return;if(!q){box.innerHTML="";return;}const palabras=q.split(" ").filter(Boolean),r=[];T24_CATALOGO_SIMILARES_.forEach(function(p){if(!palabras.every(function(w){return p._q.indexOf(w)>=0;}))return;let s=0,dc=t24NormSku_(p.descripcion),cc=t24NormSku_(p.codigo);if(cc===q)s+=1000;if(dc===q)s+=900;if(dc.indexOf(q)===0)s+=600;else if(p._q.indexOf(q)>=0)s+=300;if(cc.indexOf(q)===0)s+=250;r.push({p:p,s:s});});r.sort(function(a,b){return b.s-a.s||a.p.descripcion.localeCompare(b.p.descripcion);});box.innerHTML=r.slice(0,8).map(function(o){const p=o.p;return '<button type="button" class="list-group-item list-group-item-action py-2" onclick="t24ElegirSimilarSku_('+idx+',\''+t24EscSku_(p.codigo)+'\')"><div class="fw-bold">'+t24EscSku_(p.codigo)+' · '+t24EscSku_(p.descripcion)+'</div><div class="small text-muted">BPP '+t24EscSku_(p.cantP)+' · '+t24EscSku_(p.inventario||"SIN CATEGORÍA")+(p.vidaUtil!==null&&p.vidaUtil!==undefined?' · Vida útil '+t24EscSku_(p.vidaUtil)+' días':'')+'</div></button>';}).join("")||'<div class="small text-muted p-2">Sin coincidencias.</div>';}
+
+function t24ElegirSimilarSku_(idx,codigo){const item=T24_NUEVOS_MOV_SKU_[idx],p=T24_CATALOGO_SIMILARES_.find(function(x){return String(x.codigo)===String(codigo);});if(!item||!p)return;item.codigoSimilar=p.codigo;item.inventario=String(p.inventario||"");item.cantP=Number(p.cantP)||null;item.apilabilidad=p.apilabilidad===null||p.apilabilidad===undefined?null:Number(p.apilabilidad);const categorias=Array.from(new Set(T24_CATALOGO_SIMILARES_.map(function(x){return String(x.inventario||"").trim();}).filter(Boolean))).sort();const opciones=categorias.map(function(c){return'<option value="'+t24EscSku_(c)+'"'+(c===item.inventario?' selected':'')+'>'+t24EscSku_(c)+'</option>';}).join("");const sel=document.getElementById("t24SkuSel_"+idx),estado=document.getElementById("t24SkuEstado_"+idx),res=document.getElementById("t24SkuRes_"+idx);if(sel)sel.innerHTML='<div class="alert alert-success py-2 mb-2"><b>Similar:</b> '+t24EscSku_(p.codigo)+' · '+t24EscSku_(p.descripcion)+'</div><div class="row g-2"><div class="col-md-6"><label class="form-label small fw-bold mb-1">Categoría</label><select class="form-select form-select-sm" onchange="T24_NUEVOS_MOV_SKU_['+idx+'].inventario=this.value">'+opciones+'</select></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Bultos/pallet</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.cantP===null?"":item.cantP)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].cantP=this.value?Number(this.value):null"></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Apilabilidad</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.apilabilidad===null?"":item.apilabilidad)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].apilabilidad=this.value?Number(this.value):null"></div></div><div class="small text-muted mt-2">Los valores vienen del similar. Modificalos solamente si este SKU cambia físicamente.</div>';if(estado){estado.className="badge bg-success align-self-start";estado.innerText="Listo";}if(res)res.innerHTML="";const btn=document.getElementById("t24BtnCrearSkuNuevos");if(btn)btn.disabled=!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;});}
+
+function t24CerrarModalSkuNuevos_(cancelar){const m=document.getElementById("t24ModalSkuNuevos");if(m)m.remove();if(cancelar){const btn=document.getElementById("btnActualizarBaseOperativa"),estado=document.getElementById("estadoActualizacionBase");if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(estado){estado.className="alert alert-secondary small";estado.innerText="Actualización cancelada antes de modificar la base.";}}}
+
+function t24CrearSkuNuevosYContinuar_(){if(!T24_NUEVOS_MOV_SKU_.length||!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;}))return;const invalido=T24_NUEVOS_MOV_SKU_.find(function(x){return!String(x.inventario||"").trim()||!(Number(x.cantP)>0)||!(Number(x.apilabilidad)>0);});if(invalido){alert("⚠️ Revisá el código "+invalido.codigo+". Categoría, Bultos/pallet y Apilabilidad son obligatorios.");return;}const btn=document.getElementById("t24BtnCrearSkuNuevos"),estado=document.getElementById("estadoActualizacionBase");if(btn){btn.disabled=true;btn.innerText="Creando...";}if(estado){estado.className="alert alert-warning small";estado.innerText="Creando/completando "+T24_NUEVOS_MOV_SKU_.length+" SKU...";}google.script.run.withSuccessHandler(function(res){if(!res||res.status!=="OK"){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=res&&res.message?res.message:"No se pudieron crear los productos.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ "+msg);return;}t24CerrarModalSkuNuevos_(false);t24EjecutarActualizacionBaseReal_();}).withFailureHandler(function(err){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=err&&err.message?err.message:err;if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ Error creando SKU: "+msg);}).crearProductosNuevosMovimientosApp(T24_NUEVOS_MOV_SKU_.map(function(x){return{codigo:x.codigo,descripcion:x.descripcion,codigoSimilar:x.codigoSimilar,inventario:x.inventario,cantP:x.cantP,apilabilidad:x.apilabilidad};}));}
+
+function t24EjecutarActualizacionBaseReal_(){const btn=document.getElementById("btnActualizarBaseOperativa"),estado=document.getElementById("estadoActualizacionBase");iniciarVisualActualizacionBase();if(btn){btn.disabled=true;btn.innerText="⏳ Actualizando...";}if(estado){estado.className="alert alert-warning small";estado.innerText="⏳ Revisando maestro e iniciando actualización...";}google.script.run.withSuccessHandler(function(res){console.log("RESPUESTA ACTUALIZAR BASE:",res);detenerVisualActualizacionBase();if(res&&res.status==="NUEVOS_CODIGOS"){t24PrepararNuevosSku_(res);return;}if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(res&&res.status==="OK"){actualizarBarraBase(100,"FINALIZADO",res.message||"Base actualizada correctamente.");if(estado){estado.className="alert alert-success small";estado.innerText="✅ "+(res.message||"Base operativa actualizada correctamente.");}if(typeof t24RefrescarLecturasTrasBaseOperativa_==="function")t24RefrescarLecturasTrasBaseOperativa_();alert("✅ Base operativa actualizada correctamente.");return;}google.script.run.withSuccessHandler(function(est){console.log("ESTADO FINAL CONFIG_APP:",est);const finalizado=est&&est.status==="OK"&&(String(est.estado||"").toUpperCase()==="OK"||String(est.paso||"").toUpperCase()==="FINALIZADO"||Number(est.porcentaje)===100);if(finalizado){actualizarBarraBase(100,"FINALIZADO",est.detalle||"Base operativa actualizada correctamente.");if(estado){estado.className="alert alert-success small";estado.innerText="✅ Base operativa actualizada correctamente.";}if(typeof t24RefrescarLecturasTrasBaseOperativa_==="function")t24RefrescarLecturasTrasBaseOperativa_();alert("✅ Base operativa actualizada correctamente.");return;}const msg=(res&&res.message)||(est&&est.detalle)||"Error sin respuesta.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ "+msg);}).withFailureHandler(function(errEstado){const msg=res&&res.message?res.message:"Error sin respuesta.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}console.error("ERROR CONSULTANDO ESTADO FINAL:",errEstado);alert("❌ "+msg);}).obtenerEstadoActualizacionApp();}).withFailureHandler(function(err){detenerVisualActualizacionBase();if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(estado){estado.className="alert alert-danger small";estado.innerText="❌ Error: "+(err&&err.message?err.message:err);}alert("❌ Error ejecutando actualización: "+(err&&err.message?err.message:err));}).actualizarBaseOperativaApp();}
+
+function iniciarVisualActualizacionBase(){inicioActualizacionBase=new Date();actualizarBarraBase(1,"INICIANDO","Preparando actualización...");const barra=document.getElementById("barraActualizacionBase");if(barra){barra.classList.add("progress-bar-animated");barra.classList.add("progress-bar-striped");}if(timerActualizacionBase)clearInterval(timerActualizacionBase);if(pollingActualizacionBase)clearInterval(pollingActualizacionBase);timerActualizacionBase=setInterval(function(){const ahora=new Date();const diff=Math.floor((ahora-inicioActualizacionBase)/1000);const min=String(Math.floor(diff/60)).padStart(2,"0");const seg=String(diff%60).padStart(2,"0");const lbl=document.getElementById("lblTiempoActualizacion");if(lbl)lbl.innerText=min+":"+seg;},1000);pollingActualizacionBase=setInterval(function(){google.script.run.withSuccessHandler(function(res){if(!res||res.status!=="OK")return;const porcentaje=Number(res.porcentaje)||0;const paso=res.paso||"";const detalle=res.detalle||"";if(porcentaje>0){actualizarBarraBase(porcentaje,paso,detalle);}else if(paso||detalle){actualizarBarraBase(null,paso,detalle);}}).obtenerEstadoActualizacionApp();},3000);}
+
+function detenerVisualActualizacionBase(){if(timerActualizacionBase)clearInterval(timerActualizacionBase);if(pollingActualizacionBase)clearInterval(pollingActualizacionBase);timerActualizacionBase=null;pollingActualizacionBase=null;const barra=document.getElementById("barraActualizacionBase");if(barra){barra.classList.remove("progress-bar-animated");barra.classList.remove("progress-bar-striped");}}
+
+function actualizarBarraBase(porcentaje,paso,detalle){const barra=document.getElementById("barraActualizacionBase");const lblPaso=document.getElementById("lblPasoActualizacion");const lblDetalle=document.getElementById("detalleActualizacionBase");if(lblPaso&&paso){lblPaso.innerText=paso;}if(lblDetalle&&detalle){lblDetalle.innerText=detalle;}if(barra&&porcentaje!==null&&porcentaje!==undefined&&porcentaje!==""){const p=Math.max(0,Math.min(100,Number(porcentaje)||0));barra.style.width=p+"%";barra.innerText=p+"%";}}
+</script>
+
+<script>
+// ===== 14/11/2026: TACO subido desde la app =====
+// Antes "Actualizar TACO" leía el último .xlsb de la carpeta de Drive y Apps Script lo convertía:
+// con TACO grandes daba "Error provocado por memoria insuficiente".
+// Ahora: elegís el archivo, el navegador lo lee (SheetJS), manda al servidor solo las columnas que se usan
+// y el archivo se descarta. No queda nada guardado en Drive.
+
+// Lector de Excel en el navegador (xlsx / xlsb / xls / csv). Se carga una sola vez y lo pueden usar otros módulos.
+window.t24CargarSheetJs_ = window.t24CargarSheetJs_ || function () {
+  if (window.XLSX && window.XLSX.read) return Promise.resolve(window.XLSX);
+  if (window.__t24SheetJsPromesa) return window.__t24SheetJsPromesa;
+  window.__t24SheetJsPromesa = new Promise(function (ok, mal) {
+    var s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = function () { window.XLSX && window.XLSX.read ? ok(window.XLSX) : mal(new Error("No se pudo iniciar el lector de Excel.")); };
+    s.onerror = function () { window.__t24SheetJsPromesa = null; mal(new Error("No se pudo descargar el lector de Excel (¿sin internet?).")); };
+    document.head.appendChild(s);
+  });
+  return window.__t24SheetJsPromesa;
+};
+// Abre el selector de archivos y devuelve el File elegido (o null si se cancela).
+window.t24ElegirArchivo_ = window.t24ElegirArchivo_ || function (accept) {
+  return new Promise(function (ok) {
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = accept || ".xlsx,.xlsb,.xls,.csv"; inp.style.display = "none";
+    inp.onchange = function () { var f = inp.files && inp.files[0]; inp.remove(); ok(f || null); };
+    document.body.appendChild(inp); inp.click();
+    setTimeout(function () { if (document.body.contains(inp)) { /* el usuario no eligió nada */ } }, 60000);
+  });
+};
+// Lee una hoja de un archivo local y devuelve sus filas (matriz). opciones.hoja: nombre (sin acentos/mayúsculas).
+window.t24LeerHojaArchivoLocal_ = window.t24LeerHojaArchivoLocal_ || async function (archivo, opciones) {
+  opciones = opciones || {};
+  var XLSX = await window.t24CargarSheetJs_();
+  var buf = await archivo.arrayBuffer();
+  var norm = function (t) { return String(t == null ? "" : t).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "); };
+  var leer = { type: "array", cellDates: false };
+  if (opciones.hoja) {
+    // Primero solo los nombres de hojas (liviano) y después solo la hoja pedida.
+    var nombres = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames || [];
+    var elegida = nombres.find(function (n) { return norm(n) === norm(opciones.hoja); });
+    if (!elegida) throw new Error("El archivo no tiene la hoja '" + opciones.hoja + "'. Hojas: " + nombres.join(", "));
+    leer.sheets = [elegida];
+    var libro = XLSX.read(buf, leer);
+    buf = null;
+    return { hoja: elegida, filas: XLSX.utils.sheet_to_json(libro.Sheets[elegida], { header: 1, raw: true, defval: "" }) };
+  }
+  var lib = XLSX.read(buf, leer); buf = null;
+  var h = lib.SheetNames[0];
+  return { hoja: h, filas: XLSX.utils.sheet_to_json(lib.Sheets[h], { header: 1, raw: true, defval: "" }), hojas: lib.SheetNames };
+};
+
+window.ejecutarActualizacionTaco = async function () {
+  if(false&&typeof esAdmin === "function" && !esAdmin()) { alert("Solo ADMIN puede actualizar el TACO."); return; }
+  var btn = document.getElementById("btnActualizarTaco"), estado = document.getElementById("estadoActualizacionTaco");
+  var norm = function (t) { return String(t == null ? "" : t).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "); };
+  function ui(clase, texto) { if (!estado) return; estado.className = "alert " + clase + " border small"; estado.classList.remove("d-none"); estado.style.whiteSpace = "pre-line"; estado.innerText = texto; }
+  function boton(trabajando, txt) { if (!btn) return; btn.disabled = !!trabajando; btn.innerText = txt || "🧾 Actualizar TACO"; }
+  function error(msg) { boton(false); ui("alert-danger", "❌ " + String(msg || "No se pudo actualizar el TACO.")); }
+
+  var archivo = await window.t24ElegirArchivo_(".xlsb,.xlsx,.xls");
+  if (!archivo) return;
+  var ok = await t24Confirmar("¿Actualizar BASE DATOS con este TACO?\n\n" + archivo.name + "\n\n" +
+    "En productos existentes solamente se actualizan: vida útil y los 3 días de frescura.\n" +
+    "Categorías, subcategorías y apilabilidad no se tocan.\n\nEl archivo no se guarda en Drive: se lee y se descarta.");
+  if (!ok) return;
+  boton(true, "⏳ Leyendo TACO...");
+  ui("alert-warning", "⏳ Leyendo " + archivo.name + " en este equipo (puede tardar unos segundos). No cierres esta ventana.");
+  var filas;
+  try {
+    var leido = await window.t24LeerHojaArchivoLocal_(archivo, { hoja: "Base" });
+    var m = leido.filas, fe = -1, cols = null;
+    var buscar = { sap: "codigo sap", desc: "descripcion", dest: "destino pri", vu: "vida util", inter: "frescura interplanta", ptacd: "frescura pta a cd-distri", pdv: "frescura pta-cd a pdv", cajas: "cajas x paleta", neg: "negocio", truck: "codigo truck" };
+    for (var r = 0; r < Math.min(m.length, 60) && fe < 0; r++) {
+      var mapa = {}; (m[r] || []).forEach(function (v, i) { var k = norm(v); if (k && mapa[k] === undefined) mapa[k] = i; });
+      if (mapa[buscar.sap] !== undefined && mapa[buscar.vu] !== undefined) { fe = r; cols = {}; Object.keys(buscar).forEach(function (k) { cols[k] = mapa[buscar[k]]; }); }
+    }
+    if (fe < 0) throw new Error("No encontré la fila de encabezados (Código SAP / Vida Útil) en la hoja Base.");
+    var faltan = ["desc", "dest", "inter", "ptacd", "pdv", "cajas", "neg"].filter(function (k) { return cols[k] === undefined; });
+    if (faltan.length) throw new Error("Al TACO le faltan columnas: " + faltan.map(function (k) { return buscar[k]; }).join(", "));
+    var v = function (f, k) { var i = cols[k]; return i === undefined ? "" : (f[i] === undefined ? "" : f[i]); };
+    filas = [];
+    for (var i = fe + 1; i < m.length; i++) {
+      var f = m[i]; if (!f) continue;
+      if (String(v(f, "sap")).trim() === "" && String(v(f, "truck")).trim() === "") continue;
+      filas.push([v(f, "sap"), v(f, "desc"), v(f, "dest"), v(f, "vu"), v(f, "inter"), v(f, "ptacd"), v(f, "pdv"), v(f, "cajas"), v(f, "neg"), v(f, "truck")]);
+    }
+    m = null; leido = null;
+  } catch (e) { error("No se pudo leer el archivo: " + (e && e.message ? e.message : e)); return; }
+
+  boton(true, "⏳ Actualizando TACO...");
+  ui("alert-warning", "⏳ " + filas.length + " filas leídas. Actualizando BASE DATOS...");
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || res.status !== "OK") { error(res && res.message ? res.message : "El servidor no devolvió una respuesta válida."); return; }
+    var resumen = res.resumen || {};
+    ui("alert-warning", "⏳ TACO aplicado.\nAhora sincronizando BASE DATOS operativa, maestro JSON y caché local...");
+    google.script.run.withSuccessHandler(function (sync) {
+      if (!sync || sync.status !== "OK") { error("El TACO se actualizó en la base madre, pero falló la propagación a la app: " + (sync && sync.message ? sync.message : "sin detalle")); return; }
+      Promise.resolve(typeof actualizarCacheMaestro === "function" ? actualizarCacheMaestro(true) : null).then(function (baseAct) {
+        boton(false);
+        var cache = !!(baseAct && typeof baseAct === "object" && Object.keys(baseAct).length);
+        var ct = res.codigosTruck && res.codigosTruck.resumen ? res.codigosTruck.resumen : null;
+        var texto = "✅ TACO actualizado y propagado.\nArchivo: " + (res.archivoTaco || "-") + " (no se guardó en Drive)\n" +
+          "Códigos actualizados: " + (resumen.codigosActualizados || 0) + "\nCódigos nuevos: " + (resumen.codigosNuevos || 0) +
+          "\nCódigos iguales: " + (resumen.codigosIguales || 0) + "\nOmitidos por conflicto: " + (resumen.codigosOmitidosPorConflicto || 0) +
+          "\nNuevos agregados al maestro JSON: " + Number(sync.maestroNuevos && sync.maestroNuevos.agregados || 0) +
+          "\nProductos con días TACO actualizados en JSON: " + Number(sync.maestroTaco && sync.maestroTaco.productosActualizados || 0) +
+          "\nPares SAP/Truck en el TACO: " + (resumen.paresTruck || 0) + (ct && ct.cambios !== undefined ? " (cambios: " + ct.cambios + ")" : "") +
+          (cache ? "" : "\n\n⚠️ Este navegador no pudo renovar BASE DATOS local: recargá la app antes de seguir.");
+        ui(cache ? "alert-success" : "alert-warning", texto);
+        console.log("TACO subido:", res, sync);
+      }).catch(function (e) { boton(false); ui("alert-warning", "⚠️ TACO y maestro actualizados, pero no pude renovar la caché de este navegador. Recargá la app."); console.warn(e); });
+    }).withFailureHandler(function (e) { error("El TACO se actualizó en la base madre, pero falló la propagación a la app: " + (e && e.message ? e.message : e)); }).sincronizarBaseTrasTacoSubidoApp();
+  }).withFailureHandler(function (e) { error("Error actualizando TACO: " + (e && e.message ? e.message : e)); }).actualizarTacoDesdeArchivoApp({ nombre: archivo.name, filas: filas });
+};
+(function () {
+  function etiqueta() { var b = document.getElementById("btnActualizarTaco"); if (b && !b.dataset.t24Subir) { b.dataset.t24Subir = "1"; b.title = "Elegí el archivo TACO (.xlsb): se lee en este equipo y no se guarda en Drive"; } }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", etiqueta); else etiqueta();
+})();
+</script>
+
+<script>
+// 14/11/2026 — Botón para juntar los archivos viejos ya usados en la carpeta BORRAR (Mi unidad). No borra nada.
+window.t24LimpiezaArchivosViejos_ = async function () {
+  if(false&&typeof esAdmin === "function" && !esAdmin()) { alert("Solo ADMIN."); return; }
+  var estado = document.getElementById("estadoActualizacionTaco"), btn = document.getElementById("btnLimpiezaArchivosViejos");
+  var ctx = typeof t24ContextoSesionDispositivo_ === "function" ? t24ContextoSesionDispositivo_() : null;
+  function ui(clase, t) { if (!estado) { alert(t); return; } estado.className = "alert " + clase + " border small"; estado.classList.remove("d-none"); estado.style.whiteSpace = "pre-line"; estado.innerText = t; }
+  function run(accion) { return new Promise(function (ok, mal) { google.script.run.withSuccessHandler(ok).withFailureHandler(mal).limpiezaArchivosViejosApp({ ctx: ctx, accion: accion }); }); }
+  if (btn) btn.disabled = true;
+  ui("alert-warning", "⏳ Buscando archivos viejos ya usados (TACO, exportaciones, CSV, respaldos)...");
+  try {
+    var v = await run("ver");
+    if (!v || v.status !== "OK") throw new Error(v && v.message || "Sin respuesta.");
+    if (!v.archivos) { ui("alert-success", "✅ No hay archivos viejos para mover."); if (btn) btn.disabled = false; return; }
+    var det = Object.keys(v.porMotivo || {}).map(function (k) { return "• " + k + ": " + v.porMotivo[k].archivos + " (" + v.porMotivo[k].mb + " MB)"; }).join("\n");
+    var si = await t24Confirmar("Encontré " + v.archivos + " archivo(s), " + v.mb + " MB:\n\n" + det + "\n\nSe mueven a la carpeta BORRAR de Mi unidad (no se borran). Lo de los últimos 7 días no se toca y quedan los 3 respaldos de importación más nuevos.", { titulo: "Archivos viejos", si: "Mover a BORRAR", no: "Cancelar" });
+    if (!si) { ui("alert-light", "Cancelado. No se movió nada."); if (btn) btn.disabled = false; return; }
+    var total = 0, r;
+    do {
+      ui("alert-warning", "⏳ Moviendo a BORRAR... (" + total + " listos)");
+      r = await run("mover");
+      if (!r || (r.status !== "OK" && r.status !== "SIGUE")) throw new Error(r && r.message || "Sin respuesta.");
+      total += Number(r.movidos || 0);
+    } while (r.status === "SIGUE" && Number(r.movidos || 0) > 0);
+    ui("alert-success", "✅ " + total + " archivo(s) movidos a la carpeta BORRAR.\nEntrá a Mi unidad > BORRAR, revisalos y borralos." + (r.errores && r.errores.length ? "\n\nNo se pudieron mover: " + r.errores.join(" · ") : ""));
+  } catch (e) { ui("alert-danger", "❌ " + (e && e.message ? e.message : e)); }
+  if (btn) btn.disabled = false;
+};
+(function () {
+  var n = 0;
+  (function poner() {
+    var t = document.getElementById("btnActualizarTaco");
+    if (!t) { if (n++ < 120) setTimeout(poner, 500); return; }
+    if (document.getElementById("btnLimpiezaArchivosViejos")) return;
+    var b = document.createElement("button");
+    b.id = "btnLimpiezaArchivosViejos"; b.type = "button"; b.className = "btn btn-outline-secondary btn-sm fw-bold ms-1";
+    b.innerText = "🧹 Archivos viejos → BORRAR"; b.onclick = function () { window.t24LimpiezaArchivosViejos_(); };
+    t.insertAdjacentElement("afterend", b);
+  })();
+})();
+</script>
+
+<script>
+// 24/11/2026 — 📤 Subir Excel SAP (Stock / Waivers / Movimientos). Alternativa al copiar y pegar a mano:
+// si subís el archivo, se cargan las hojas; si no, la base usa lo que ya tengan. Muestra el último archivo subido.
+window.t24SubirExcelSap_ = async function () {
+  if(false&&typeof esAdmin === "function" && !esAdmin()) { alert("Solo ADMIN."); return; }
+  var estado = document.getElementById("estadoSubirExcelSap"), btn = document.getElementById("btnSubirExcelSap");
+  var ctx = typeof t24ContextoSesionDispositivo_ === "function" ? t24ContextoSesionDispositivo_() : null;
+  function ui(clase, t) { if (!estado) { alert(t); return; } estado.className = "alert " + clase + " border small mt-2"; estado.classList.remove("d-none"); estado.style.whiteSpace = "pre-line"; estado.innerText = t; }
+  var archivo = await window.t24ElegirArchivo_(".xlsx,.xls,.xlsb");
+  if (!archivo) return;
+  if (btn) btn.disabled = true;
+  try {
+    ui("alert-warning", "⏳ Leyendo " + archivo.name + "...");
+    var XLSX = await window.t24CargarSheetJs_();
+    var libro = XLSX.read(await archivo.arrayBuffer(), { type: "array", cellDates: false });
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    // Fechas: el Excel guarda un número de serie; se pasa como día exacto (sin corrimiento por zona horaria).
+    var celda = function (v, esFecha) { if (esFecha && typeof v === "number" && v > 20000 && v < 80000) { var p = XLSX.SSF.parse_date_code(v); if (p) return "D:" + p.y + "-" + pad(p.m) + "-" + pad(p.d); } return v == null ? "" : v; };
+    var enc = {};
+    libro.SheetNames.forEach(function (n) {
+      var filas = XLSX.utils.sheet_to_json(libro.Sheets[n], { header: 1, raw: true, defval: "" });
+      if (!filas.length) return;
+      var arriba = filas.slice(0, 8).map(function (f) { return f.join("|"); }).join("\n");
+      if (!enc.movimientos && /Doc\.mat\./i.test(arriba) && /CMv/i.test(arriba)) enc.movimientos = { hoja: n, filas: filas };
+      else if (!enc.stock && /Libre utilizaci/i.test(arriba)) enc.stock = { hoja: n, filas: filas };
+      else if (!enc.waivers && /material/i.test(filas[0].join("|")) && /vto/i.test(filas[0].join("|")) && /bloq/i.test(filas[0].join("|"))) enc.waivers = { hoja: n, filas: filas };
+    });
+    if (!enc.stock && !enc.waivers && !enc.movimientos) throw new Error("No reconocí ninguna hoja (Stock, Waivers o Movimientos) en " + archivo.name + ".");
+    var lista = [];
+    if (enc.stock) lista.push("• STOCK ← hoja «" + enc.stock.hoja + "» (" + enc.stock.filas.length + " filas, se reemplaza todo)");
+    if (enc.waivers) lista.push("• WAIVERS ← hoja «" + enc.waivers.hoja + "» (" + (enc.waivers.filas.length - 1) + " waivers, se reemplaza todo)");
+    if (enc.movimientos) lista.push("• MOVIMIENTOS ← hoja «" + enc.movimientos.hoja + "» (solo datos, se conservan tus títulos)");
+    var si = await t24Confirmar("Archivo: " + archivo.name + "\n\n" + lista.join("\n") + "\n\nLas hojas que no vienen en el archivo no se tocan.", { titulo: "Subir Excel SAP", si: "Subir", no: "Cancelar" });
+    if (!si) { ui("alert-light", "Cancelado. No se cambió nada."); if (btn) btn.disabled = false; return; }
+    ui("alert-warning", "⏳ Subiendo y cargando las hojas...");
+    var req = { ctx: ctx, nombre: archivo.name };
+    if (enc.stock) req.stock = enc.stock.filas.map(function (f) { return f.map(function (v) { return v == null ? "" : String(v); }); });
+    if (enc.waivers) { var colFecha = enc.waivers.filas[0].map(function (t) { return /fecha|vto|bloq/i.test(String(t)); }); req.waivers = enc.waivers.filas.map(function (f, i) { return f.map(function (v, j) { return celda(v, i > 0 && colFecha[j]); }); }); }
+    if (enc.movimientos) req.movimientos = enc.movimientos.filas.map(function (f) { return String(f[0] == null ? "" : f[0]); })
+      .filter(function (l) { return /^\s*\|/.test(l) && !/Doc\.mat\./i.test(l) && !/^\s*\|\s*\*/.test(l); });
+    var r = await new Promise(function (ok, mal) { google.script.run.withSuccessHandler(ok).withFailureHandler(mal).sapSubirExcelApp(req); });
+    if (!r || r.status !== "OK") throw new Error(r && r.message || "Sin respuesta del servidor.");
+    ui("alert-success", window.t24TextoUltimoExcelSap_(r.ultimo, true));
+  } catch (e) { ui("alert-danger", "❌ " + (e && e.message ? e.message : e)); }
+  if (btn) btn.disabled = false;
+};
+window.t24TextoUltimoExcelSap_ = function (u, recien) {
+  if (!u) return "Todavía no se subió ningún Excel de SAP desde la app.";
+  var d = new Date(u.fecha), pad = function (n) { return String(n).padStart(2, "0"); };
+  var f = pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  var h = Object.keys(u.hojas || {}).map(function (k) { return k + ": " + u.hojas[k] + " filas"; }).join(" · ");
+  return (recien ? "✅ Archivo subido: " : "📄 Último Excel SAP subido: ") + u.nombre + " · " + f + (u.usuario ? " · " + u.usuario : "") + (h ? "\n" + h : "");
+};
+(function () {
+  var n = 0;
+  (function poner() {
+    var t = document.getElementById("btnActualizarTaco");
+    if (!t) { if (n++ < 120) setTimeout(poner, 500); return; }
+    if (document.getElementById("btnSubirExcelSap")) return;
+    var b = document.createElement("button");
+    b.id = "btnSubirExcelSap"; b.type = "button"; b.className = "btn btn-outline-primary btn-sm fw-bold ms-1";
+    b.innerText = "📤 Subir Excel SAP"; b.title = "Stock, Waivers y Movimientos desde el Excel de SAP (opcional: si no lo subís, queda lo pegado a mano)";
+    b.onclick = function () { window.t24SubirExcelSap_(); };
+    t.insertAdjacentElement("afterend", b);
+    var est = document.createElement("div");
+    est.id = "estadoSubirExcelSap"; est.className = "alert alert-light border small mt-2"; est.style.whiteSpace = "pre-line";
+    est.innerText = "📄 Último Excel SAP subido: consultando...";
+    var cont = t.parentElement; (cont && cont.parentElement ? cont.parentElement : document.body).insertBefore(est, cont ? cont.nextSibling : null);
+    google.script.run.withSuccessHandler(function (r) { est.innerText = window.t24TextoUltimoExcelSap_(r && r.ultimo, false); })
+      .withFailureHandler(function () { est.classList.add("d-none"); }).sapExcelUltimoApp();
+  })();
+})();
+</script>
+<script>
+// 15/12/2026 — 📋 PEGAR Stock / Movimientos / Waivers (sin archivo). Usa el mismo guardado que "Subir Excel SAP"
+// (sapSubirExcelApp): mismos controles, mismas hojas. Solo se guarda lo que pegues; lo vacío no se toca.
+(function () {
+  var PEG = { tab: "stock", txt: { stock: "", movimientos: "", waivers: "" } };
+  var NOM = { stock: "Stock", movimientos: "Movimientos", waivers: "Waivers" };
+  var AYUDA = {
+    stock: "Pegá el listado de stock de SAP completo, con la fila de títulos (la que dice «Libre utilización»). Se reemplaza todo el Stock.",
+    movimientos: "Pegá el listado de movimientos de SAP. Se guardan solo las filas de datos; tus títulos quedan como están.",
+    waivers: "Pegá la tabla de waivers con la fila de títulos (Material, Fecha vto, Fecha bloq…). Se SUMAN a los que ya hay."
+  };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function lineas(t) { return String(t || "").replace(/\r\n?/g, "\n").split("\n"); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function fecha(v) {
+    var s = String(v == null ? "" : v).trim(), m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(s);
+    if (!m) return s;
+    var a = Number(m[3]); if (a < 100) a += 2000;
+    return "D:" + a + "-" + pad(m[2]) + "-" + pad(m[1]);
+  }
+  function armar(tipo) {
+    var t = PEG.txt[tipo]; if (!String(t || "").trim()) return null;
+    var ls = lineas(t);
+    if (tipo === "stock") {
+      var f = ls.filter(function (l) { return l.trim() !== ""; }).map(function (l) { return [l.replace(/\t+$/, "")]; });
+      return { filas: f, cuenta: f.filter(function (x) { return /^\s*\|/.test(x[0]) && !/Libre utilizaci/i.test(x[0]); }).length,
+        ok: f.some(function (x) { return /Libre utilizaci/i.test(x[0]); }), falta: "No encuentro la fila de títulos con «Libre utilización». Copiá el listado completo desde SAP." };
+    }
+    if (tipo === "movimientos") {
+      var d = ls.map(function (l) { return l.replace(/\t+$/, ""); }).filter(function (l) { return /^\s*\|/.test(l) && !/Doc\.mat\./i.test(l) && !/^\s*\|\s*\*/.test(l); });
+      return { filas: d, cuenta: d.length, ok: d.length > 0, falta: "No encuentro filas de movimientos (las que empiezan con «|»)." };
+    }
+    var w = ls.filter(function (l) { return l.trim() !== ""; }).map(function (l) { return l.split("\t").map(function (c) { return c.trim(); }); });
+    var i0 = w.findIndex(function (f) { var j = f.join("|"); return /material/i.test(j) && /vto/i.test(j); });
+    if (i0 < 0) return { filas: [], cuenta: 0, ok: false, falta: "No encuentro la fila de títulos (Material, Fecha vto). Copiala junto con los datos." };
+    w = w.slice(i0);
+    var colF = w[0].map(function (t) { return /fecha|vto|bloq/i.test(t); });
+    w = w.map(function (f, i) { return i === 0 ? f : f.map(function (v, j) { return colF[j] ? fecha(v) : v; }); });
+    return { filas: w, cuenta: w.length - 1, ok: w.length > 1, falta: "Pegaste los títulos pero ningún waiver." };
+  }
+  function resumen() {
+    return ["stock", "movimientos", "waivers"].map(function (k) {
+      var r = armar(k); if (!r) return { k: k, txt: NOM[k] + ": vacío (no se toca)", ok: null };
+      return { k: k, txt: NOM[k] + ": " + (r.ok ? r.cuenta + " fila(s)" : "⚠ " + r.falta), ok: r.ok, r: r };
+    });
+  }
+  function pintar() {
+    var m = document.getElementById("t24PegarSapModal"); if (!m) return;
+    ["stock", "movimientos", "waivers"].forEach(function (k) {
+      var b = document.getElementById("t24PegTab_" + k);
+      if (b) { b.className = "btn btn-sm fw-bold " + (PEG.tab === k ? "btn-primary" : "btn-outline-primary"); b.innerText = NOM[k] + (String(PEG.txt[k] || "").trim() ? " ✓" : ""); }
+    });
+    var ta = document.getElementById("t24PegTexto"); if (ta && ta.dataset.tab !== PEG.tab) { ta.value = PEG.txt[PEG.tab]; ta.dataset.tab = PEG.tab; }
+    var ay = document.getElementById("t24PegAyuda"); if (ay) ay.innerText = AYUDA[PEG.tab];
+    var rs = document.getElementById("t24PegResumen");
+    var res = resumen();
+    if (rs) rs.innerHTML = res.map(function (x) { return '<div class="' + (x.ok === false ? "text-danger" : x.ok ? "text-success" : "text-muted") + '">' + esc(x.txt) + "</div>"; }).join("");
+    var g = document.getElementById("t24PegGuardar");
+    if (g) g.disabled = !res.some(function (x) { return x.ok; }) || res.some(function (x) { return x.ok === false; });
+  }
+  window.t24PegarSapTab_ = function (k) { PEG.tab = k; pintar(); };
+  window.t24PegarSapTexto_ = function (v) { PEG.txt[PEG.tab] = v; pintar(); };
+  window.t24PegarSapCerrar_ = function () { var m = document.getElementById("t24PegarSapModal"); if (m) m.remove(); };
+  window.t24PegarSapAbrir_ = function () {
+    window.t24PegarSapCerrar_();
+    document.body.insertAdjacentHTML("beforeend",
+      '<div id="t24PegarSapModal" style="position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px;">' +
+      '<div class="card shadow-lg border-0" style="width:min(760px,100%);max-height:94vh;overflow:auto;"><div class="card-body">' +
+      '<div class="d-flex justify-content-between align-items-start mb-2"><h5 class="fw-bold mb-0">📋 Pegar datos de SAP</h5><button type="button" class="btn-close" onclick="t24PegarSapCerrar_()"></button></div>' +
+      '<div class="d-flex gap-1 flex-wrap mb-2">' +
+      '<button id="t24PegTab_stock" type="button" onclick="t24PegarSapTab_(\'stock\')">Stock</button>' +
+      '<button id="t24PegTab_movimientos" type="button" onclick="t24PegarSapTab_(\'movimientos\')">Movimientos</button>' +
+      '<button id="t24PegTab_waivers" type="button" onclick="t24PegarSapTab_(\'waivers\')">Waivers</button></div>' +
+      '<div id="t24PegAyuda" class="small text-muted mb-1"></div>' +
+      '<textarea id="t24PegTexto" class="form-control" rows="9" wrap="off" spellcheck="false" style="font-family:monospace;font-size:11px;" placeholder="Pegá acá..." oninput="t24PegarSapTexto_(this.value)"></textarea>' +
+      '<div class="d-flex gap-2 mt-1"><button type="button" class="btn btn-link btn-sm p-0" onclick="var t=document.getElementById(\'t24PegTexto\');t.value=\'\';t24PegarSapTexto_(\'\')">Vaciar esta pestaña</button></div>' +
+      '<div id="t24PegResumen" class="small border rounded p-2 mt-2 bg-light"></div>' +
+      '<div id="t24PegEstado" class="small mt-2" style="white-space:pre-line"></div>' +
+      '<div class="d-flex justify-content-end gap-2 mt-2"><button type="button" class="btn btn-outline-secondary" onclick="t24PegarSapCerrar_()">Cancelar</button>' +
+      '<button id="t24PegGuardar" type="button" class="btn btn-success fw-bold" onclick="t24PegarSapGuardar_()">Guardar</button></div>' +
+      '</div></div></div>');
+    pintar();
+  };
+  window.t24PegarSapGuardar_ = async function () {
+    var res = resumen(), usar = res.filter(function (x) { return x.ok; });
+    if (!usar.length || res.some(function (x) { return x.ok === false; })) return;
+    var si = await (typeof t24Confirmar === "function" ? t24Confirmar(usar.map(function (x) { return "• " + x.txt; }).join("\n") + "\n\nLo que está vacío no se toca.", { titulo: "Guardar lo pegado", si: "Guardar", no: "Volver" }) : Promise.resolve(confirm("¿Guardar?")));
+    if (!si) return;
+    var g = document.getElementById("t24PegGuardar"), est = document.getElementById("t24PegEstado");
+    if (g) { g.disabled = true; g.innerText = "⏳ Guardando…"; }
+    if (est) { est.className = "small mt-2 text-warning"; est.innerText = "⏳ Guardando. No cierres esta ventana."; }
+    var req = { ctx: typeof t24ContextoSesionDispositivo_ === "function" ? t24ContextoSesionDispositivo_() : null, nombre: "Pegado en la app (" + usar.map(function (x) { return NOM[x.k]; }).join(", ") + ")" };
+    usar.forEach(function (x) { req[x.k] = x.r.filas; });
+    try {
+      var r = await new Promise(function (ok, mal) { google.script.run.withSuccessHandler(ok).withFailureHandler(mal).sapSubirExcelApp(req); });
+      if (!r || r.status !== "OK") throw new Error(r && r.message || "Sin respuesta del servidor.");
+      PEG.txt = { stock: "", movimientos: "", waivers: "" };
+      var e2 = document.getElementById("estadoSubirExcelSap");
+      if (e2 && typeof window.t24TextoUltimoExcelSap_ === "function") { e2.className = "alert alert-success border small mt-2"; e2.classList.remove("d-none"); e2.innerText = window.t24TextoUltimoExcelSap_(r.ultimo, true) + (r.message && r.message !== "Archivo subido." ? "\n" + r.message : ""); }
+      window.t24PegarSapCerrar_();
+      if (typeof t24Avisar === "function") t24Avisar("✅ Guardado."); else alert("✅ Guardado.");
+    } catch (e) {
+      if (g) { g.disabled = false; g.innerText = "Guardar"; }
+      if (est) { est.className = "small mt-2 text-danger"; est.innerText = "❌ " + (e && e.message ? e.message : e) + "\nNo se perdió lo pegado: podés corregir y volver a guardar."; }
+    }
+  };
+  var n = 0;
+  (function poner() {
+    var s = document.getElementById("btnSubirExcelSap");
+    if (!s) { if (n++ < 160) setTimeout(poner, 500); return; }
+    if (document.getElementById("btnPegarSap")) return;
+    var b = document.createElement("button");
+    b.id = "btnPegarSap"; b.type = "button"; b.className = "btn btn-outline-success btn-sm fw-bold ms-1";
+    b.innerText = "📋 Pegar Stock / Mov / Waivers"; b.title = "Pegá lo copiado de SAP, sin archivo";
+    b.onclick = function () { window.t24PegarSapAbrir_(); };
+    s.insertAdjacentElement("afterend", b);
+  })();
+})();
+</script>

@@ -1,0 +1,1531 @@
+<!-- layout-administrar: pantalla (estructura visual + código que se ejecuta al abrirla). Origen: Layout_Admin_Visual -->
+<!-- =========================================================
+     Layout_Admin_Visual.html
+     PROTOTIPO: SOLO estructura física de layout JSON.
+     ========================================================= -->
+
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div>
+
+        <h4 class="fw-bold mb-1">
+          🗺️ Layout
+        </h4>
+
+        <p class="text-muted small mb-0">
+          Administra posiciones y orden físico.
+          No modifica el stock de Frescura.
+        </p>
+
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap justify-content-end">
+        <button id="btnLayoutEnviarPdf" class="btn btn-success btn-sm fw-bold" type="button" onclick="layoutAdminEnviarPdf_()">📧 Enviar Layout</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" onclick="t24VolverNavegacion_()">⬅ Volver</button>
+      </div>
+    </div>
+
+
+    <div class="alert alert-warning py-2 small mb-3">
+
+      <strong>
+        Prueba JSON.
+      </strong>
+
+      Crear, mover, renombrar o eliminar acá
+      afecta únicamente el mapa JSON de prueba.
+
+      Una posición ocupada no puede
+      renombrarse ni eliminarse.
+
+    </div>
+
+
+    <!-- ============================================ -->
+    <!-- FILTROS -->
+    <!-- ============================================ -->
+    <div class="row g-2 mb-3 align-items-end">
+
+      <div class="col-12 col-md-3">
+
+        <label class="form-label small fw-bold mb-1">
+          Depósito
+        </label>
+
+        <select
+          id="laDeposito"
+          class="form-select form-select-sm"
+          onchange="layoutAdminCargar_('deposito')"
+        >
+          <option value="CAMPANA">
+            CAMPANA
+          </option>
+
+          <option value="ESCOBAR 2">
+            ESCOBAR 2
+          </option>
+        </select>
+
+      </div>
+
+
+      <div class="col-6 col-md-3">
+
+        <label class="form-label small fw-bold mb-1">
+          Nave
+        </label>
+
+        <select
+          id="laNave"
+          class="form-select form-select-sm"
+          onchange="layoutAdminCargar_('nave')"
+        ></select>
+
+      </div>
+
+
+      <div class="col-6 col-md-3">
+
+        <label class="form-label small fw-bold mb-1">
+          Pasillo
+        </label>
+
+        <select
+          id="laPasillo"
+          class="form-select form-select-sm"
+        ></select>
+
+      </div>
+
+
+      <div class="col-12 col-md-3 d-grid">
+
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          onclick="layoutAdminAplicarPasillo_()"
+        >
+          🔎 Cargar posiciones
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- 07/12/2026: naves -->
+    <details class="border rounded p-2 mb-3 bg-light">
+      <summary class="fw-bold small" style="cursor:pointer">🏗️ Naves: crear una nave nueva o habilitar / deshabilitar una nave entera</summary>
+      <div class="row g-2 mt-1 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Nave nueva</label><input id="laNaveNueva" class="form-control form-control-sm text-uppercase" placeholder="Ej: 5"></div>
+        <div class="col-12 col-md-6"><label class="form-label small fw-bold mb-1">Pasillos y posiciones</label><input id="laNavePasillos" class="form-control form-control-sm text-uppercase" placeholder="Ej: A=63x14, B=40x7 (posiciones x pallets a piso)"></div>
+        <div class="col-6 col-md-2 d-grid"><button type="button" class="btn btn-success btn-sm fw-bold" onclick="layoutAdminCrearNave_()">➕ Crear nave</button></div>
+      </div>
+      <div class="small text-muted mt-1">Crea las posiciones A001, A002… de cada pasillo. Después las podés renombrar, mover o deshabilitar una por una.</div>
+      <hr class="my-2">
+      <div class="row g-2 align-items-end">
+        <div class="col-8 col-md-4"><label class="form-label small fw-bold mb-1">Depósito nuevo</label><input id="laDepNuevo" class="form-control form-control-sm text-uppercase" placeholder="Ej: ESCOBAR 3"></div>
+        <div class="col-4 col-md-2 d-grid"><button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="laDepCrear_()">➕ Crear depósito</button></div>
+        <div class="col-12 col-md-6 small text-muted">Se crea su mapa vacío y queda en la lista de depósitos. Después le creás las naves acá arriba (con los pallets a piso, así ya tiene su capacidad).</div>
+      </div>
+      <hr class="my-2">
+      <div class="d-flex flex-wrap gap-2 align-items-center small">
+        <span>Nave elegida arriba:</span>
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="layoutAdminNaveHabilitar_(false)">⛔ Deshabilitar nave</button>
+        <button type="button" class="btn btn-outline-success btn-sm" onclick="layoutAdminNaveHabilitar_(true)">✅ Habilitar nave</button>
+        <span class="text-muted">No borra nada ni toca el stock: solo deja la nave fuera de uso (y deja de sumar al índice de ocupación).</span>
+      </div>
+      <hr class="my-2">
+      <div class="d-flex flex-wrap gap-2 align-items-center small mb-1">
+        <button type="button" class="btn btn-outline-primary btn-sm" onclick="laCapAbrir_()">📐 Capacidad de la nave elegida</button>
+        <span class="text-muted">Pallets a piso de cada pasillo (o una capacidad fija). De acá sale el índice de ocupación.</span>
+      </div>
+      <div id="laCapPanel" class="d-none border rounded bg-white p-2"></div>
+    </details>
+
+    <div
+      id="laEstado"
+      class="small text-muted mb-3"
+    >
+      Elegí depósito, nave y pasillo.
+    </div>
+
+
+    <!-- ============================================ -->
+    <!-- AGREGAR POSICIÓN -->
+    <!-- ============================================ -->
+
+    <div class="border rounded p-3 mb-3 bg-light">
+
+      <div class="fw-bold mb-2">
+        ➕ Agregar una posición
+      </div>
+
+      <div class="row g-2 align-items-end">
+
+        <div class="col-12 col-md-3">
+
+          <label class="form-label small mb-1">
+            Nueva posición
+          </label>
+
+          <input
+            id="laNuevaPos"
+            class="form-control form-control-sm"
+            placeholder="Ej. B070"
+          >
+
+        </div>
+
+
+        <div class="col-5 col-md-3">
+
+          <label class="form-label small mb-1">
+            Ubicar
+          </label>
+
+          <select
+            id="laRelacion"
+            class="form-select form-select-sm"
+          >
+            <option value="DESPUES">
+              Después de
+            </option>
+
+            <option value="ANTES">
+              Antes de
+            </option>
+          </select>
+
+        </div>
+
+
+        <div class="col-7 col-md-4">
+
+          <label class="form-label small mb-1">
+            Referencia
+          </label>
+
+          <select
+            id="laReferencia"
+            class="form-select form-select-sm"
+          ></select>
+
+        </div>
+
+
+        <div class="col-12 col-md-2 d-grid">
+
+          <button
+            class="btn btn-primary btn-sm"
+            onclick="layoutAdminCrearPosicion_()"
+          >
+            Agregar
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================ -->
+    <!-- AGREGAR INTERVALO -->
+    <!-- ============================================ -->
+
+    <div class="border rounded p-3 mb-3">
+
+      <div class="fw-bold mb-2">
+        ➕ Agregar intervalo
+      </div>
+
+      <div class="row g-2 align-items-end">
+
+        <div class="col-6 col-md-2">
+
+          <label class="form-label small mb-1">
+            Desde
+          </label>
+
+          <input
+            id="laDesde"
+            class="form-control form-control-sm"
+            placeholder="B070"
+          >
+
+        </div>
+
+
+        <div class="col-6 col-md-2">
+
+          <label class="form-label small mb-1">
+            Hasta
+          </label>
+
+          <input
+            id="laHasta"
+            class="form-control form-control-sm"
+            placeholder="B094"
+          >
+
+        </div>
+
+
+        <div class="col-5 col-md-2">
+
+          <label class="form-label small mb-1">
+            Ubicar
+          </label>
+
+          <select
+            id="laRelacionIntervalo"
+            class="form-select form-select-sm"
+          >
+
+            <option value="DESPUES">
+              Después de
+            </option>
+
+            <option value="ANTES">
+              Antes de
+            </option>
+
+          </select>
+
+        </div>
+
+
+        <div class="col-7 col-md-4">
+
+          <label class="form-label small mb-1">
+            Referencia
+          </label>
+
+          <select
+            id="laReferenciaIntervalo"
+            class="form-select form-select-sm"
+          ></select>
+
+        </div>
+
+
+        <div class="col-12 col-md-2 d-grid">
+
+          <button
+            class="btn btn-outline-primary btn-sm"
+            onclick="layoutAdminCrearIntervalo_()"
+          >
+            Crear intervalo
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================ -->
+    <!-- POSICIONES -->
+    <!-- ============================================ -->
+
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+
+      <div class="fw-bold">
+        Posiciones
+      </div>
+
+      <div
+        class="small text-muted"
+        id="laResumen"
+      ></div>
+
+    </div>
+
+
+    <div class="table-responsive border rounded">
+
+      <table class="table table-sm table-hover align-middle mb-0">
+
+        <thead class="table-light">
+
+          <tr>
+
+            <th style="width:75px">
+              Orden
+            </th>
+
+            <th>
+              Posición
+            </th>
+
+            <th>
+              Estado
+            </th>
+
+            <th>
+              Contenido
+            </th>
+
+            <th style="min-width:230px">
+              Acciones
+            </th>
+
+          </tr>
+
+        </thead>
+
+        <tbody id="laBody"></tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+var LA_CARGANDO_ = false;
+
+var LA_DATOS_ = null;
+
+// ============================================================
+// SESIÓN
+// ============================================================
+
+function layoutAdminSesion_() {
+
+  return (
+    typeof t24ContextoSesionDispositivo_
+    === "function"
+  )
+    ? t24ContextoSesionDispositivo_()
+    : null;
+}
+
+// ============================================================
+// INICIALIZAR
+// ============================================================
+
+function layoutAdminInicializar() {
+
+  var dep =
+    document.getElementById(
+      "laDeposito"
+    );
+
+  if (
+    dep &&
+    typeof obtenerDepositoActivo
+    === "function"
+  ) {
+
+    var actual =
+      obtenerDepositoActivo();
+
+    if (
+      actual === "CAMPANA" ||
+      actual === "ESCOBAR 2"
+    ) {
+      dep.value =
+        actual;
+    }
+  }
+
+  layoutAdminCargar_(
+    "inicio"
+  );
+}
+
+// ============================================================
+// ESTADO
+// ============================================================
+
+function layoutAdminSetEstado_(
+  msg,
+  tipo
+) {
+
+  var el =
+    document.getElementById(
+      "laEstado"
+    );
+
+  if (!el) {
+    return;
+  }
+
+  el.className =
+    "small mb-3 " +
+    (
+      tipo === "error"
+        ? "text-danger"
+        :
+      tipo === "ok"
+        ? "text-success"
+        :
+        "text-muted"
+    );
+
+  el.textContent =
+    msg || "";
+}
+
+function layoutAdminAplicarPasillo_() {
+  LA_CARGANDO_ = false;
+  layoutAdminCargar_("pasillo");
+}
+
+async function layoutAdminEnviarPdf_(){const dep=String((document.getElementById("laDeposito")||{}).value||"").trim();const btn=document.getElementById("btnLayoutEnviarPdf");if(dep!=="CAMPANA"&&dep!=="ESCOBAR 2"){layoutAdminSetEstado_("Elegí CAMPANA o ESCOBAR 2.","error");return;}if(!(await t24Confirmar("¿Enviar el Layout PDF de "+dep+" a los destinatarios configurados?")))return;if(btn){btn.disabled=true;btn.innerText="⏳ Enviando...";}layoutAdminSetEstado_("Generando y enviando Layout PDF...","");google.script.run.withSuccessHandler(function(res){if(btn){btn.disabled=false;btn.innerText="📧 Enviar Layout";}if(!res||res.status!=="OK"){layoutAdminSetEstado_(res&&res.message?res.message:"No se pudo enviar el Layout.","error");return;}layoutAdminSetEstado_(res.message||"Layout enviado correctamente.","ok");}).withFailureHandler(function(err){if(btn){btn.disabled=false;btn.innerText="📧 Enviar Layout";}layoutAdminSetEstado_("Error enviando Layout: "+(err&&err.message?err.message:err),"error");}).layoutPdfEnviarAutomaticoApp({deposito:dep});}
+
+// ============================================================
+// CARGAR JSON
+// ============================================================
+
+function layoutAdminCargar_(origen) {
+
+  if (LA_CARGANDO_) {
+    return;
+  }
+
+  var dep =
+    document.getElementById(
+      "laDeposito"
+    );
+
+  var nave =
+    document.getElementById(
+      "laNave"
+    );
+
+  var pas =
+    document.getElementById(
+      "laPasillo"
+    );
+
+  if (!dep) {
+    return;
+  }
+
+  var req = {
+
+    sesion:
+      layoutAdminSesion_(),
+
+    deposito:
+      dep.value,
+
+    nave:
+      origen === "deposito"
+        ? ""
+        :
+        (
+          nave
+            ? nave.value
+            : ""
+        ),
+
+    pasillo:
+      (
+        origen === "deposito" ||
+        origen === "nave"
+      )
+        ? ""
+        :
+        (
+          pas
+            ? pas.value
+            : ""
+        )
+  };
+
+
+  LA_CARGANDO_ =
+    true;
+
+  layoutAdminSetEstado_(
+    "Cargando mapa JSON...",
+    ""
+  );
+
+
+  google.script.run
+
+    .withSuccessHandler(
+      function(res) {
+
+        LA_CARGANDO_ =
+          false;
+
+        if (
+          !res ||
+          !res.ok
+        ) {
+
+          layoutAdminSetEstado_(
+            (
+              res &&
+              res.mensaje
+            ) ||
+            "No se pudo cargar.",
+            "error"
+          );
+
+          return;
+        }
+
+        LA_DATOS_ =
+          res;
+
+        layoutAdminRender_(
+          res
+        );
+
+        layoutAdminSetEstado_(
+          "JSON cargado. Revisión " +
+          (
+            res.revision ||
+            0
+          ) +
+          ".",
+          "ok"
+        );
+      }
+    )
+
+    .withFailureHandler(
+      function(err) {
+
+        LA_CARGANDO_ =
+          false;
+
+        layoutAdminSetEstado_(
+          err &&
+          err.message
+            ? err.message
+            : String(err),
+          "error"
+        );
+      }
+    )
+
+    .layoutAdminObtenerApp(
+      req
+    );
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+
+function layoutAdminRender_(res) {
+
+  var nave =
+    document.getElementById(
+      "laNave"
+    );
+
+  var pas =
+    document.getElementById(
+      "laPasillo"
+    );
+
+  if (
+    !nave ||
+    !pas
+  ) {
+    return;
+  }
+
+
+  nave.innerHTML =
+    (
+      res.naves || []
+    )
+      .map(
+        function(v) {
+
+          return (
+            '<option value="' +
+            layoutAdminEsc_(v) +
+            '">' +
+            layoutAdminEsc_(v) +
+            '</option>'
+          );
+        }
+      )
+      .join("");
+
+  nave.value =
+    String(
+      res.nave || ""
+    );
+
+
+  pas.innerHTML =
+    (
+      res.pasillos || []
+    )
+      .map(
+        function(v) {
+
+          return (
+            '<option value="' +
+            layoutAdminEsc_(v) +
+            '">' +
+            layoutAdminEsc_(v) +
+            '</option>'
+          );
+        }
+      )
+      .join("");
+
+  pas.value =
+    String(
+      res.pasillo || ""
+    );
+
+
+  var pos =
+    res.posiciones ||
+    [];
+
+
+  var refs =
+    pos
+      .map(
+        function(p) {
+
+          return (
+            '<option value="' +
+            layoutAdminEsc_(
+              p.posicion
+            ) +
+            '">' +
+            layoutAdminEsc_(
+              p.posicion
+            ) +
+            '</option>'
+          );
+        }
+      )
+      .join("");
+
+
+  [
+    "laReferencia",
+    "laReferenciaIntervalo"
+  ]
+    .forEach(
+      function(id) {
+
+        var el =
+          document.getElementById(
+            id
+          );
+
+        if (el) {
+          el.innerHTML =
+            refs;
+        }
+      }
+    );
+
+
+  var body =
+    document.getElementById(
+      "laBody"
+    );
+
+
+  if (body) {
+
+    body.innerHTML =
+      pos
+        .map(
+          function(p) {
+
+            var estado =
+              p.habilitada
+                ?
+                (
+                  p.ocupada
+                    ? "Ocupada"
+                    : "Libre"
+                )
+                :
+                "Deshabilitada";
+
+
+            var cont =
+              p.ocupada
+                ?
+                (
+                  p.registros +
+                  " reg." +
+                  (
+                    p.resumenContenido &&
+                    p.resumenContenido[0]
+                      ?
+                      " · " +
+                      layoutAdminEsc_(
+                        p.resumenContenido[0]
+                          .codigo
+                      )
+                      :
+                      ""
+                  )
+                )
+                :
+                "—";
+
+
+            var nom =
+              layoutAdminEsc_(
+                p.posicion
+              );
+
+
+            var borrarDisabled =
+              p.ocupada
+                ? " disabled"
+                : "";
+
+
+            var renDisabled =
+              p.ocupada
+                ? " disabled"
+                : "";
+
+
+            return (
+              '<tr>' +
+
+              '<td class="fw-bold">' +
+              layoutAdminEsc_(
+                p.orden
+              ) +
+              '</td>' +
+
+              '<td>' +
+              '<span class="fw-bold">' +
+              nom +
+              '</span>' +
+              '</td>' +
+
+              '<td>' +
+              layoutAdminEsc_(
+                estado
+              ) +
+              '</td>' +
+
+              '<td class="small">' +
+              cont +
+              '</td>' +
+
+              '<td class="text-nowrap">' +
+
+              '<button class="btn btn-outline-secondary btn-sm me-1" title="Subir" onclick="layoutAdminMoverPaso_(\'' +
+              nom +
+              '\',\'ARRIBA\')">' +
+              '↑' +
+              '</button>' +
+
+              '<button class="btn btn-outline-secondary btn-sm me-1" title="Bajar" onclick="layoutAdminMoverPaso_(\'' +
+              nom +
+              '\',\'ABAJO\')">' +
+              '↓' +
+              '</button>' +
+
+              '<button class="btn btn-outline-primary btn-sm me-1" onclick="layoutAdminMover_(\'' +
+              nom +
+              '\')">' +
+              'Mover' +
+              '</button>' +
+
+              '<button class="btn btn-outline-dark btn-sm me-1"' +
+              renDisabled +
+              ' onclick="layoutAdminRenombrar_(\'' +
+              nom +
+              '\')">' +
+              'Renombrar' +
+              '</button>' +
+
+              '<button class="btn btn-outline-warning btn-sm me-1" onclick="layoutAdminHabilitar_(\'' +
+              nom +
+              '\',' +
+              (!p.habilitada) +
+              ')">' +
+              (
+                p.habilitada
+                  ? "Deshab."
+                  : "Habilitar"
+              ) +
+              '</button>' +
+
+              '<button class="btn btn-outline-danger btn-sm"' +
+              borrarDisabled +
+              ' onclick="layoutAdminEliminar_(\'' +
+              nom +
+              '\')">' +
+              'Eliminar' +
+              '</button>' +
+
+              '</td>' +
+
+              '</tr>'
+            );
+          }
+        )
+        .join("");
+  }
+
+
+  var resumen =
+    document.getElementById(
+      "laResumen"
+    );
+
+
+  if (resumen) {
+
+    var ocupadas =
+      pos
+        .filter(
+          function(p) {
+            return p.ocupada;
+          }
+        )
+        .length;
+
+
+    resumen.textContent =
+      pos.length +
+      " posiciones · " +
+      ocupadas +
+      " ocupadas · " +
+      (
+        pos.length -
+        ocupadas
+      ) +
+      " libres";
+  }
+}
+
+// ============================================================
+// REQ BASE
+// ============================================================
+
+function layoutAdminBaseReq_() {
+
+  return {
+
+    sesion:
+      layoutAdminSesion_(),
+
+    deposito:
+      document
+        .getElementById(
+          "laDeposito"
+        )
+        .value,
+
+    nave:
+      document
+        .getElementById(
+          "laNave"
+        )
+        .value,
+
+    pasillo:
+      document
+        .getElementById(
+          "laPasillo"
+        )
+        .value
+  };
+}
+
+// ============================================================
+// CREAR POSICIÓN
+// ============================================================
+
+function layoutAdminCrearPosicion_() {
+
+  var req =
+    layoutAdminBaseReq_();
+
+  req.posicion =
+    String(
+      document
+        .getElementById(
+          "laNuevaPos"
+        )
+        .value ||
+      ""
+    ).trim();
+
+  req.relacion =
+    document
+      .getElementById(
+        "laRelacion"
+      )
+      .value;
+
+  req.referencia =
+    document
+      .getElementById(
+        "laReferencia"
+      )
+      .value;
+
+
+  if (!req.posicion) {
+
+    return alert(
+      "Escribí la nueva posición."
+    );
+  }
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminCrearPosicionApp",
+    req
+  );
+}
+
+// ============================================================
+// CREAR INTERVALO
+// ============================================================
+
+async function layoutAdminCrearIntervalo_() {
+
+  var req =
+    layoutAdminBaseReq_();
+
+
+  req.desde =
+    String(
+      document
+        .getElementById(
+          "laDesde"
+        )
+        .value ||
+      ""
+    ).trim();
+
+
+  req.hasta =
+    String(
+      document
+        .getElementById(
+          "laHasta"
+        )
+        .value ||
+      ""
+    ).trim();
+
+
+  req.relacion =
+    document
+      .getElementById(
+        "laRelacionIntervalo"
+      )
+      .value;
+
+
+  req.referencia =
+    document
+      .getElementById(
+        "laReferenciaIntervalo"
+      )
+      .value;
+
+
+  if (
+    !req.desde ||
+    !req.hasta
+  ) {
+
+    return alert(
+      "Completá desde y hasta."
+    );
+  }
+
+
+  if (
+    !(await t24Confirmar(
+      "¿Crear el intervalo " +
+      req.desde +
+      " a " +
+      req.hasta +
+      "?"
+    ))
+  ) {
+    return;
+  }
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminCrearIntervaloApp",
+    req
+  );
+}
+
+// ============================================================
+// SUBIR / BAJAR
+// ============================================================
+
+function layoutAdminMoverPaso_(
+  pos,
+  direccion
+) {
+
+  var req =
+    layoutAdminBaseReq_();
+
+  req.posicion =
+    pos;
+
+  req.direccion =
+    direccion;
+
+  layoutAdminEjecutar_(
+    "layoutAdminMoverUnPasoApp",
+    req
+  );
+}
+
+// ============================================================
+// MOVER
+// ============================================================
+
+async function layoutAdminMover_(pos) {
+
+  if (!LA_DATOS_) {
+    return;
+  }
+
+
+  var ref =
+    (await t24Pedir(
+      "Mover " +
+      pos +
+      " respecto de qué posición?",
+      ""
+    ));
+
+
+  if (!ref) {
+    return;
+  }
+
+
+  var rel =
+    (await t24Pedir(
+      "Escribí ANTES o DESPUES",
+      "DESPUES"
+    ));
+
+
+  if (!rel) {
+    return;
+  }
+
+
+  rel =
+    String(rel)
+      .trim()
+      .toUpperCase();
+
+
+  if (
+    rel !== "ANTES" &&
+    rel !== "DESPUES"
+  ) {
+
+    return alert(
+      "Usá ANTES o DESPUES."
+    );
+  }
+
+
+  var req =
+    layoutAdminBaseReq_();
+
+  req.posicion =
+    pos;
+
+  req.referencia =
+    ref;
+
+  req.relacion =
+    rel;
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminMoverPosicionApp",
+    req
+  );
+}
+
+// ============================================================
+// RENOMBRAR
+// ============================================================
+
+async function layoutAdminRenombrar_(pos) {
+
+  var nuevo =
+    (await t24Pedir(
+      "Nuevo nombre para " +
+      pos +
+      ":",
+      pos
+    ));
+
+
+  if (
+    !nuevo ||
+    String(nuevo)
+      .trim()
+      .toUpperCase()
+    ===
+    String(pos)
+      .toUpperCase()
+  ) {
+    return;
+  }
+
+
+  var req =
+    layoutAdminBaseReq_();
+
+  req.posicion =
+    pos;
+
+  req.nuevoNombre =
+    nuevo;
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminRenombrarPosicionApp",
+    req
+  );
+}
+
+// ============================================================
+// HABILITAR
+// ============================================================
+
+function layoutAdminHabilitar_(
+  pos,
+  habilitar
+) {
+
+  var req =
+    layoutAdminBaseReq_();
+
+  req.posicion =
+    pos;
+
+  req.habilitada =
+    habilitar;
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminCambiarHabilitadaApp",
+    req
+  );
+}
+
+// ============================================================
+// ELIMINAR POSICIÓN FÍSICA
+// ============================================================
+
+async function layoutAdminEliminar_(pos) {
+
+  if (
+    !(await t24Confirmar(
+      "Eliminar " +
+      pos +
+      " del MAPA FÍSICO JSON?\n\n" +
+      "Esto NO es vaciar Frescura. " +
+      "Sólo se permite si la posición está libre."
+    ))
+  ) {
+    return;
+  }
+
+
+  var req =
+    layoutAdminBaseReq_();
+
+
+  req.posicion =
+    pos;
+
+
+  layoutAdminEjecutar_(
+    "layoutAdminEliminarPosicionApp",
+    req
+  );
+}
+
+// ============================================================
+// EJECUTAR
+// ============================================================
+
+function layoutAdminEjecutar_(
+  funcion,
+  req
+) {
+
+  if (LA_CARGANDO_) {
+    return;
+  }
+
+
+  LA_CARGANDO_ =
+    true;
+
+
+  layoutAdminSetEstado_(
+    "Guardando cambio estructural...",
+    ""
+  );
+
+
+  var runner =
+    google.script.run
+
+      .withSuccessHandler(
+        function(res) {
+
+          LA_CARGANDO_ =
+            false;
+
+
+          if (
+            !res ||
+            !res.ok
+          ) {
+
+            layoutAdminSetEstado_(
+              (
+                res &&
+                res.mensaje
+              ) ||
+              "No se pudo guardar.",
+              "error"
+            );
+
+            return;
+          }
+
+
+          layoutAdminSetEstado_(
+            res.mensaje ||
+            "Guardado.",
+            "ok"
+          );
+
+
+          layoutAdminCargar_(
+            "pasillo"
+          );
+        }
+      )
+
+      .withFailureHandler(
+        function(err) {
+
+          LA_CARGANDO_ =
+            false;
+
+          layoutAdminSetEstado_(
+            err &&
+            err.message
+              ? err.message
+              : String(err),
+            "error"
+          );
+        }
+      );
+
+
+  runner[funcion](
+    req
+  );
+}
+
+// ============================================================
+// ESCAPAR HTML
+// ============================================================
+
+function layoutAdminEsc_(v) {
+
+  return String(
+    v == null
+      ? ""
+      : v
+  )
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#39;"
+    );
+}
+</script>
+
+
+<script>
+// 07/12/2026: naves
+async function layoutAdminCrearNave_(){
+ const req=layoutAdminBaseReq_();req.nave=String(document.getElementById("laNaveNueva").value||"").trim().toUpperCase();
+ const txt=String(document.getElementById("laNavePasillos").value||"").toUpperCase();
+ req.pasillos=txt.split(/[,;]+/).map(function(x){const m=x.trim().match(/^([A-Z0-9]+)\s*[=:]\s*(\d+)\s*(?:[X×*]\s*(\d+))?$/);return m?{pasillo:m[1],cantidad:Number(m[2]),aPiso:m[3]?Number(m[3]):0}:null;}).filter(Boolean);
+ if(!req.nave)return alert("Escribí el nombre de la nave nueva.");
+ if(!req.pasillos.length)return alert("Escribí los pasillos así: A=63, B=40");
+ const total=req.pasillos.reduce(function(a,p){return a+p.cantidad;},0);
+ if(!(await t24Confirmar("¿Crear la nave "+req.nave+" en "+req.deposito+" con "+req.pasillos.length+" pasillo(s) y "+total+" posiciones?")))return;
+ layoutAdminEjecutar_("layoutAdminCrearNaveApp",req);
+ setTimeout(function(){try{layoutAdminCargar_("deposito");}catch(e){}},4000);
+}
+async function layoutAdminNaveHabilitar_(hab){
+ const req=layoutAdminBaseReq_();if(!req.nave)return alert("Elegí la nave arriba.");req.habilitada=hab;
+ if(!(await t24Confirmar((hab?"¿Habilitar":"¿Deshabilitar")+" toda la nave "+req.nave+" de "+req.deposito+"?")))return;
+ layoutAdminEjecutar_("layoutAdminNaveHabilitadaApp",req);
+}
+</script>
+
+<script>
+// 07/12/2026: capacidad de la nave (CAPACIDAD_NAVES.json). Es lo que usa el índice de ocupación.
+function laCapRun_(fn,req){return new Promise(function(ok,mal){google.script.run.withSuccessHandler(function(r){if(r&&r.ok)ok(r);else mal(new Error(r&&r.mensaje||"Error"));}).withFailureHandler(function(e){mal(e instanceof Error?e:new Error(String(e&&e.message||e)));})[fn](req);});}
+function laCapAbrir_(){const req=layoutAdminBaseReq_();if(!req.nave)return alert("Elegí la nave arriba.");const p=document.getElementById("laCapPanel");p.classList.remove("d-none");p.innerHTML='<div class="small text-muted">Cargando capacidad…</div>';
+ laCapRun_("froCapLeerNaveApp",req).then(function(r){const cap=r.capacidad||{pasillos:{},fija:null};const nombres=Object.keys(r.pasillosLayout||{}).concat(Object.keys(cap.pasillos||{})).filter(function(x,i,a){return a.indexOf(x)===i;}).sort();
+  if(r.esRack){p.innerHTML='<div class="small">Nave de racks: cuenta 1 pallet por posición (regla del depósito). No hace falta cargar nada.</div>';return;}
+  let h='<div class="small fw-bold mb-1">Nave '+layoutAdminEsc_(r.nave)+' · '+layoutAdminEsc_(r.deposito)+(r.fuente!=="JSON"?' <span class="badge bg-warning text-dark">usando copia '+r.fuente+'</span>':'')+'</div><div class="row g-2">';
+  nombres.forEach(function(k){const pos=(r.pasillosLayout||{})[k]||0;h+='<div class="col-6 col-md-3"><label class="small">Pasillo '+layoutAdminEsc_(k)+' · '+pos+' pos.</label><input type="number" min="0" max="200" class="form-control form-control-sm la-cap-pas" data-pas="'+layoutAdminEsc_(k)+'" value="'+(cap.pasillos&&cap.pasillos[k]!==undefined?cap.pasillos[k]:"")+'" placeholder="a piso"></div>';});
+  h+='</div><div class="row g-2 mt-1"><div class="col-6 col-md-3"><label class="small">Capacidad fija a piso (opcional)</label><input id="laCapFijaPiso" type="number" min="0" class="form-control form-control-sm" value="'+(cap.fija?cap.fija.piso:"")+'"></div><div class="col-6 col-md-3"><label class="small">Capacidad fija total (opcional)</label><input id="laCapFijaTotal" type="number" min="0" class="form-control form-control-sm" value="'+(cap.fija?cap.fija.total:"")+'"></div></div>'+
+   '<div class="small text-muted mt-1">Total del pasillo = posiciones habilitadas × a piso × '+r.apilado+'. Si cargás capacidad fija, la nave usa ese número.</div>'+
+   '<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm fw-bold" onclick="laCapGuardar_(this)">💾 Guardar capacidad</button></div>'+
+   ((r.historial||[]).length?'<details class="mt-2"><summary class="small text-muted">Últimos cambios</summary><div class="small">'+r.historial.slice().reverse().map(function(x){return '<div>'+layoutAdminEsc_(x.fecha)+' · '+layoutAdminEsc_(x.por)+' · '+layoutAdminEsc_(x.cambio)+'</div>';}).join("")+'</div></details>':'');
+  p.innerHTML=h;}).catch(function(e){p.innerHTML='<div class="small text-danger">'+layoutAdminEsc_(e.message)+'</div>';});}
+async function laCapGuardar_(b){const req=layoutAdminBaseReq_();req.pasillos={};document.querySelectorAll("#laCapPanel .la-cap-pas").forEach(function(i){if(String(i.value).trim()!=="")req.pasillos[i.getAttribute("data-pas")]=Number(i.value);});
+ const fp=document.getElementById("laCapFijaPiso").value,ft=document.getElementById("laCapFijaTotal").value;req.fija=Number(ft)>0?{piso:Number(fp)||0,total:Number(ft)}:null;
+ if(!Object.keys(req.pasillos).length&&!req.fija)return alert("Cargá los pallets a piso de al menos un pasillo, o una capacidad fija.");
+ if(!(await t24Confirmar("¿Guardar la capacidad de la nave "+req.nave+"? Cambia el índice de ocupación.")))return;
+ b.disabled=true;laCapRun_("froCapGuardarNaveApp",req).then(function(r){layoutAdminSetEstado_(r.mensaje,"ok");laCapAbrir_();}).catch(function(e){layoutAdminSetEstado_(e.message,"error");b.disabled=false;});}
+</script>
+
+<script>
+// 08/12/2026: depósitos nuevos. La lista sale del servidor (los dos de siempre + los creados desde acá).
+function laDepCargarLista_(cb){google.script.run.withSuccessHandler(function(r){const s=document.getElementById("laDeposito");if(r&&r.ok&&s){(r.depositos||[]).forEach(function(d){if(![].some.call(s.options,function(o){return o.value===d;})){const o=document.createElement("option");o.value=d;o.textContent=d+((r.nuevos||[]).indexOf(d)>=0?" (nuevo)":"");s.appendChild(o);}});}if(cb)cb();}).withFailureHandler(function(){if(cb)cb();}).layoutAdminDepositosApp({});}
+async function laDepCrear_(){const n=String(document.getElementById("laDepNuevo").value||"").trim().toUpperCase();if(!n)return alert("Escribí el nombre del depósito nuevo.");
+ if(!(await t24Confirmar("¿Crear el depósito "+n+"? Se crea su mapa vacío y después le cargás las naves.")))return;layoutAdminSetEstado_("Creando depósito "+n+"…","");
+ google.script.run.withSuccessHandler(function(r){if(!r||!r.ok){layoutAdminSetEstado_((r&&r.mensaje)||"No se pudo crear.","error");return;}document.getElementById("laDepNuevo").value="";
+  laDepCargarLista_(function(){const s=document.getElementById("laDeposito");if(s)s.value=r.deposito;layoutAdminCargar_("deposito");setTimeout(function(){layoutAdminSetEstado_(r.mensaje,"ok");},1500);});})
+ .withFailureHandler(function(e){layoutAdminSetEstado_(e&&e.message||String(e),"error");}).layoutAdminCrearDepositoApp({sesion:layoutAdminSesion_(),nombre:n});}
+(function(){if(typeof layoutAdminInicializar!=="function")return;const orig=layoutAdminInicializar;window.layoutAdminInicializar=function(){const r=orig.apply(this,arguments);laDepCargarLista_();return r;};})();
+</script>
+<script>
+/* 14/12/2026 · Enviar Layout, destinatarios solo del JSON.
+   16/12/2026 · Sale siempre el layout real: primero se envían los movimientos pendientes de este equipo y el servidor usa
+   el Layout central del momento. Solo si no llegan a entrar se manda el layout de la pantalla, con aviso. */
+(function () {
+  if (window.__layoutEnvioLocal) return; window.__layoutEnvioLocal = true;
+  function ordenClaves(obj) {
+    var ks = Object.keys(obj || {}).filter(function (k) { return k !== '_orden'; });
+    var ord = Array.isArray(obj && obj._orden) ? obj._orden.map(String) : [];
+    return ks.sort(function (a, b) {
+      var ia = ord.indexOf(a), ib = ord.indexOf(b);
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib);
+      return String(a).localeCompare(String(b), 'es', { numeric: true });
+    });
+  }
+  async function layoutLocal(dep) {
+    var activo = String(typeof obtenerDepositoActivo === 'function' ? obtenerDepositoActivo() : '').trim().toUpperCase();
+    if (activo === dep && typeof dbLayout !== 'undefined' && dbLayout && typeof dbLayout === 'object' && Object.keys(dbLayout).length) return dbLayout;
+    if (typeof leerLayoutLocalDeposito === 'function') return await leerLayoutLocalDeposito(dep);
+    return null;
+  }
+  function filasDe(layout) {
+    var out = [];
+    ordenClaves(layout).forEach(function (nave) {
+      var oN = layout[nave]; if (!oN || typeof oN !== 'object') return;
+      ordenClaves(oN).forEach(function (pasillo) {
+        var oP = oN[pasillo]; if (!oP || typeof oP !== 'object') return;
+        ordenClaves(oP).forEach(function (posicion) {
+          var lineas = (Array.isArray(oP[posicion]) ? oP[posicion] : []).filter(function (a) { return a && String(a.codigo || '').trim(); });
+          // 16/12/2026: las posiciones vacías también van al PDF y al Excel.
+          if (!lineas.length) { out.push({ nave: nave, pasillo: pasillo, posicion: posicion, codigo: '', vacia: true }); return; }
+          lineas.forEach(function (a) {
+            out.push({ nave: nave, pasillo: pasillo, posicion: posicion, codigo: String(a.codigo).trim(),
+              descripcion: a.descripcion || '', vencimiento: a.vencimiento || a.vencimientoClave || '',
+              bultosPorPallet: a.cantPorPallet || a.bultosPorPallet || '', lote: a.lote || '',
+              pallets: a.cantPallets || a.pallets || 0, bultos: a.bultos || 0, totalBultos: a.totalBultos || 0, categoria: a.categoria || '' });
+          });
+        });
+      });
+    });
+    return out;
+  }
+  async function quedanPendientes(dep, avisar) {
+    avisar = avisar || function (m) { layoutAdminSetEstado_(m, ''); };
+    var hay = async function () { return typeof layoutTienePendientesLocales_ === 'function' && await layoutTienePendientesLocales_(dep); };
+    if (!(await hay())) return false;
+    avisar('Enviando movimientos pendientes de este equipo...');
+    if (typeof programarSincronizacionAutomaticaOffline_ === 'function') programarSincronizacionAutomaticaOffline_(100);
+    var limite = Date.now() + 25000;
+    while (Date.now() < limite) {
+      await new Promise(function (ok) { setTimeout(ok, 1000); });
+      if (!(await hay())) return false;
+    }
+    return true;
+  }
+  // Pedido para el servidor con el layout real: { deposito } o, si el equipo no pudo enviar lo suyo, también sus filas.
+  window.layoutPedidoActual_ = async function (dep, avisar) {
+    var sinEnviar = await quedanPendientes(dep, avisar), req = { deposito: dep };
+    if (sinEnviar) {
+      var layout = await layoutLocal(dep);
+      req.filas = layout ? filasDe(layout) : [];
+      if (!req.filas.some(function (f) { return f.codigo; })) throw new Error('hay movimientos sin enviar y no se pudo leer el layout de este equipo. Probá de nuevo en un minuto.');
+    }
+    return { req: req, sinEnviar: sinEnviar };
+  };
+  window.layoutAdminEnviarPdf_ = async function () {
+    var dep = String((document.getElementById('laDeposito') || {}).value || '').trim().toUpperCase();
+    var btn = document.getElementById('btnLayoutEnviarPdf');
+    if (dep !== 'CAMPANA' && dep !== 'ESCOBAR 2') { layoutAdminSetEstado_('Elegí CAMPANA o ESCOBAR 2.', 'error'); return; }
+    if (!(await t24Confirmar('¿Enviar el Layout actual de ' + dep + ' a los destinatarios configurados?'))) return;
+    var fin = function () { if (btn) { btn.disabled = false; btn.innerText = '📧 Enviar Layout'; } };
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Enviando...'; }
+    try {
+      var pedido = await layoutPedidoActual_(dep), req = pedido.req, sinEnviar = pedido.sinEnviar;
+      layoutAdminSetEstado_('Generando y enviando Layout completo de ' + dep + '...', '');
+      google.script.run.withSuccessHandler(function (res) {
+        fin();
+        if (!res || res.status !== 'OK') { layoutAdminSetEstado_(res && res.message ? res.message : 'No se pudo enviar el Layout.', 'error'); return; }
+        layoutAdminSetEstado_((res.message || 'Layout enviado.') + (sinEnviar ? ' Atención: este equipo tiene movimientos sin enviar; pueden faltar cambios de otros equipos.' : ''), 'ok');
+      }).withFailureHandler(function (err) { fin(); layoutAdminSetEstado_('Error enviando Layout: ' + (err && err.message ? err.message : err), 'error'); })
+        .layoutPdfEnviarFilasApp(req);
+    } catch (e) { fin(); layoutAdminSetEstado_('Error armando el Layout: ' + (e && e.message ? e.message : e), 'error'); }
+  };
+})();
+</script>

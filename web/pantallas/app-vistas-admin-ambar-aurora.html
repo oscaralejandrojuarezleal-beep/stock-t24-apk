@@ -1,0 +1,1142 @@
+<!-- app-vistas-admin-ambar-aurora (22/12/2026): botón "App nueva" (sólo ADMIN), indicadores de KPI, precargas nuevas y QR.
+     Las vistas Clara y Oscura de la clásica se sacaron por pedido de Oscar: la visual nueva es la app nueva (GitHub, web/app).
+     El archivo conserva el nombre para no tocar quién lo incluye. -->
+<style id="t24-app-nueva">
+.t24-tema-titulo{font-size:.6rem;letter-spacing:.14em;font-weight:800;opacity:.7;margin-top:8px}
+.t24-tema-selector{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;padding:3px;border-radius:12px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.2)}
+.t24-tema-selector button{border:0;border-radius:9px;padding:6px 4px;font-size:.68rem;font-weight:800;letter-spacing:.03em;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+</style>
+<script>
+(function(){
+  var B='https://oscaralejandrojuarezleal-beep.github.io/stock-t24-apk/prueba/app/';
+  // Preferencias de las vistas viejas: ya no se usan
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('T24_TEMA_')===0)localStorage.removeItem(k);});}catch(e){}
+  window.t24TemaActual_=function(){return 'clasica';};
+  function soloAdmin(){try{var u=window.usuarioActivo||{};return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_()&&String(u.clave||u.usuario||'').trim().toUpperCase()==='ADMIN';}catch(e){return false;}}
+  // Lo que abre la app nueva está en GitHub: web/app/abrir.js
+  window.t24AbrirNueva_=function(tema){if(!soloAdmin())return;var s=document.createElement('script');s.src=(window.T24_NUEVA_BASE||B)+'abrir.js?t='+Date.now();s.setAttribute('data-tema',tema);s.onload=function(){s.remove();};s.onerror=function(){s.remove();alert('No se pudo abrir la app nueva. Revisá la conexión.');};document.head.appendChild(s);};
+  function pintar(){
+    var si=soloAdmin();
+    [document.querySelector('.app-sidebar-profile'),document.querySelector('#menuDropdownOriginal .t24-mobile-menu-context')].forEach(function(d){
+      if(!d)return;var box=d.querySelector('.t24-tema-box');
+      if(!si){if(box)box.remove();return;}
+      if(box)return;
+      box=document.createElement('div');box.className='t24-tema-box';box.style.width='100%';
+      box.innerHTML='<div class="t24-tema-titulo">APP NUEVA</div><div class="t24-tema-selector" role="group" aria-label="App nueva"><button type="button">Oscura</button><button type="button">Clara</button></div>';
+      Array.prototype.forEach.call(box.querySelectorAll('button'),function(b,i){b.onclick=function(e){e.stopPropagation();window.t24AbrirNueva_(i?'claro':'oscuro');};});
+      d.appendChild(box);
+    });
+  }
+  function envolver(nombre){var f=window[nombre];if(typeof f!=='function'||f.__t24Nueva)return;var n=function(){var r=f.apply(this,arguments);try{pintar();}catch(e){}return r;};n.__t24Nueva=true;window[nombre]=n;}
+  function enganchar(){envolver('aplicarPerfilVisual');envolver('mostrarLogin');try{pintar();}catch(e){}}
+  enganchar();document.addEventListener('DOMContentLoaded',enganchar);setTimeout(enganchar,1500);
+})();
+</script>
+
+<!-- kpi-indicadores (21/12/2026): indicadores de KPI separados como pidió Oscar.
+     ROTURAS: rotura operativa y rotura de estiba (bultos por mes), además del total que ya existía.
+     KXMIL: KXMIL CMQ (el de siempre), KXMIL operativa % y KXMIL estiba % (cada uno con su límite).
+     CONFIABILIDAD: una por depósito (Campana y Escobar 2), evolutivo mensual del año contra el anterior, + fidelidad.
+     FEFO: evolutivo del año tipo electrocardiograma, una línea por depósito, con el límite.
+     Los datos salen del mismo servidor de KPI (consultarPanelKpisV2App); el otro depósito se pide aparte y se guarda en memoria. -->
+<style id="t24-kpi-indicadores">
+#t24KpiExtra .card{border-radius:16px}
+#t24KpiExtra .t24k-nota{font-size:.8rem;opacity:.8;margin:0 0 6px}
+#t24KpiExtra .t24k-graf{position:relative;height:300px}
+</style>
+<script>
+(function(){
+  var MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  var DEPS=['CAMPANA','ESCOBAR 2'];
+  var DATA={},PIDIENDO={};
+  function cache(){return (typeof T24_KPIS_CACHE_!=='undefined'&&T24_KPIS_CACHE_)||window.T24_KPIS_CACHE_||null;}
+  function plug(){return (typeof T24_KPIS_LABELS_PLUGIN_!=='undefined'&&T24_KPIS_LABELS_PLUGIN_)?[T24_KPIS_LABELS_PLUGIN_]:[];}
+  function n(v){return v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);}
+  function pct(v){v=n(v);if(v===null)return null;return Math.abs(v)<=1.5?v*100:v;}
+  function val(id){var e=document.getElementById(id);return e?e.value:'';}
+  function req(dep){return {ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,anio:Number(val('kpisAnio')||new Date().getFullYear()),cantidadAnios:Number(val('kpisCantidadAnios')||2),tipoPeriodo:val('kpisTipoPeriodo'),fechaReferencia:val('kpisFechaReferencia')};}
+  function clave(dep){var r=req(dep);return [dep,r.anio,r.cantidadAnios,r.tipoPeriodo,r.fechaReferencia].join('|');}
+  function pedir(dep){
+    var k=clave(dep);if(DATA[k]||PIDIENDO[k])return;
+    if(typeof google==='undefined'||!google.script||!google.script.run)return;
+    PIDIENDO[k]=true;
+    google.script.run.withSuccessHandler(function(res){delete PIDIENDO[k];if(res&&res.status==='OK'){DATA[k]=res;try{dibujar();}catch(e){console.warn('KPI extra:',e);}}})
+      .withFailureHandler(function(){delete PIDIENDO[k];}).consultarPanelKpisV2App(req(dep));
+  }
+  function deDeposito(dep){var c=cache();if(c&&String(c.deposito||'').toUpperCase()===dep)return c;return DATA[clave(dep)]||null;}
+
+  var TARJETAS=[
+    ['kpisT24RotOp','Rotura operativa · bultos'],['kpisT24RotEst','Rotura de estiba · bultos'],
+    ['kpisT24KxOp','KXMIL operativa %'],['kpisT24KxEst','KXMIL estiba %'],
+    ['kpisT24ConfCam','Confiabilidad · Campana'],['kpisT24ConfEsc','Confiabilidad · Escobar 2'],
+    ['kpisT24FefoEcg','FEFO · evolutivo del año por depósito']];
+  function contenedor(){
+    var sec=document.getElementById('sec-kpis');if(!sec)return null;
+    var c=document.getElementById('t24KpiExtra');if(c)return c;
+    var ancla=document.getElementById('kpisChartRoturasBultos')||document.getElementById('kpisChartKxmil');if(!ancla)return null;
+    var fila=ancla.closest('.t24r-caja')||ancla.closest('.row')||ancla.closest('.card');if(!fila||!fila.parentNode)return null;
+    c=document.createElement('div');c.id='t24KpiExtra';c.className='row g-3 mb-3';
+    c.innerHTML=TARJETAS.map(function(t){return '<div class="col-12 col-xl-6"><div class="card shadow-sm border-0 h-100"><div class="card-body"><h6 class="fw-bold mb-1">'+t[1]+'</h6><p class="t24k-nota" id="'+t[0]+'Nota"></p><div class="t24k-graf"><canvas id="'+t[0]+'"></canvas></div></div></div></div>';}).join('');
+    fila.parentNode.insertBefore(c,fila.nextSibling);
+    return c;
+  }
+  function grafico(id,cfg,firma){var cv=document.getElementById(id);if(!cv||!window.Chart)return;if(cv.__firma===firma)return;cv.__firma=firma;var ch=Chart.getChart(cv);if(ch)ch.destroy();cfg.plugins=plug();cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},layout:{padding:{top:30,right:8,left:6}},plugins:{legend:{position:'bottom'}}},cfg.options||{});new Chart(cv,cfg);}
+  function nota(id,t){var e=document.getElementById(id+'Nota');if(e)e.textContent=t||'';}
+  function f2(v,d){return v===null||v===undefined?'—':Number(v).toFixed(d===undefined?2:d).replace('.',',');}
+  function fm(v){return v===null||v===undefined?'—':Math.round(v).toLocaleString('es-AR');}
+  function ultimo(arr){for(var i=arr.length-1;i>=0;i--)if(arr[i]!==null&&arr[i]!==undefined)return {i:i,v:arr[i]};return null;}
+
+  function roturas(c){
+    var r=c&&c.roturasInternas||{},fil=Array.isArray(r.data)?r.data:[],op=MES.map(function(){return null;}),es=op.slice(),pop=op.slice(),pes=op.slice(),lim=op.slice();
+    fil.forEach(function(x){var m=Number(x.mes||0);if(m<1||m>12)return;var s=Number(x.salidasMesBultos||0),o=Number(x.operativaBultos||0),e=Number(x.estibaBultos||0);if(!s&&!o&&!e)return;op[m-1]=o;es[m-1]=e;pop[m-1]=s?o/s*100:null;pes[m-1]=s?e/s*100:null;lim[m-1]=n(x.limiteValor)!==null?Number(x.limiteValor)*100:null;});
+    return {op:op,es:es,pop:pop,pes:pes,lim:lim};
+  }
+  function dibujar(){
+    var sec=document.getElementById('sec-kpis'),c=cache();if(!sec||!c)return;
+    if(!contenedor())return;
+    var dep=String(c.deposito||'').toUpperCase(),R=roturas(c),anio=String(c.anio||'');
+    // Roturas operativa / estiba (bultos)
+    var uo=ultimo(R.op),ue=ultimo(R.es);
+    nota('kpisT24RotOp',dep+' · '+anio+(uo?' · último mes '+MES[uo.i]+': '+fm(uo.v)+' bultos'+(R.pop[uo.i]!==null?' ('+f2(R.pop[uo.i],3)+' % de las salidas)':''):' · sin datos'));
+    nota('kpisT24RotEst',dep+' · '+anio+(ue?' · último mes '+MES[ue.i]+': '+fm(ue.v)+' bultos'+(R.pes[ue.i]!==null?' ('+f2(R.pes[ue.i],3)+' % de las salidas)':''):' · sin datos'));
+    grafico('kpisT24RotOp',{type:'bar',data:{labels:MES,datasets:[{label:'Operativa',data:R.op,backgroundColor:'#e0703a'}]},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'Bultos'}}}}},JSON.stringify(['o',dep,R.op]));
+    grafico('kpisT24RotEst',{type:'bar',data:{labels:MES,datasets:[{label:'Estiba',data:R.es,backgroundColor:'#7c5cd6'}]},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'Bultos'}}}}},JSON.stringify(['e',dep,R.es]));
+    // KXMIL operativa / estiba %
+    var ko=ultimo(R.pop),ke=ultimo(R.pes),li=ultimo(R.lim);
+    nota('kpisT24KxOp','Rotura operativa sobre las salidas del mes. '+(ko?'Último: '+MES[ko.i]+' '+f2(ko.v,3)+' %':'Sin datos')+(li?' · límite '+f2(li.v,3)+' %':''));
+    nota('kpisT24KxEst','Rotura de estiba sobre las salidas del mes. '+(ke?'Último: '+MES[ke.i]+' '+f2(ke.v,3)+' %':'Sin datos')+(li?' · límite '+f2(li.v,3)+' %':''));
+    var dsLim=function(){return {type:'line',label:'Límite',data:R.lim,borderColor:'#d62f3d',borderDash:[6,4],pointRadius:0,fill:false,mostrarNumero:false};};
+    grafico('kpisT24KxOp',{type:'bar',data:{labels:MES,datasets:[{label:'Operativa % KXMIL',data:R.pop,backgroundColor:'#e0703a',esPorcentaje:true},dsLim()]},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'%'}}}}},JSON.stringify(['ko',dep,R.pop,R.lim]));
+    grafico('kpisT24KxEst',{type:'bar',data:{labels:MES,datasets:[{label:'Estiba % KXMIL',data:R.pes,backgroundColor:'#7c5cd6',esPorcentaje:true},dsLim()]},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'%'}}}}},JSON.stringify(['ke',dep,R.pes,R.lim]));
+    // Confiabilidad por depósito (año actual contra los anteriores)
+    [['CAMPANA','kpisT24ConfCam'],['ESCOBAR 2','kpisT24ConfEsc']].forEach(function(p){
+      var d=deDeposito(p[0]);if(!d){pedir(p[0]);nota(p[1],'Cargando '+p[0]+'…');return;}
+      var r=d.confiabilidad||{},anios=(r.anios||[]).map(String),obj=pct(r.objetivo),ds=[];
+      anios.forEach(function(a){var s=(r.series&&r.series[a])||[];ds.push({label:a,data:MES.map(function(_,k){var x=s[k];return x?pct(x.confiabilidad):null;}),esPorcentaje:true});});
+      if(obj!==null)ds.push({type:'line',label:'Objetivo',data:MES.map(function(){return obj;}),borderColor:'#d62f3d',borderDash:[6,4],pointRadius:0,fill:false,mostrarNumero:false});
+      var act=ds.filter(function(x){return x.label===String(d.anio||anio);})[0]||ds[ds.length-(obj!==null?2:1)],u=act?ultimo(act.data):null;
+      nota(p[1],(u?'Último inventario: '+MES[u.i]+' '+f2(u.v)+' %':'Sin inventarios cargados')+(obj!==null?' · objetivo '+f2(obj)+' %':'')+(u&&obj!==null?' · '+(u.v>=obj?'cumple':'por debajo del objetivo'):''));
+      grafico(p[1],{type:'bar',data:{labels:MES,datasets:ds},options:{scales:{y:{title:{display:true,text:'%'}}}}},JSON.stringify([p[0],ds.map(function(x){return x.data;})]));
+    });
+    // FEFO tipo electrocardiograma por depósito
+    var lineas=[],maxS=0,lim=null,res=[];
+    DEPS.forEach(function(dp,k){var d=deDeposito(dp);if(!d){pedir(dp);return;}var fe=d.fefo||{};if(fe.status!=='OK')return;var sem=fe.semanas||[];lim=lim===null?n(fe.limite):lim;sem.forEach(function(w){maxS=Math.max(maxS,Number(w.semana)||0);});
+      var por={};sem.forEach(function(w){por[Number(w.semana)]=n(w.porcentaje);});
+      lineas.push({dep:dp,por:por,color:k?'#7c5cd6':'#0ea5b7'});var x=fe.resumen||{};res.push(dp+': acumulado '+(n(x.ytd)!==null?f2(n(x.ytd))+' %':'—'));});
+    var lab=[];for(var s=1;s<=maxS;s++)lab.push('S'+s);
+    var dsF=lineas.map(function(l){return {type:'line',label:l.dep,data:lab.map(function(_,i){var v=l.por[i+1];return v===undefined?null:v;}),borderColor:l.color,backgroundColor:l.color,borderWidth:1.8,tension:0,pointRadius:0,pointHoverRadius:4,spanGaps:true,fill:false,mostrarNumero:false,t24Ecg:true};});
+    if(lim!==null&&lab.length)dsF.push({type:'line',label:'Límite',data:lab.map(function(){return lim;}),borderColor:'#d62f3d',borderDash:[6,4],pointRadius:0,fill:false,mostrarNumero:false});
+    nota('kpisT24FefoEcg',lab.length?'Error de rotación de cada semana a lo largo del año. '+res.join(' · ')+(lim!==null?' · límite '+f2(lim)+' % (sobre el acumulado)':''):'Cargando FEFO de los dos depósitos…');
+    grafico('kpisT24FefoEcg',{type:'line',data:{labels:lab,datasets:dsF},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'%'}},x:{ticks:{autoSkip:true,maxTicksLimit:13,maxRotation:0}}}}},JSON.stringify(dsF.map(function(x){return x.data;})));
+    // En vistas modernas, se ocultan los gráficos que quedaron repartidos en estos
+    ['kpisChartConfiabilidad','kpisChartRoturasKxmil','kpisChartFefo'].forEach(function(id){var cv=document.getElementById(id);if(!cv)return;var col=cv.closest('[class*="col-"]')||cv.closest('.card');if(col&&!col.closest('#t24KpiExtra')&&!col.closest('.t24r-caja'))col.classList.add('t24-kpi-oculto');});
+    if(window.T24Ronda&&T24Ronda.revisar)setTimeout(T24Ronda.revisar,60);
+  }
+  function envolver(){var f0=window.kpisRenderTodo_;if(typeof f0!=='function'||f0.__t24ki)return;var w=function(){var r=f0.apply(this,arguments);try{dibujar();}catch(e){console.warn('KPI extra:',e);}return r;};w.__t24ki=true;window.kpisRenderTodo_=w;}
+  envolver();document.addEventListener('DOMContentLoaded',envolver);setTimeout(envolver,1500);setTimeout(envolver,5000);
+  setInterval(function(){var s=document.getElementById('sec-kpis');if(s&&s.classList.contains('activa')){envolver();try{dibujar();}catch(e){}}},4000);
+  window.T24KpiExtra={dibujar:dibujar};
+})();
+</script>
+
+<!-- despacho-rotor.html (21/12/2026) · MODO NUEVO de precarga de despacho, a prueba (todos los usuarios).
+     Paso 1: se carga sólo código + pallets y/o bultos; la app valida la descripción con el maestro local.
+     Paso 2: la precarga de siempre, pero los códigos van en una rueda (rotor): se ve uno por vez, se gira con flechas,
+     deslizando o tocando otro. Cada código en verde si lo preparado coincide con lo pedido; si no, naranja con
+     "faltan / sobran". Cartel en el centro con el estado general. Se puede confirmar igual y agregar códigos.
+     Guarda exactamente como la precarga actual (usa el mismo módulo Despachos). No toca el modo de siempre. -->
+<style id="t24-despacho-rotor">
+.t24dr-fondo{position:fixed;inset:0;z-index:2000;background:rgba(6,14,24,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
+.t24dr-caja{width:min(640px,100%);background:#fff;border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);overflow:hidden;color:#14243a}
+.t24dr-cab{padding:16px 18px 10px;border-bottom:1px solid #e3ebf0}
+.t24dr-dt{padding:12px 18px 4px;display:grid;gap:4px}.t24dr-dt label{font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.t24dr-dt input{font-size:1.25rem;font-weight:800;padding:8px 12px;border-radius:10px;border:2px solid #9fd8cf;max-width:260px}
+.t24dr-dt input.falta{border-color:#e0a83a}.t24dr-dt small{font-size:.72rem;opacity:.75}
+.t24dr-cab h3{margin:0;font-size:1.1rem;font-weight:800;letter-spacing:-.01em}
+.t24dr-cab p{margin:4px 0 0;font-size:.8rem;color:#5f7284}
+.t24dr-lista{padding:10px 14px;display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto}
+.t24dr-fila{display:grid;grid-template-columns:1.1fr .7fr .7fr auto;gap:6px;align-items:center;border:1.5px solid #e3ebf0;border-radius:14px;padding:8px 8px 6px;transition:border-color .2s,background .2s}
+.t24dr-fila.ok{border-color:#9fd9c3;background:#f3fbf8}
+.t24dr-fila.mal{border-color:#f2b3a8;background:#fff6f4}
+.t24dr-fila input{border:1.5px solid #d6e2ea;border-radius:10px;padding:7px 9px;font-weight:700;font-size:.95rem;width:100%;min-width:0}
+.t24dr-fila input:focus{outline:0;border-color:#0d7a66;box-shadow:0 0 0 3px rgba(13,122,102,.15)}
+.t24dr-fila label{font-size:.62rem;font-weight:800;letter-spacing:.08em;color:#6a7f90;display:block;margin:0 0 2px 2px}
+.t24dr-fila .t24dr-x{border:0;background:#eef3f6;border-radius:9px;width:32px;height:32px;font-weight:900;color:#6a7f90;align-self:end}
+.t24dr-desc{grid-column:1/-1;font-size:.78rem;padding:1px 3px 2px;color:#5f7284;min-height:1.1em}
+.t24dr-fila.ok .t24dr-desc{color:#0b6b56;font-weight:700}
+.t24dr-fila.mal .t24dr-desc{color:#b3412f;font-weight:700}
+.t24dr-pie{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px 16px;border-top:1px solid #e3ebf0;background:#f8fbfc}
+.t24dr-pie button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:.88rem}
+.t24dr-b-sec{background:#eef3f6;color:#26394b}
+.t24dr-b-pri{background:linear-gradient(135deg,#15997d,#0b6b56);color:#fff;flex:1;box-shadow:0 8px 18px -8px rgba(11,107,86,.6)}
+.t24dr-b-pri:disabled{opacity:.45}
+.t24dr-pienav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.35)}.t24dr-pienav button{border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#eef3f6;color:#26394b}.t24dr-pienav span{font-size:.78rem;font-weight:800;opacity:.7}
+.t24dr-resumen{font-size:.78rem;color:#5f7284;padding:0 16px 10px}
+
+/* ---------- Rotor dentro del módulo Despachos ---------- */
+.t24dr-rotor{border:1px solid #dfe8ee;border-radius:18px;padding:10px 10px 12px;margin-bottom:12px;background:radial-gradient(ellipse at 50% 40%,rgba(21,153,125,.07),transparent 60%),#fbfdfe;position:relative;overflow:hidden}
+.t24dr-escena{position:relative;height:148px;perspective:1000px;touch-action:pan-y;user-select:none}
+.t24dr-piso{position:absolute;left:8%;right:8%;top:56%;height:70px;border:1px solid rgba(21,153,125,.22);border-radius:50%;pointer-events:none}
+.t24dr-piso:after{content:"";position:absolute;inset:10px 7%;border:1px dashed rgba(21,153,125,.16);border-radius:50%}
+.t24dr-mini{position:absolute;left:50%;top:50%;width:178px;height:118px;border-radius:16px;padding:10px 12px;border:1.5px solid #d6e2ea;background:#fff;box-shadow:0 12px 28px -12px rgba(20,40,60,.35);transition:transform .55s cubic-bezier(.2,.75,.2,1),opacity .3s,border-color .3s;cursor:pointer;text-align:left;overflow:hidden;backface-visibility:hidden}
+.t24dr-mini .c{font-size:1.05rem;font-weight:900;letter-spacing:-.01em}
+.t24dr-mini .d{font-size:.68rem;color:#5f7284;line-height:1.2;height:2.4em;overflow:hidden}
+.t24dr-mini .e{margin-top:6px;font-size:.72rem;font-weight:800;border-radius:8px;padding:3px 7px;display:inline-block}
+.t24dr-mini.ok{border-color:#2fb48f}.t24dr-mini.ok .e{background:#e2f6ee;color:#0b6b56}
+.t24dr-mini.falta{border-color:#f0a24b}.t24dr-mini.falta .e{background:#fff1df;color:#a2550c}
+.t24dr-mini.error{border-color:#e46b5a}.t24dr-mini.error .e{background:#fde8e5;color:#a8331f}
+.t24dr-mini.frente{box-shadow:0 18px 40px -14px rgba(20,40,60,.45),0 0 0 4px rgba(21,153,125,.10)}
+.t24dr-mini.frente.falta{box-shadow:0 18px 40px -14px rgba(20,40,60,.45),0 0 0 4px rgba(240,162,75,.16)}
+.t24dr-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
+.t24dr-nav button{border:1px solid #d6e2ea;background:#fff;border-radius:11px;width:38px;height:34px;font-size:1.2rem;font-weight:800;color:#26394b}
+.t24dr-puntos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:70%}
+.t24dr-puntos i{width:9px;height:9px;border-radius:9px;background:#c9d5de;cursor:pointer;transition:width .25s}
+.t24dr-puntos i.ok{background:#2fb48f}.t24dr-puntos i.falta{background:#f0a24b}.t24dr-puntos i.error{background:#e46b5a}
+.t24dr-puntos i.on{width:24px}
+.t24dr-cartel{margin:10px auto 0;max-width:560px;text-align:center;border-radius:14px;padding:9px 12px;font-weight:800;font-size:.86rem;line-height:1.35}
+.t24dr-cartel.ok{background:#e2f6ee;color:#0b6b56;border:1px solid #9fd9c3}
+.t24dr-cartel.falta{background:#fff4e6;color:#8f4a07;border:1px solid #f5c992}
+.t24dr-cartel small{display:block;font-weight:700;opacity:.85;margin-top:2px}
+.t24dr-cartel button{border:0;background:transparent;text-decoration:underline;font-weight:800;color:inherit;padding:0 3px}
+.t24dr-acc{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.t24dr-acc button{border:1px solid #cfe0d9;background:#fff;border-radius:10px;padding:6px 11px;font-weight:800;font-size:.78rem;color:#0b6b56}
+.t24dr-agregar{display:none;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.t24dr-agregar.on{display:flex}
+.t24dr-agregar input{width:96px;border:1.5px solid #d6e2ea;border-radius:10px;padding:6px 8px;font-weight:700}
+/* En modo rotor se ve un solo código por vez */
+#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item]{display:none}
+#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item].t24dr-activo{display:block;animation:t24drEntra .35s ease-out}
+#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item].t24dr-activo.ok{border:2px solid #2fb48f!important}
+#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item].t24dr-activo.falta{border:2px solid #f0a24b!important}
+#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item].t24dr-activo.error{border:2px solid #e46b5a!important}
+@keyframes t24drEntra{from{opacity:0;transform:perspective(900px) rotateY(var(--t24dr-giro,12deg)) translateX(var(--t24dr-desde,24px))}to{opacity:1;transform:none}}
+.t24dr-franja{border-radius:12px;padding:8px 10px;margin:-4px 0 10px;font-size:.82rem;font-weight:700;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.t24dr-franja b{display:block;font-size:.95rem}
+.t24dr-franja span{font-size:.62rem;letter-spacing:.08em;color:#5f7284;font-weight:800}
+.t24dr-franja.ok{background:#e9f8f2}.t24dr-franja.falta{background:#fff4e6}.t24dr-franja.error{background:#fdecea}
+.t24dr-franja .dif.ok{color:#0b6b56}.t24dr-franja .dif.falta{color:#a2550c}
+.t24dr-boton-nuevo{background:linear-gradient(135deg,#15997d,#0b6b56)!important;color:#fff!important;border:0!important}
+@media(max-width:520px){.t24dr-mini{width:150px;height:112px;padding:9px 10px}.t24dr-escena{height:140px}.t24dr-fila{grid-template-columns:1fr .75fr .75fr auto}}
+@media(prefers-reduced-motion:reduce){.t24dr-mini{transition:none}#despachoIngresoModulo.t24dr-on #diContenedorItems>[data-di-item].t24dr-activo{animation:none}}
+html[data-t24-tema="oscura"] .t24dr-caja{background:#0f1d2c;color:#e6f0f7}
+html[data-t24-tema="oscura"] .t24dr-cab,html[data-t24-tema="oscura"] .t24dr-pie{border-color:#26394b;background:#0f1d2c}
+html[data-t24-tema="oscura"] .t24dr-fila{border-color:#2a3f52;background:#132638}
+html[data-t24-tema="oscura"] .t24dr-fila input{background:#0b1726;color:#e6f0f7;border-color:#2f465a}
+html[data-t24-tema="oscura"] .t24dr-rotor{background:radial-gradient(ellipse at 50% 40%,rgba(110,231,224,.07),transparent 60%),#0f1d2c;border-color:#26394b}
+html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav button,html[data-t24-tema="oscura"] .t24dr-acc button{background:#152639;color:#e6f0f7}
+</style>
+<script>
+(function(){
+  var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var N=function(v){var n=Number(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>0?n:0;};
+  function esAdmin(){try{return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_();}catch(e){return false;}}
+  function maestro(){try{return typeof diLeerMaestroLocal_==='function'?diLeerMaestroLocal_():JSON.parse(localStorage.getItem('baseDatosMaestro')||'{}');}catch(e){return {};}}
+  function art(c){var m=maestro()[String(c||'').trim()];if(!m)return null;var bpp=Math.round(Number(m.bpp||m.bultosPorPallet||m.cantPorPallet||m.cantP)||0);return {descripcion:String(m.descripcion||''),bpp:bpp};}
+  function cant(total,bpp){return typeof diCantidadTexto_==='function'?diCantidadTexto_(total,bpp):(Math.round(total)+' bultos');}
+  var R=window.T24DR={activo:false,pedido:[],idx:0};
+
+  // ---------------- PASO 1: código + cantidad, con validación de descripción ----------------
+  // 22/12/2026: la DT del rotor se controla igual que en la carga de siempre (viajes locales + índice rápido de DT).
+  function dtExiste(dt){
+    dt=String(dt||'').replace(/\D/g,'');if(!dt)return [];
+    try{var dep=typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'';var m=new Map();
+      if(typeof t24DTEntradasLocales_==='function')t24DTEntradasLocales_(dt,dep).forEach(function(x){m.set(String(x.viajeId),x);});
+      if(typeof T24_DT_RAPIDO_!=='undefined'){if(T24_DT_RAPIDO_.deposito!==dep&&!T24_DT_RAPIDO_.cargando&&typeof t24DTPrepararIndice_==='function'){try{t24DTPrepararIndice_(false);}catch(e){}}
+        if(T24_DT_RAPIDO_.listo===true&&T24_DT_RAPIDO_.deposito===dep)(T24_DT_RAPIDO_.indice[dt]||[]).forEach(function(x){if(x&&x.viajeId)m.set(String(x.viajeId),x);});}
+      return Array.from(m.values());}catch(e){return [];}
+  }
+  window.t24RotorDtExiste_=dtExiste;
+  window.t24RotorDtAviso_=function(input,id,lista){
+    var av=document.getElementById(id);if(!av){av=document.createElement('div');av.id=id;av.style.cssText='font-size:.8rem;font-weight:800;margin-top:4px';input.insertAdjacentElement('afterend',av);}
+    av.replaceChildren();if(!lista.length){av.style.display='none';return;}
+    av.style.display='';av.style.color='#b3412f';
+    var v=lista[0];av.appendChild(document.createTextNode(lista.length>1?'⚠️ DT DUPLICADA: ya hay '+lista.length+' viajes con esta DT. ':'⚠️ ESTA DT YA ESTÁ CARGADA — '+String(v.tipo||'')+(v.estado?' / '+v.estado:'')+' '));
+    if(lista.length===1&&typeof t24ViajeEditorAbrirViajeId_==='function'){var b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm ms-1';b.textContent='Abrir viaje';
+      b.onclick=function(){var fo=input.closest('.t24dr-fondo,.t24ri-fondo');if(fo)fo.remove();t24ViajeEditorAbrirViajeId_(String(v.viajeId),typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'',true);};av.appendChild(b);}
+  };
+  function abrirPaso1(){
+    // 22/12/2026: abrir desde el botón empieza limpio (no trae la DT ni los códigos del despacho anterior). "Volver al paso 1" sí conserva.
+    if(!R.volver){R.dt='';R.nCods='';R.pedido=[];}
+    var tipo=String((document.getElementById('cmbTipoMov')||{}).value||'').trim().toUpperCase();
+    if(tipo!=='EGRESO'){if(typeof movT24AvisoIE_==='function')movT24AvisoIE_('El despacho rotor está disponible solamente para EGRESO.');return;}
+    cerrarPaso1();
+    var f=document.createElement('div');f.className='t24dr-fondo';f.id='t24drPaso1';
+    f.innerHTML='<div class="t24dr-caja" role="dialog" aria-modal="true" aria-labelledby="t24drTit"><div class="t24dr-cab"><h3 id="t24drTit">🎯 Despacho rotor · Paso 1</h3><p>Cargá el código y cuánto sale: pallets, bultos o ambos. La app te muestra la descripción para confirmar que es el producto correcto.</p></div>'+
+      '<div class="t24dr-dt"><label for="t24drDt">DT <b>(obligatoria)</b></label><input id="t24drDt" inputmode="numeric" autocomplete="off" placeholder="Número de DT" value="'+E(R.dt||'')+'"><small>Con la DT y los productos alcanza. Patente, OL y destino se pueden completar después desde Viajes pendientes.</small></div>'+
+      '<div class="t24dr-dt"><label for="t24drNCods">CANTIDAD DE CÓDIGOS</label><input id="t24drNCods" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="Ej: 5" value="'+(R.nCods?E(R.nCods):'')+'"><small>Poné cuántos códigos tiene el pedido y se arman las líneas solas. Con ＋ Código o ✕ podés ajustar.</small></div>'+
+      '<div class="t24dr-lista" id="t24drLista"></div><div class="t24dr-resumen" id="t24drRes"></div>'+
+      '<div class="t24dr-pie"><button type="button" class="t24dr-b-sec" id="t24drMas">＋ Código</button><button type="button" class="t24dr-b-sec" id="t24drCancelar">Cancelar</button><button type="button" class="t24dr-b-pri" id="t24drSeguir">Continuar a la precarga ›</button></div></div>';
+    document.body.appendChild(f);
+    f.querySelector('#t24drMas').onclick=function(){fila();};
+    f.querySelector('#t24drDt').addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'');validar();});
+    f.querySelector('#t24drDt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drNCods').focus();}});
+    var nIn=f.querySelector('#t24drNCods');
+    nIn.addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'').slice(0,2);ajustarFilas(Number(this.value)||0);});
+    nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var c=document.querySelector('#t24drLista .t24dr-cod');if(c)c.focus();}});
+    f.querySelector('#t24drCancelar').onclick=cerrarPaso1;
+    f.querySelector('#t24drSeguir').onclick=continuar;
+    (R.pedido.length&&R.volver?R.pedido:[{}]).forEach(function(p){fila(p);});
+    R.volver=false;validar();
+  }
+  // 22/12/2026: la cantidad de códigos arma las líneas sola. Agrega las que faltan; si se baja el número, solo saca
+  // líneas vacías del final (nunca borra lo ya cargado).
+  function ajustarFilas(n){
+    var l=document.getElementById('t24drLista');if(!l||!n)return validar();
+    n=Math.min(n,60);R.nCods=n;
+    while(l.children.length<n)fila({},true);
+    for(var i=l.children.length-1;i>=0&&l.children.length>n;i--){var d=l.children[i];if(!String(d.querySelector('.t24dr-cod').value||'').trim()&&!String(d.querySelector('.t24dr-pal').value||'').trim()&&!String(d.querySelector('.t24dr-bul').value||'').trim())d.remove();}
+    validar();
+  }
+  function cerrarPaso1(){var f=document.getElementById('t24drPaso1');if(f)f.remove();}
+  function fila(p,sinFoco){
+    p=p||{};var l=document.getElementById('t24drLista');if(!l)return;
+    var d=document.createElement('div');d.className='t24dr-fila';
+    d.innerHTML='<div><label>CÓDIGO</label><input class="t24dr-cod" inputmode="numeric" autocomplete="off" value="'+E(p.codigo||'')+'"></div><div><label>PALLETS</label><input class="t24dr-pal" inputmode="decimal" value="'+E(p.pal||'')+'"></div><div><label>BULTOS</label><input class="t24dr-bul" inputmode="numeric" value="'+E(p.bul||'')+'"></div><button type="button" class="t24dr-x" title="Quitar">✕</button><div class="t24dr-desc"></div>';
+    l.appendChild(d);
+    d.querySelector('.t24dr-cod').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');validar();});
+    d.querySelectorAll('.t24dr-pal,.t24dr-bul').forEach(function(i){i.addEventListener('input',validar);});
+    d.querySelector('.t24dr-cod').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();d.querySelector('.t24dr-pal').focus();}});
+    d.querySelector('.t24dr-bul').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var sig=d.nextElementSibling;if(sig)sig.querySelector('.t24dr-cod').focus();else fila();}});
+    d.querySelector('.t24dr-x').onclick=function(){d.remove();if(!l.children.length)fila();validar();};
+    if(!p.codigo&&!sinFoco)setTimeout(function(){try{d.querySelector('.t24dr-cod').focus();}catch(e){}},30);
+    validar();
+  }
+  function leerFilas(){
+    var out=[];document.querySelectorAll('#t24drLista .t24dr-fila').forEach(function(d){
+      var c=d.querySelector('.t24dr-cod').value.trim(),pal=N(d.querySelector('.t24dr-pal').value),bul=N(d.querySelector('.t24dr-bul').value);
+      out.push({el:d,codigo:c,pal:pal,bul:bul});});return out;
+  }
+  function validar(){
+    var filas=leerFilas(),ok=0,mal=0,vistos={},totPal=0;
+    filas.forEach(function(f){
+      var d=f.el,desc=d.querySelector('.t24dr-desc');d.classList.remove('ok','mal');
+      if(!f.codigo){desc.textContent='';return;}
+      var a=art(f.codigo);
+      if(!a){d.classList.add('mal');desc.textContent='✖ No encontré el código '+f.codigo+' en el maestro.';mal++;return;}
+      if(vistos[f.codigo]){d.classList.add('mal');desc.textContent='✖ El código '+f.codigo+' está repetido: sumá la cantidad en una sola línea.';mal++;return;}
+      vistos[f.codigo]=true;
+      var tot=Math.round(f.pal*(a.bpp||0)+f.bul);
+      if(!tot){d.classList.add('mal');desc.textContent='✔ '+a.descripcion+' · falta la cantidad';mal++;return;}
+      d.classList.add('ok');totPal+=a.bpp?tot/a.bpp:0;
+      desc.textContent='✔ '+a.descripcion+' · '+cant(tot,a.bpp)+(a.bpp?' ('+a.bpp+' bultos por pallet)':'');ok++;
+    });
+    var r=document.getElementById('t24drRes');if(r)r.textContent=ok?ok+' código'+(ok>1?'s':'')+' listo'+(ok>1?'s':'')+' · ≈ '+(Math.round(totPal*10)/10).toLocaleString('es-AR')+' pallets en total'+(mal?' · '+mal+' con algo para revisar':''):'';
+    var dtEl=document.getElementById('t24drDt'),dtOk=!!(dtEl&&String(dtEl.value||'').trim());if(dtEl)dtEl.classList.toggle('falta',!dtOk);
+    if(r&&ok&&!dtOk)r.textContent+=' · falta la DT';var dtRep=dtOk?dtExiste(dtEl.value):[];if(dtEl){window.t24RotorDtAviso_(dtEl,'t24drDtAviso',dtRep);if(dtRep.length)dtEl.classList.add('falta');}if(r&&dtRep.length)r.textContent=(r.textContent?r.textContent+' · ':'')+'la DT ya está cargada';
+    var nEl=document.getElementById('t24drNCods'),nEsp=Number(nEl&&nEl.value)||0,cargados=filas.filter(function(x){return x.codigo;}).length,difN=nEsp&&cargados!==nEsp;
+    if(nEl)nEl.classList.toggle('falta',!!difN);
+    if(r&&difN)r.textContent=(r.textContent?r.textContent+' · ':'')+'cargaste '+cargados+' de '+nEsp+' códigos';
+    var b=document.getElementById('t24drSeguir');if(b)b.disabled=!ok||mal>0||!dtOk||!!difN||dtRep.length>0;
+  }
+  function continuar(){
+    var ped=[];leerFilas().forEach(function(f){if(!f.codigo)return;var a=art(f.codigo);if(!a)return;ped.push({codigo:f.codigo,pal:f.pal,bul:f.bul,bpp:a.bpp,descripcion:a.descripcion,total:Math.round(f.pal*(a.bpp||0)+f.bul)});});
+    if(!ped.length)return;
+    var dtv=String((document.getElementById('t24drDt')||{}).value||'').trim();if(!dtv)return;R.dt=dtv;
+    if(typeof diHayCambios_==='function'&&diHayCambios_()){if(!confirm('Hay una precarga de despacho sin guardar. Si seguís se reemplaza por esta. ¿Continuar?'))return;}
+    cerrarPaso1();R.pedido=ped;R.idx=0;R.activo=true;
+    if(typeof movAbrirSugerirDespacho_!=='function'){alert('No se encontró el menú Despachos.');return;}
+    movAbrirSugerirDespacho_();
+    setTimeout(cargarEnModulo,250);
+  }
+  function cargarEnModulo(){
+    var cont=document.getElementById('diContenedorItems');if(!cont)return;
+    try{DI_ITEMS={};DI_SECUENCIA=0;}catch(e){}
+    R.prev={};R.todoOk=false;
+    cont.replaceChildren();
+    R.pedido.forEach(function(p){diAgregarItem();var t=cont.lastElementChild,i=t&&t.querySelector('.di-codigo');if(i)i.value=p.codigo;if(t)t.dataset.t24drCodigo=p.codigo;});
+    montarRotor();
+    var pdt=document.getElementById('diPlanDt');if(pdt&&R.dt){pdt.value=R.dt;try{pdt.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
+    if(typeof diBuscarTodos==='function')diBuscarTodos();
+  }
+
+  // ---------------- PASO 2: rotor ----------------
+  function modulo(){return document.getElementById('despachoIngresoModulo');}
+  function tarjetas(){var c=document.getElementById('diContenedorItems');return c?Array.prototype.slice.call(c.querySelectorAll(':scope>[data-di-item]')):[];}
+  function codigoDe(t){var i=t.querySelector('.di-codigo');return String((i&&i.value)||t.dataset.t24drCodigo||'').trim();}
+  function estadoDe(t){
+    var uid=t.dataset.diUid,item=(typeof DI_ITEMS!=='undefined'&&DI_ITEMS[uid])||null,c=codigoDe(t);
+    var p=R.pedido.find(function(x){return x.codigo===c;})||null,a=art(c),bpp=(item&&item.bpp)||(p&&p.bpp)||(a&&a.bpp)||0;
+    var prep=0;((item&&item.posiciones)||[]).forEach(function(pos){var d=(Number(pos.totalOriginal)||0)-(Number(pos.totalFinal)||0);if(d>0)prep+=d;});
+    var ped=p?p.total:0,dif=Math.round(prep-ped);
+    var st=item&&item.error?'error':(!c?'error':(p&&dif===0&&ped>0?'ok':'falta'));
+    var txt;if(item&&item.error)txt=item.error;else if(!p)txt=prep?'Sin pedido · preparado '+cant(prep,bpp):'Sin pedido';else if(dif===0)txt='✔ Completo';else if(dif<0)txt='Faltan '+cant(-dif,bpp);else txt='Sobran '+cant(dif,bpp);
+    return {codigo:c,desc:(item&&item.descripcion)||(p&&p.descripcion)||(a&&a.descripcion)||'',st:st,txt:txt,ped:ped,prep:prep,dif:dif,bpp:bpp,p:p};
+  }
+  function montarRotor(){
+    var m=modulo(),cont=document.getElementById('diContenedorItems');if(!m||!cont)return;
+    m.classList.add('t24dr-on');
+    var r=document.getElementById('t24drRotor');
+    if(!r){r=document.createElement('div');r.id='t24drRotor';r.className='t24dr-rotor';cont.parentNode.insertBefore(r,cont);
+      r.innerHTML='<div class="t24dr-escena" id="t24drEscena"><div class="t24dr-piso"></div></div><div class="t24dr-nav"><button type="button" id="t24drAnt" aria-label="Código anterior">‹</button><div class="t24dr-puntos" id="t24drPuntos"></div><button type="button" id="t24drSig" aria-label="Código siguiente">›</button></div>'+
+        '<div class="t24dr-cartel" id="t24drCartel"></div><div class="t24dr-acc"><button type="button" id="t24drMasCod">＋ Agregar código</button><button type="button" id="t24drEditar">✎ Volver al paso 1</button></div>'+
+        '<div class="t24dr-agregar" id="t24drAgregar"><input id="t24drNCod" placeholder="Código" inputmode="numeric"><input id="t24drNPal" placeholder="Pallets" inputmode="decimal"><input id="t24drNBul" placeholder="Bultos" inputmode="numeric"><button type="button" id="t24drNOk" class="t24dr-b-pri" style="flex:0;border:0;border-radius:10px;padding:6px 12px">Agregar</button><div id="t24drNDesc" class="small w-100 text-center"></div></div>';
+      r.querySelector('#t24drAnt').onclick=function(){ir(R.idx-1,-1);};
+      r.querySelector('#t24drSig').onclick=function(){ir(R.idx+1,1);};
+      r.querySelector('#t24drMasCod').onclick=function(){r.querySelector('#t24drAgregar').classList.toggle('on');try{r.querySelector('#t24drNCod').focus();}catch(e){}};
+      r.querySelector('#t24drEditar').onclick=function(){R.volver=true;sincronizarPedidoDesdeTarjetas();abrirPaso1();};
+      var nc=r.querySelector('#t24drNCod');nc.addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');var a=art(this.value);r.querySelector('#t24drNDesc').textContent=this.value?(a?'✔ '+a.descripcion:'✖ No está en el maestro'):'';});
+      r.querySelector('#t24drNOk').onclick=agregarCodigo;
+      var esc=r.querySelector('#t24drEscena'),sw=null;
+      esc.addEventListener('pointerdown',function(e){sw={x:e.clientX,y:e.clientY};});
+      esc.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.2){R.saltarClick=true;ir(R.idx+(dx<0?1:-1),dx<0?1:-1);setTimeout(function(){R.saltarClick=false;},250);}});
+    }
+    refrescar(true);
+    setTimeout(function(){try{r.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}},400);
+  }
+  function agregarCodigo(){
+    var r=document.getElementById('t24drRotor');var c=r.querySelector('#t24drNCod').value.trim(),pal=N(r.querySelector('#t24drNPal').value),bul=N(r.querySelector('#t24drNBul').value),a=art(c);
+    if(!a){r.querySelector('#t24drNDesc').textContent='✖ No está en el maestro';return;}
+    if(R.pedido.some(function(p){return p.codigo===c;})){r.querySelector('#t24drNDesc').textContent='✖ Ese código ya está: giralo y ajustá ahí';return;}
+    var tot=Math.round(pal*(a.bpp||0)+bul);if(!tot){r.querySelector('#t24drNDesc').textContent='✖ Falta la cantidad';return;}
+    R.pedido.push({codigo:c,pal:pal,bul:bul,bpp:a.bpp,descripcion:a.descripcion,total:tot});
+    diAgregarItem();var cont=document.getElementById('diContenedorItems'),t=cont.lastElementChild,i=t&&t.querySelector('.di-codigo');
+    if(i){i.value=c;t.dataset.t24drCodigo=c;if(typeof diBuscarCodigoEnter_==='function')diBuscarCodigoEnter_(i);}
+    ['#t24drNCod','#t24drNPal','#t24drNBul'].forEach(function(s){r.querySelector(s).value='';});r.querySelector('#t24drNDesc').textContent='';r.querySelector('#t24drAgregar').classList.remove('on');
+    R.idx=tarjetas().length-1;refrescar(true,1);
+  }
+  function sincronizarPedidoDesdeTarjetas(){
+    // al volver al paso 1, conserva el pedido y suma códigos agregados a mano en las tarjetas
+    tarjetas().forEach(function(t){var c=codigoDe(t);if(c&&!R.pedido.some(function(p){return p.codigo===c;})){var a=art(c);if(a)R.pedido.push({codigo:c,pal:0,bul:0,bpp:a.bpp,descripcion:a.descripcion,total:0});}});
+  }
+  function ir(i,dir){var n=tarjetas().length;if(!n)return;R.idx=((i%n)+n)%n;refrescar(true,dir||0);}
+  function refrescar(forzarTarjeta,dir){
+    var m=modulo();if(!R.activo||!m||!m.classList.contains('t24dr-on'))return;
+    var ts=tarjetas(),n=ts.length,esc=document.getElementById('t24drEscena'),pts=document.getElementById('t24drPuntos');if(!esc||!pts)return;
+    if(R.idx>=n)R.idx=Math.max(0,n-1);
+    var est=ts.map(estadoDe);
+    // mini tarjetas en círculo
+    var minis=esc.querySelectorAll('.t24dr-mini');
+    if(minis.length!==n){esc.querySelectorAll('.t24dr-mini').forEach(function(x){x.remove();});
+      for(var k=0;k<n;k++){var b=document.createElement('button');b.type='button';b.className='t24dr-mini';(function(j){b.onclick=function(){if(!R.saltarClick)ir(j,j>R.idx?1:-1);};})(k);esc.appendChild(b);}minis=esc.querySelectorAll('.t24dr-mini');}
+    var w=esc.clientWidth||360,chico=w<520,radio=chico?Math.min(w*.46,190):Math.min(w*.36,320),cw=chico?150:178;
+    minis.forEach(function(b,i){var e=est[i],d=(i-R.idx+n)%n;if(d>n/2)d-=n;var frente=d===0,lado=Math.abs(d)===1,a=d*Math.PI/3,x=radio*Math.sin(a),z=-radio*(1-Math.cos(a)),xs=frente?0:lado?Math.sign(d)*Math.max(Math.abs(x),cw*.62):x;
+      b.className='t24dr-mini '+e.st+(frente?' frente':'');
+      b.style.transform='translate(-50%,-50%) translate3d('+xs.toFixed(1)+'px,'+(frente?0:8)+'px,'+z.toFixed(1)+'px) rotateY('+(-d*(chico?28:34))+'deg) scale('+(frente?1:lado?.84:.62)+')';
+      b.style.opacity=frente?1:lado?.9:0;b.style.zIndex=frente?10:lado?5:1;b.style.pointerEvents=frente||lado?'auto':'none';
+      var html='<div class="c">'+E(e.codigo||'—')+'</div><div class="d">'+E(e.desc)+'</div><div class="e">'+E(e.txt)+'</div>';if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute('aria-label',(e.codigo||'')+' '+e.txt);});
+    // puntos
+    var ph=est.map(function(e,i){return '<i class="'+e.st+(i===R.idx?' on':'')+'" data-i="'+i+'" title="'+E(e.codigo+' · '+e.txt)+'"></i>';}).join('');
+    if(pts.innerHTML!==ph){pts.innerHTML=ph;pts.querySelectorAll('i').forEach(function(x){x.onclick=function(){ir(Number(x.dataset.i),0);};});}
+    // cartel central
+    var ok=est.filter(function(e){return e.st==='ok';}).length,malos=est.filter(function(e){return e.st!=='ok';});
+    var cartel=document.getElementById('t24drCartel'),ch;
+    if(n&&!malos.length){cartel.className='t24dr-cartel ok';ch='✅ Todo OK · '+n+' de '+n+' códigos completos<small>Lo preparado coincide con lo pedido. Podés confirmar.</small>';}
+    else{cartel.className='t24dr-cartel falta';ch='⚠️ '+ok+' de '+n+' códigos completos<small>'+malos.slice(0,4).map(function(e){return '<button type="button" data-ir="'+est.indexOf(e)+'">'+E(e.codigo||'?')+'</button>: '+E(e.txt);}).join(' · ')+(malos.length>4?' · y '+(malos.length-4)+' más':'')+'</small>';}
+    if(cartel.innerHTML!==ch){cartel.innerHTML=ch;cartel.querySelectorAll('[data-ir]').forEach(function(x){x.onclick=function(){ir(Number(x.dataset.ir),0);};});}
+    // tarjeta activa + franja pedido / preparado / diferencia
+    ts.forEach(function(t,i){var on=i===R.idx;if(on&&forzarTarjeta&&!t.classList.contains('t24dr-activo')){t.style.setProperty('--t24dr-giro',(dir<0?-14:14)+'deg');t.style.setProperty('--t24dr-desde',(dir<0?-26:26)+'px');}
+      t.classList.toggle('t24dr-activo',on);t.classList.remove('ok','falta','error');if(on)t.classList.add(est[i].st);
+      var f=t.querySelector('.t24dr-franja');
+      if(on){if(!f){f=document.createElement('div');f.className='t24dr-franja';var body=t.querySelector('.card-body')||t;body.insertBefore(f,body.firstChild);}
+        var e=est[i],fh='<div><span>PEDIDO</span><b>'+(e.p?E(cant(e.ped,e.bpp)):'—')+'</b></div><div><span>PREPARADO</span><b>'+E(cant(e.prep,e.bpp))+'</b></div><div><span>'+(e.dif<0?'FALTA':e.dif>0?'SOBRA':'DIFERENCIA')+'</span><b class="dif '+e.st+'">'+(e.p?(e.dif===0?'✔ 0':E(cant(Math.abs(e.dif),e.bpp))):'sin pedido')+'</b></div>';
+        f.className='t24dr-franja '+e.st;if(f.innerHTML!==fh)f.innerHTML=fh;}
+      else if(f)f.remove();});
+    try{despues(est,ts);}catch(e){console.warn('rotor:',e);}
+  }
+  // 22/12/2026 (pedido de Oscar): al completar un código gira solo al siguiente que falta; con todo en verde aparece
+  // el cartel de despacho completo; al pie de la tarjeta hay Atrás / Siguiente por las dudas.
+  function despues(est,ts){
+    var n=ts.length;if(!n)return;R.prev=R.prev||{};
+    var e=est[R.idx],k=e&&e.codigo,antes=k?R.prev[k]:null;
+    if(e&&antes&&antes!=='ok'&&e.st==='ok'&&!R.giroPend){
+      R.giroPend=setTimeout(function(){R.giroPend=null;var t2=tarjetas(),e2=t2.map(estadoDe),m=t2.length;if(!m||!R.activo)return;
+        for(var s2=1;s2<m;s2++){var j=(R.idx+s2)%m;if(e2[j].st!=='ok'){var act=document.activeElement,vieja=t2[R.idx];if(act&&vieja&&vieja.contains(act))try{act.blur();}catch(x){}ir(j,1);return;}}},900);
+    }
+    est.forEach(function(x){if(x.codigo)R.prev[x.codigo]=x.st;});
+    var todos=est.every(function(x){return x.st==='ok';});
+    if(todos&&!R.todoOk){R.todoOk=true;setTimeout(function(){if(R.activo&&R.todoOk)cartelCompleto();},700);}
+    if(!todos){R.todoOk=false;var c=document.getElementById('t24drFin');if(c)c.remove();}
+    ts.forEach(function(t,i){var body=t.querySelector('.card-body')||t,nav=t.querySelector('.t24dr-pienav');
+      if(i!==R.idx){if(nav)nav.remove();return;}
+      if(!nav){nav=document.createElement('div');nav.className='t24dr-pienav';nav.innerHTML='<button type="button" data-d="-1">‹ Atrás</button><span></span><button type="button" data-d="1">Siguiente ›</button>';
+        nav.querySelectorAll('button').forEach(function(b){b.onclick=function(){var d=Number(b.dataset.d);ir(R.idx+d,d);try{var r=document.getElementById('t24drRotor');if(r)r.scrollIntoView({block:'start',behavior:'smooth'});}catch(x){}};});}
+      if(nav.parentNode!==body||nav!==body.lastElementChild)body.appendChild(nav);
+      var sp=nav.querySelector('span'),tx=(i+1)+' de '+n;if(sp.textContent!==tx)sp.textContent=tx;});
+  }
+  function cartelCompleto(){
+    if(document.getElementById('t24drFin'))return;
+    var est=tarjetas().map(estadoDe),pal=0,bul=0;
+    est.forEach(function(x){var b=Number(x.bpp)||0,p=Number(x.prep)||0;if(b>0){pal+=Math.floor(p/b);bul+=Math.round(p%b);}else bul+=p;});
+    var f=document.createElement('div');f.className='t24dr-fondo';f.id='t24drFin';
+    f.innerHTML='<div class="t24dr-caja" role="dialog" aria-modal="true"><div class="t24dr-cab" style="text-align:center"><div style="font-size:2.4rem;line-height:1">✅</div><h3>Despacho completo</h3><p>'+(R.dt?'DT '+E(R.dt)+' · ':'')+est.length+' código'+(est.length===1?'':'s')+' en verde</p></div>'+
+      '<div style="text-align:center;padding:14px 16px 6px"><div style="font-size:2rem;font-weight:900;color:#0b6b56">'+(pal||!bul?pal.toLocaleString('es-AR')+' pallet'+(pal===1?'':'s'):bul.toLocaleString('es-AR')+' bultos')+'</div>'+(bul&&pal?'<div style="font-weight:800;color:#5f7284">+ '+bul.toLocaleString('es-AR')+' bultos sueltos</div>':'')+'</div>'+
+      '<div class="t24dr-lista" style="max-height:30vh">'+est.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:.85rem;border-bottom:1px solid #e3ebf0;padding:4px 2px"><span><b>'+E(x.codigo)+'</b> · '+E(String(x.desc||'').slice(0,34))+'</span><b>'+E(cant(x.prep,x.bpp))+'</b></div>';}).join('')+'</div>'+
+      '<div class="t24dr-pie"><button type="button" class="t24dr-b-pri" data-b="diBtnGuardar">💾 Guardar</button><button type="button" class="t24dr-b-sec" data-b="diBtnImprimir">💾🖨️ Guardar e imprimir</button><button type="button" class="t24dr-b-sec" data-b="diBtnWhatsapp">💾📲 Guardar y WhatsApp</button><button type="button" class="t24dr-b-sec" data-b="">Seguir revisando</button></div></div>';
+    document.body.appendChild(f);
+    f.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){f.remove();var id=b.dataset.b;if(!id)return;var o=document.getElementById(id);if(o)o.click();};});
+  }
+  function salir(){var m=modulo();R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
+  setInterval(function(){if(R.activo)refrescar(false,0);},700);
+  window.addEventListener('resize',function(){if(R.activo)refrescar(false,0);});
+  document.addEventListener('hidden.bs.modal',function(e){if(e.target&&e.target.id==='modalSugerirDespachoLog'&&R.activo)salir();},true);
+
+  // ---------------- Botón nuevo al lado de "PRECARGAR DESPACHO" (sólo admin, a prueba) ----------------
+  function boton(){
+    var orig=document.querySelector('button[onclick^="movAbrirSugerirDespacho_"]');if(!orig)return;
+    var ya=document.getElementById('t24drBoton');
+    // 22/12/2026: a prueba solo para administradores y Joel (pedido de Oscar).
+    if(!(window.t24PruebaDtPermitido_&&t24PruebaDtPermitido_())){if(ya)ya.remove();return;}
+    if(ya)return;
+    var b=document.createElement('button');b.type='button';b.id='t24drBoton';b.className='btn w-100 py-3 fw-bold shadow-sm mt-2 t24dr-boton-nuevo';b.innerHTML='🎯 DESPACHO ROTOR <span style="font-weight:600;opacity:.85">· nuevo, a prueba</span>';
+    b.onclick=abrirPaso1;orig.parentNode.insertBefore(b,orig.nextSibling);
+  }
+  window.t24DespachoRotorAbrir_=abrirPaso1;
+  setInterval(boton,1500);
+})();
+</script>
+
+<!-- estiba-etiqueta (22/12/2026, pedido de Oscar): en la precarga de despacho cada posición muestra si la estiba está
+     EMPEZADA o COMPLETA, con pallets/capacidad, usando el mismo cálculo del Mapa de estiba. Solo etiqueta: no cambia el orden. -->
+<style id="t24-estiba-etiqueta">
+.t24ee{display:inline-block;margin:4px 0 0;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:800;letter-spacing:.02em;color:#fff}
+.t24ee.emp{background:#4f86b8}.t24ee.comp{background:#c44c55}.t24ee.exc{background:#8f2f37}.t24ee.vac{background:#747c83}
+</style>
+<script>
+(function(){
+  var IDX=null,IDX_DEP='',IDX_T=0,CARGANDO=null;
+  function dep(){try{return movMapaDepActivo_();}catch(e){return 'CAMPANA';}}
+  // Arma el índice del mapa sin tocar lo que esté mostrando el Mapa de estiba (guarda y restaura su estado).
+  function indice(){
+    var d=dep();
+    if(IDX&&IDX_DEP===d&&Date.now()-IDX_T<60000)return Promise.resolve(IDX);
+    if(CARGANDO)return CARGANDO;
+    if(typeof MOV_MAPA_ESTADO_==='undefined'||typeof movMapaPrepararIndice_!=='function'||typeof movMapaObtenerLayout_!=='function')return Promise.resolve(null);
+    CARGANDO=(async function(){
+      var S=MOV_MAPA_ESTADO_,copia={dep:S.dep,layout:S.layout,navesDatos:S.navesDatos,indice:S.indice,resumen:S.resumen,listo:S.listo};
+      try{
+        if(S.listo&&S.dep===d&&S.indice&&Object.keys(S.indice).length){IDX=S.indice;}
+        else{S.dep=d;var l=await movMapaObtenerLayout_();if(!l)return null;S.layout=l;movMapaConstruirAliasNaves_();IDX=movMapaPrepararIndice_()?S.indice:null;
+          S.dep=copia.dep;S.layout=copia.layout;S.navesDatos=copia.navesDatos;S.indice=copia.indice;S.resumen=copia.resumen;S.listo=copia.listo;}
+        IDX_DEP=d;IDX_T=Date.now();return IDX;
+      }catch(e){console.warn('estiba-etiqueta:',e);S.dep=copia.dep;S.layout=copia.layout;S.navesDatos=copia.navesDatos;S.indice=copia.indice;S.resumen=copia.resumen;S.listo=copia.listo;return null;}
+      finally{CARGANDO=null;}
+    })();
+    return CARGANDO;
+  }
+  function etiqueta(idx,unidad){
+    var vistos={},pal=0,cap=0,ocup=null,hay=false;
+    (unidad.miembros||[]).forEach(function(m){
+      var k=movMapaKey_(movMapaNaveVisual_(m.nave||unidad.naveReal||m.naveDespacho||unidad.naveDespacho),m.pasillo||unidad.pasillo,m.posicion);
+      if(vistos[k])return;vistos[k]=1;var x=idx[k];if(!x)return;hay=true;
+      pal+=Number(x.pallets)||0;cap+=Number(x.capacidadPallets)||0;
+      var o=Number(x.ocupacion);if(x.ocupacion!=null&&isFinite(o))ocup=ocup==null?o:Math.max(ocup,o);
+    });
+    if(!hay)return '';
+    if(cap>0)ocup=pal/cap*100;
+    var f=function(v){return movMapaFmt_(v,0);},txt=cap>0?' · '+f(pal)+'/'+f(cap)+' plt':' · '+f(pal)+' plt',cls,nom;
+    if(pal<=0){cls='vac';nom='VACÍA';}
+    else if(ocup!=null&&ocup>100.5){cls='exc';nom='EXCEDE';}
+    else if(ocup!=null&&ocup>=99.5){cls='comp';nom='COMPLETA';}
+    else if(ocup!=null){cls='emp';nom='EMPEZADA';}
+    else{return '<span class="t24ee emp">'+f(pal)+' plt</span>';}
+    return '<span class="t24ee '+cls+'" title="Mismo dato que el Mapa de estiba">'+nom+txt+'</span>';
+  }
+  function decorar(uid){
+    indice().then(function(idx){
+      if(!idx)return;var item=typeof DI_ITEMS!=='undefined'&&DI_ITEMS[uid];if(!item||!item.consultado||item.error)return;
+      var tarjeta=document.querySelector('[data-di-uid="'+diEscSelector_(uid)+'"]');if(!tarjeta)return;
+      var unidades=diConstruirUnidadesDespacho_(item);
+      tarjeta.querySelectorAll('[data-di-unidad-clave]').forEach(function(el){
+        var u=unidades.find(function(z){return String(z.clave)===el.getAttribute('data-di-unidad-clave');});if(!u)return;
+        var h=etiqueta(idx,u),prev=el.querySelector('.t24ee-box');
+        if(!h){if(prev)prev.remove();return;}
+        if(!prev){prev=document.createElement('div');prev.className='t24ee-box';var t=el.querySelector('.fw-bold');if(t&&t.parentNode)t.parentNode.insertBefore(prev,t.nextSibling);else el.insertBefore(prev,el.firstChild);}
+        if(prev.innerHTML!==h)prev.innerHTML=h;
+      });
+    });
+  }
+  function instalar(){
+    if(typeof window.diRenderItem_!=='function'||window.diRenderItem_.__t24ee)return false;
+    var orig=window.diRenderItem_;
+    var nuevo=function(uid){var r=orig.apply(this,arguments);try{decorar(uid);}catch(e){console.warn('estiba-etiqueta:',e);}return r;};
+    nuevo.__t24ee=true;window.diRenderItem_=nuevo;return true;
+  }
+  if(!instalar()){var n=0,t=setInterval(function(){if(instalar()||++n>40)clearInterval(t);},500);}
+  window.T24EstibaEtiqueta={indice:indice,decorar:decorar};
+})();
+</script>
+
+<!-- dt-falta-info (22/12/2026, a prueba: administradores y Joel). Ingreso y egreso se pueden guardar con DT + productos.
+     Lo que falta (patente, OL, origen/destino) queda como "FALTA INFO" y el viaje se marca en Viajes pendientes con un
+     botón para completarlo después. Para los demás usuarios todo sigue igual que antes. -->
+<style id="t24-falta-info">
+.t24-viaje-linea.t24-viaje-falta{border-color:#9b7bea!important;box-shadow:inset 4px 0 0 #9b7bea!important;background:rgba(155,123,234,.10)!important}
+.t24-falta-badge{display:inline-block;background:#9b7bea;color:#fff;font-weight:800;font-size:.66rem;letter-spacing:.03em;border-radius:999px;padding:3px 9px}
+.t24-falta-btn{background:#9b7bea!important;border-color:#9b7bea!important;color:#fff!important;font-weight:800!important}
+.t24-falta-nota{font-size:.74rem;color:#7a5ad6;font-weight:700;margin-top:3px}
+html[data-t24-tema="oscura"] .t24-falta-nota{color:#c7b3ff}
+.t24fi-fondo{position:fixed;inset:0;z-index:2100;background:rgba(5,12,22,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.t24fi-caja{background:#fff;color:#14241f;border-radius:16px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border:1px solid #25364a}
+.t24fi-caja h3{margin:0;padding:14px 18px;font-size:1.05rem;font-weight:800;border-bottom:1px solid rgba(127,127,127,.25)}
+.t24fi-cuerpo{padding:12px 18px;display:grid;gap:10px}.t24fi-cuerpo label{font-size:.72rem;font-weight:800;letter-spacing:.04em;display:grid;gap:4px}
+.t24fi-cuerpo input{font-size:1rem;padding:8px 10px;border-radius:9px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;text-transform:uppercase}
+.t24fi-pie{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid rgba(127,127,127,.25)}
+.t24fi-pie button{border:0;border-radius:10px;padding:9px 14px;font-weight:800}
+.t24fi-pie .pri{background:#9b7bea;color:#fff}.t24fi-pie .sec{background:rgba(127,127,127,.18);color:inherit}
+</style>
+<script>
+(function(){
+  var FALTA='FALTA INFO';
+  function permitido(){
+    try{if(typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_())return true;}catch(e){}
+    var u=window.usuarioActivo||{};return /JOEL/i.test([u.nombre,u.usuario,u.clave,u.user].join(' '));
+  }
+  window.t24PruebaDtPermitido_=permitido;
+  function vacio(v){v=String(v==null?'':v).trim().toUpperCase();return !v||v===FALTA||v==='-';}
+  function faltan(v){var l=[];if(!v)return l;if(vacio(v.patente))l.push('patente');if(vacio(v.ol))l.push('OL');if(vacio(v.origenDestino))l.push('origen/destino');return l;}
+  function dep(){try{return String(logViajeDepositoActual_()).trim().toUpperCase();}catch(e){return '';}}
+
+  // 1) Ingreso / egreso del formulario: con la DT alcanza
+  function envolverValidacion(){
+    var o=window.validarCabeceraLogisticaManual_;if(typeof o!=='function'||o.__t24fi)return;
+    var w=function(){
+      if(permitido()){var dt=document.getElementById('txtDt');
+        if(dt&&String(dt.value||'').trim())['txtOrigenDestino','txtOL','txtPatente'].forEach(function(id){var el=document.getElementById(id);if(el&&!String(el.value||'').trim())el.value=FALTA;});}
+      return o.apply(this,arguments);};
+    w.__t24fi=true;window.validarCabeceraLogisticaManual_=w;
+  }
+  // 2) Despacho (precarga de egreso, también la del rotor): DT sin patente
+  function envolverDespacho(){
+    var o=window.diGuardarTodo;if(typeof o!=='function'||o.__t24fi)return;
+    var w=function(){
+      if(permitido()){var dt=document.getElementById('diPlanDt'),pa=document.getElementById('diPlanPatente');
+        if(dt&&String(dt.value||'').trim()&&pa&&!String(pa.value||'').trim())pa.value=FALTA;}
+      return o.apply(this,arguments);};
+    w.__t24fi=true;window.diGuardarTodo=w;
+  }
+  // Aviso debajo de la DT
+  function notas(){
+    if(!permitido())return;
+    [['txtDt','t24fiNotaForm'],['diPlanDt','t24fiNotaDesp']].forEach(function(p){var el=document.getElementById(p[0]);if(!el||document.getElementById(p[1]))return;
+      var n=document.createElement('div');n.id=p[1];n.className='t24-falta-nota';n.textContent='Prueba: con la DT y los productos alcanza. Lo que falte queda marcado para completar después.';
+      (el.parentNode||el).appendChild(n);});
+  }
+  // 3) Viajes pendientes: marcar y completar
+  function marcar(){
+    if(!permitido())return;
+    var d=dep();if(!d||typeof t24IELocalDetalle_!=='function')return;
+    document.querySelectorAll('.t24-viaje-linea[data-viaje-id]').forEach(function(row){
+      var id=row.getAttribute('data-viaje-id'),v=null;try{v=t24IELocalDetalle_(d,id);}catch(e){}
+      var l=faltan(v),clave=l.join(',');if(row.dataset.t24fi===clave)return;row.dataset.t24fi=clave;
+      row.classList.toggle('t24-viaje-falta',!!l.length);
+      var b=row.querySelector('.t24-falta-badge'),bt=row.querySelector('.t24-falta-btn');
+      if(!l.length){if(b)b.remove();if(bt)bt.remove();return;}
+      if(!b){b=document.createElement('span');b.className='t24-falta-badge';var info=row.querySelector('.t24-vj-info');if(info)info.insertBefore(b,info.children[1]||null);}
+      b.textContent='FALTA INFO: '+l.join(', ');b.title='Falta '+l.join(', ');
+      if(!bt){bt=document.createElement('button');bt.type='button';bt.className='btn btn-sm px-2 t24-falta-btn';bt.textContent='📝 COMPLETAR INFO';
+        bt.onclick=function(e){e.stopPropagation();e.preventDefault();completar(row.getAttribute('data-viaje-id'));};
+        var acc=row.querySelector('.t24-vj-acc');if(acc)acc.insertBefore(bt,acc.firstChild);}
+    });
+  }
+  function completar(id){
+    var d=dep(),v=null;try{v=t24IELocalDetalle_(d,id);}catch(e){}
+    if(!v){alert('No encuentro el viaje en este equipo.');return;}
+    var val=function(x){return vacio(x)?'':String(x);};
+    var f=document.createElement('div');f.className='t24fi-fondo';
+    f.innerHTML='<div class="t24fi-caja" role="dialog" aria-modal="true"><h3>📝 Completar info · DT '+String(v.dt||'-').replace(/</g,'&lt;')+'</h3><div class="t24fi-cuerpo">'+
+      '<label>PATENTE<input id="t24fiPat" autocomplete="off" value="'+val(v.patente).replace(/"/g,'&quot;')+'"></label>'+
+      '<label>OL<input id="t24fiOl" autocomplete="off" value="'+val(v.ol).replace(/"/g,'&quot;')+'"></label>'+
+      '<label>'+(String(v.tipo||'').toUpperCase()==='INGRESO'?'ORIGEN':'DESTINO')+'<input id="t24fiOri" autocomplete="off" value="'+val(v.origenDestino).replace(/"/g,'&quot;')+'"></label>'+
+      '<div style="font-size:.74rem;opacity:.75">Podés completar solo lo que tengas: lo que quede vacío sigue marcado.</div></div>'+
+      '<div class="t24fi-pie"><button type="button" class="sec" id="t24fiNo">Cancelar</button><button type="button" class="pri" id="t24fiSi">💾 Guardar info pendiente</button></div></div>';
+    document.body.appendChild(f);
+    f.querySelector('#t24fiNo').onclick=function(){f.remove();};
+    f.addEventListener('click',function(e){if(e.target===f)f.remove();});
+    f.querySelector('#t24fiSi').onclick=function(){
+      var g=function(i){var x=String(f.querySelector(i).value||'').trim().toUpperCase();return x||FALTA;};
+      var nuevo=Object.assign({},v,{patente:g('#t24fiPat'),ol:g('#t24fiOl'),origenDestino:g('#t24fiOri'),ultimaActualizacion:new Date().toLocaleString('es-AR')});
+      if(typeof t24IELocalGuardar_!=='function'||!t24IELocalGuardar_(d,'CORRECCION_DATOS',nuevo))return;
+      f.remove();try{if(typeof logViajesRefrescarAbiertos_==='function')logViajesRefrescarAbiertos_();}catch(e){}
+      setTimeout(marcar,200);
+    };
+    setTimeout(function(){var i=f.querySelector('input');if(i)i.focus();},50);
+  }
+  window.t24FaltaInfoCompletar_=completar;
+  // 4) Excel de ingresos/egresos: las celdas "FALTA INFO" salen vacías (se edita el archivo sin tocar formato ni columnas)
+  // Se carga como módulo propio: la app ya tiene un cargador de módulos y la librería no quedaba a la vista como JSZip.
+  function cargarZip(){if(window.T24JSZip_)return Promise.resolve();return fetch('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js').then(function(r){if(!r.ok)throw Error('jszip');return r.text();}).then(function(t){var m={exports:{}};new Function('module','exports','define',t)(m,m.exports,undefined);window.T24JSZip_=m.exports&&m.exports.loadAsync?m.exports:window.JSZip;if(!window.T24JSZip_)throw Error('jszip');});}
+  function limpiarExcel(b64){
+    return cargarZip().then(function(){return T24JSZip_.loadAsync(b64,{base64:true});}).then(function(z){
+      var nombres=Object.keys(z.files).filter(function(n){return /^xl\/(sharedStrings|worksheets\/[^/]+)\.xml$/.test(n);}),cambio=false;
+      return Promise.all(nombres.map(function(n){return z.file(n).async('string').then(function(t){
+        var u=t.replace(/(<t(?:\s[^>]*)?>)\s*FALTA INFO\s*(<\/t>)/g,'$1$2');if(u!==t){cambio=true;z.file(n,u);}});})).then(function(){
+        return cambio?z.generateAsync({type:'base64',compression:'DEFLATE'}):b64;});
+    });
+  }
+  function envolverExcel(){
+    var o=window.movIeDescargarBase64_;if(typeof o!=='function'||o.__t24fi)return;
+    var w=function(b64,mime,nombre){var self=this;
+      limpiarExcel(b64).then(function(n){o.call(self,n,mime,nombre);}).catch(function(){o.call(self,b64,mime,nombre);});};
+    w.__t24fi=true;window.movIeDescargarBase64_=w;
+  }
+  setInterval(function(){try{envolverValidacion();envolverDespacho();envolverExcel();notas();marcar();}catch(e){}},1500);
+})();
+</script>
+
+<!-- incidencias-historial (21/12/2026): los guardados rechazados por "el viaje cambió en otro dispositivo" ya no se
+     muestran en pantalla. Cada celular los manda al servidor (t24IncidenciaRegistrarApp) y quedan como línea de
+     historial de la DT. Una vez registrados se sacan del aviso local, igual que "Descartar": la DT queda como está
+     en el JSON y no se mueve stock. Los avisos de stock pendiente (sin conflicto) siguen como estaban. -->
+<script>
+(function(){
+  function esConflicto(e){return String(e&&e.estado||'').toUpperCase()==='CONFLICTO';}
+  // 1) El aviso ya no lista los conflictos
+  function envolverLista(){var o=window.t24IEIncidenciasLista_;if(typeof o!=='function'||o.__t24inc)return false;
+    var n=function(db){var x=db||{};return o.call(this,Object.assign({},x,{eventos:(x.eventos||[]).filter(function(e){return !esConflicto(e);})}));};n.__t24inc=true;window.t24IEIncidenciasLista_=n;return true;}
+  // 2) Resumen de lo que intentó guardar este celular
+  function intento(e){
+    var v=e&&e.viaje||{},por={},filas=[];
+    ['lineas','filas','items','plan','detalle'].forEach(function(k){if(Array.isArray(v[k]))filas=filas.concat(v[k]);});
+    filas.forEach(function(x){if(!x||typeof x!=='object')return;var d=Array.isArray(x.datos)?x.datos:null;
+      var c=String(x.codigo||(d&&d[10])||'').trim();if(!c)return;var p=Number(x.pallets||x.cantPallets||(d&&d[13]))||0,b=Number(x.totalBultos||x.bultos||(d&&d[15]))||0;
+      var g=por[c]||(por[c]={p:0,b:0});g.p+=p;g.b+=b;});
+    var t=Object.keys(por).slice(0,12).map(function(c){var g=por[c];return c+' '+(g.p?Math.round(g.p*100)/100+' pal':'')+(g.p&&g.b?' / ':'')+(g.b?Math.round(g.b)+' bul':'');}).join(', ');
+    if(Object.keys(por).length>12)t+=' y '+(Object.keys(por).length-12)+' códigos más';
+    return t||'sin detalle de líneas';
+  }
+  function dispositivo(){var u=navigator.userAgent||'';return /Android/i.test(u)?'Android':/iPhone|iPad/i.test(u)?'iPhone':/Windows/i.test(u)?'PC Windows':/Mac/i.test(u)?'Mac':'otro';}
+  function correr(fn,req){return new Promise(function(ok,mal){if(typeof google==='undefined'||!google.script||!google.script.run){mal(new Error('sin conexión'));return;}google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](req);});}
+  var enCurso=false;
+  async function registrar(){
+    if(enCurso)return;enCurso=true;
+    try{
+      var claves=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('T24_IE_OPERATIVO_V1_')===0)claves.push(k);}
+      for(var j=0;j<claves.length;j++){
+        var key=claves[j],dep=key.slice('T24_IE_OPERATIVO_V1_'.length),db;
+        try{db=JSON.parse(localStorage.getItem(key)||'null');}catch(e){db=null;}
+        if(!db||!Array.isArray(db.eventos))continue;
+        var conf=db.eventos.filter(esConflicto);if(!conf.length)continue;
+        var u=window.usuarioActivo||{};
+        var regs=conf.map(function(e){return {operacionId:String(e.operacionId||((e.viajeId||'')+'|'+(e.fecha||''))),viajeId:String(e.viajeId||''),dt:String(e.viaje&&e.viaje.dt||e.referencia&&e.referencia.cabecera&&e.referencia.cabecera.dt||''),accion:String(e.accion||''),fechaIntento:String(e.fecha||''),motivo:String(e.detalle||'El viaje cambió en otro dispositivo; no se sobrescribió'),intento:intento(e),usuario:String(u.nombre||u.usuario||u.clave||''),dispositivo:dispositivo()};});
+        var r=await correr('t24IncidenciaRegistrarApp',{ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,registros:regs});
+        if(!r||r.status!=='OK'||!Array.isArray(r.ids))continue;
+        var ok={};r.ids.forEach(function(x){ok[x]=true;});
+        // releer por si cambió mientras se enviaba
+        try{db=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
+        if(!db||!Array.isArray(db.eventos))continue;
+        var tocoStock=false,viajes={};
+        db.eventos=db.eventos.filter(function(e){var id=String(e.operacionId||((e.viajeId||'')+'|'+(e.fecha||'')));if(!esConflicto(e)||!ok[id])return true;
+          if(e.stock&&String(e.stockEstado||'').toUpperCase()!=='APLICADO')tocoStock=true;viajes[String(e.viajeId||'')]=true;return false;});
+        Object.keys(viajes).forEach(function(id){if(!db.eventos.some(function(e){return String(e.viajeId||'')===id;})){if(db.viajes)delete db.viajes[id];if(db.confirmaciones)delete db.confirmaciones[id];}});
+        localStorage.setItem(key,JSON.stringify(db));
+        if(tocoStock&&typeof layoutGuardarRevisionLocal_==='function')try{layoutGuardarRevisionLocal_(dep,0);}catch(e){}
+        try{if(typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(dep,db);}catch(e){}
+        if(tocoStock&&typeof t24GlobalForzar_==='function')setTimeout(t24GlobalForzar_,300);
+      }
+    }catch(e){console.warn('T24 incidencias historial:',e);}
+    finally{enCurso=false;}
+  }
+  function iniciar(){envolverLista();try{var d=typeof logViajeDepositoActual_==='function'?logViajeDepositoActual_():'';if(d&&typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(d);}catch(e){}}
+  iniciar();document.addEventListener('DOMContentLoaded',iniciar);setTimeout(iniciar,2000);
+  setTimeout(registrar,8000);setInterval(registrar,90000);window.addEventListener('online',function(){setTimeout(registrar,3000);});
+  window.t24IncidenciasRegistrarAhora_=registrar;
+})();
+</script>
+
+
+<!-- auto-consulta al cambiar de depósito (21/12/2026): antes había que tocar "Consultar" en KPI, Confiabilidad y KXMIL;
+     ahora, si estás en uno de esos menús y cambiás de depósito, se consulta solo con el depósito nuevo. -->
+<script>
+(function(){
+  function dep(){try{return String(typeof obtenerDepositoActivo==='function'?obtenerDepositoActivo():'').trim().toUpperCase();}catch(e){return '';}}
+  function despues(nombre,accion){var f0=window[nombre];if(typeof f0!=='function'||f0.__t24auto)return;var w=function(){var r=f0.apply(this,arguments);try{var d=dep();if(d==='CAMPANA'||d==='ESCOBAR 2')setTimeout(function(){try{accion(d);}catch(e){console.warn('Auto consulta',nombre,e);}},150);}catch(e){}return r;};w.__t24auto=true;window[nombre]=w;}
+  function enganchar(){
+    despues('t24LimpiarKpiConfCambioDeposito_',function(){if(typeof kpiConfCargar==='function')kpiConfCargar();});
+    despues('t24LimpiarKxmilCambioDeposito_',function(){if(typeof kxmilCargar==='function')kxmilCargar();});
+    despues('t24RefrescarModuloTrasCambioDeposito_',function(d){var s=document.getElementById('sec-kpis');if(!s||!s.classList.contains('activa'))return;var sel=document.getElementById('kpisDeposito');if(sel&&sel.value!==d){sel.value=d;if(typeof kpisCargarIndex_==='function')kpisCargarIndex_();}});
+  }
+  enganchar();document.addEventListener('DOMContentLoaded',enganchar);setTimeout(enganchar,1500);setTimeout(enganchar,5000);
+})();
+</script>
+<!-- rotor-ingreso (22/12/2026, a prueba: administradores y Joel). Paso 1 simple: DT + código + cantidad + vencimiento
+     (varios vencimientos por código con "+ vto", otro producto con "+ código"). Después abre la Precarga de ingreso
+     con todas las líneas cargadas y arriba un control por código: remito contra lo cargado en la precarga. -->
+<style id="t24-rotor-ingreso">
+.t24ri-fondo{position:fixed;inset:0;z-index:2100;background:rgba(5,12,22,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 10px;overflow:auto}
+.t24ri-caja{background:#fff;color:#14241f;border-radius:16px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border:1px solid #25364a}
+.t24ri-caja h3{margin:0;padding:14px 16px;font-size:1.05rem;font-weight:800;border-bottom:1px solid rgba(127,127,127,.25)}
+.t24ri-cuerpo{padding:12px 16px;display:grid;gap:10px}
+.t24ri-caja input,.t24ri-caja select{font-size:1rem;padding:7px 9px;border-radius:9px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;width:100%}
+.t24ri-caja label{font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.t24ri-dt input{font-size:1.2rem;font-weight:800;max-width:240px;border:2px solid #9fd8cf}
+.t24ri-grupo{border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:8px 10px;display:grid;gap:6px}
+.t24ri-grupo .cab{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.t24ri-grupo .desc{font-size:.78rem;font-weight:700;min-height:1em}.t24ri-grupo .desc.mal{color:#c0392b}
+.t24ri-lin{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+.t24ri-lin input.mal{border-color:#e0a83a}
+.t24ri-x{border:0;background:transparent;color:inherit;font-weight:800;font-size:1rem;padding:4px 8px;cursor:pointer;opacity:.7}
+.t24ri-mas{border:1px dashed rgba(127,127,127,.6);background:transparent;color:inherit;border-radius:9px;padding:6px 10px;font-weight:800;font-size:.8rem}
+.t24ri-pie{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid rgba(127,127,127,.25)}
+.t24ri-pie button{border:0;border-radius:10px;padding:9px 14px;font-weight:800}
+.t24ri-pie .pri{background:#0f766e;color:#fff}.t24ri-pie .pri:disabled{opacity:.45}.t24ri-pie .sec{background:rgba(127,127,127,.18);color:inherit}
+.t24ri-res{font-size:.78rem;opacity:.85}
+.t24ri-ctrl{border-radius:12px;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(127,127,127,.3);display:grid;gap:4px;font-size:.82rem}
+.t24ri-ctrl .f{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border-radius:8px}
+.t24ri-ctrl .ok{background:rgba(56,200,140,.15)}.t24ri-ctrl .na{background:rgba(245,166,35,.18)}
+</style>
+<script>
+(function(){
+  function E(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function permitido(){return !!(window.t24PruebaDtPermitido_&&t24PruebaDtPermitido_());}
+  function maestro(){try{return typeof diLeerMaestroLocal_==='function'?diLeerMaestroLocal_():JSON.parse(localStorage.getItem('baseDatosMaestro')||'{}');}catch(e){return {};}}
+  function desc(cod){var m=maestro()[String(cod||'').trim()];return m?String(m.descripcion||m.DESCRIPCION||'').replace(/\s*\[[^\]]*\]\s*$/,''):'';}
+  function fmtVto(el){var d=String(el.value||'').replace(/\D/g,'').slice(0,6),o=d;if(d.length>4)o=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)o=d.slice(0,2)+'/'+d.slice(2);el.value=o;}
+  function vtoOk(v){var m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{2})$/);if(!m)return false;var d=+m[1],mo=+m[2];return d>=1&&d<=31&&mo>=1&&mo<=12;}
+  var R={dt:'',unidad:'PAL',grupos:[]};
+  function linHtml(){return '<div class="t24ri-lin"><div><label>CANT.</label><input class="cant" inputmode="decimal" autocomplete="off"></div><div><label>VENCIMIENTO</label><input class="vto" inputmode="numeric" maxlength="8" placeholder="dd/mm/aa" autocomplete="off"></div><button type="button" class="t24ri-x quitarLin" title="Quitar este vencimiento">✕</button></div>';}
+  function grupo(lista){
+    var g=document.createElement('div');g.className='t24ri-grupo';
+    g.innerHTML='<div class="cab"><div><label>CÓDIGO</label><input class="cod" inputmode="numeric" autocomplete="off"><div class="desc"></div></div><button type="button" class="t24ri-x quitarGrupo" title="Quitar este código">🗑</button></div><div class="lins">'+linHtml()+'</div><button type="button" class="t24ri-mas masVto">+ vto (mismo código)</button>';
+    lista.appendChild(g);g.querySelector('.cod').focus();return g;
+  }
+  function validar(f){
+    var dt=String(f.querySelector('#t24riDt').value||'').trim(),ok=!!dt,lineas=0,total=0,mal=0;
+    f.querySelectorAll('.t24ri-grupo').forEach(function(g){
+      var ci=g.querySelector('.cod'),c=String(ci.value||'').trim(),d=desc(c),de=g.querySelector('.desc');
+      de.textContent=c?(d||'⚠ Código no encontrado en el maestro'):'';de.classList.toggle('mal',!!c&&!d);
+      if(!c||!d)mal++;
+      g.querySelectorAll('.t24ri-lin').forEach(function(l){var q=Number(String(l.querySelector('.cant').value||'').replace(',','.'))||0,vi=l.querySelector('.vto'),vv=vtoOk(vi.value);
+        vi.classList.toggle('mal',!!vi.value&&!vv);if(q<=0||!vv)mal++;else{lineas++;total+=q;}});
+    });
+    var r=f.querySelector('.t24ri-res');r.textContent=(dt?'DT '+dt:'Falta la DT')+' · '+lineas+' línea'+(lineas===1?'':'s')+' · '+(Math.round(total*100)/100)+' '+(R.unidad==='PAL'?'pallets':'bultos')+(mal?' · completá código, cantidad y vencimiento en todas':'');
+    var dtRep=(dt&&window.t24RotorDtExiste_)?t24RotorDtExiste_(dt):[];if(window.t24RotorDtAviso_)t24RotorDtAviso_(f.querySelector('#t24riDt'),'t24riDtAviso',dtRep);if(dtRep.length)r.textContent+=' · la DT ya está cargada';
+    f.querySelector('#t24riSeguir').disabled=!ok||mal>0||!lineas||dtRep.length>0;
+  }
+  function abrir(){
+    if(!permitido())return;
+    var f=document.createElement('div');f.className='t24ri-fondo';
+    f.innerHTML='<div class="t24ri-caja" role="dialog" aria-modal="true"><h3>🎯 Ingreso rotor · Paso 1</h3><div class="t24ri-cuerpo">'+
+      '<div class="t24ri-dt"><label>DT (obligatoria)</label><input id="t24riDt" inputmode="numeric" autocomplete="off" placeholder="Número de DT"></div>'+
+      '<div><label>CANTIDAD EN</label><select id="t24riUni" style="max-width:180px"><option value="PAL">Pallets</option><option value="BUL">Bultos</option></select></div>'+
+      '<div class="t24ri-lista"></div><button type="button" class="t24ri-mas" id="t24riMasCod">+ código</button>'+
+      '<div style="font-size:.74rem;opacity:.75">Vencimiento con 2 dígitos: 150626 → 15/06/26. Mismo código con otro vencimiento: "+ vto". Otro producto: "+ código". Patente, OL y origen se completan después.</div>'+
+      '</div><div class="t24ri-pie"><span class="t24ri-res"></span><span style="display:flex;gap:8px"><button type="button" class="sec" id="t24riNo">Cancelar</button><button type="button" class="pri" id="t24riSeguir" disabled>Seguir →</button></span></div></div>';
+    document.body.appendChild(f);
+    var lista=f.querySelector('.t24ri-lista');grupo(lista);f.querySelector('#t24riDt').focus();
+    f.addEventListener('input',function(e){var t=e.target;if(t.id==='t24riDt'||t.classList.contains('cod'))t.value=String(t.value||'').replace(/\D/g,'');if(t.classList.contains('vto'))fmtVto(t);if(t.classList.contains('cant'))t.value=String(t.value||'').replace(/[^\d.,]/g,'');validar(f);});
+    f.querySelector('#t24riUni').onchange=function(){R.unidad=this.value;validar(f);};
+    f.addEventListener('click',function(e){var t=e.target;
+      if(t.id==='t24riMasCod'){grupo(lista);validar(f);}
+      else if(t.classList.contains('masVto')){var ls=t.parentNode.querySelector('.lins');ls.insertAdjacentHTML('beforeend',linHtml());ls.lastElementChild.querySelector('.cant').focus();validar(f);}
+      else if(t.classList.contains('quitarLin')){var ls2=t.closest('.lins');if(ls2.children.length>1)t.closest('.t24ri-lin').remove();validar(f);}
+      else if(t.classList.contains('quitarGrupo')){if(lista.children.length>1)t.closest('.t24ri-grupo').remove();validar(f);}
+      else if(t.id==='t24riNo'||t===f)f.remove();
+      else if(t.id==='t24riSeguir'&&!t.disabled){
+        R.dt=String(f.querySelector('#t24riDt').value||'').trim();R.unidad=f.querySelector('#t24riUni').value;R.grupos=[];
+        f.querySelectorAll('.t24ri-grupo').forEach(function(g){var c=String(g.querySelector('.cod').value||'').trim();g.querySelectorAll('.t24ri-lin').forEach(function(l){R.grupos.push({codigo:c,cant:Number(String(l.querySelector('.cant').value||'').replace(',','.'))||0,vto:l.querySelector('.vto').value});});});
+        f.remove();cargarEnPrecarga();
+      }});
+    validar(f);
+  }
+  function poner(el,v){if(!el)return;el.value=v;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}}
+  async function cargarEnPrecarga(){
+    try{if(String((document.getElementById('cmbTipoMov')||{}).value||'')!=='INGRESO'&&typeof seleccionarTipoMovimientoLogistica_==='function')seleccionarTipoMovimientoLogistica_('INGRESO');}catch(e){}
+    try{await movAbrirModalIngreso_('PRECARGA');}catch(e){}
+    var form=document.getElementById('movFormularioOperacionLog');if(!form||form.dataset.modoIngreso!=='PRECARGA')return;
+    poner(document.getElementById('txtDt'),R.dt);
+    var cont=document.getElementById('contenedorGridItems');
+    R.grupos.forEach(function(l,i){
+      var filas=cont.querySelectorAll('.card-item-logistica');var fila=filas[i];
+      if(!fila){agregarFilaArticulo();filas=cont.querySelectorAll('.card-item-logistica');fila=filas[filas.length-1];}
+      poner(fila.querySelector('.txtLogCodigoItem'),l.codigo);
+      poner(fila.querySelector('.txtLogVtoItem'),l.vto);
+      poner(fila.querySelector(R.unidad==='PAL'?'.txtLogPalletsItem':'.txtLogBultosItem'),String(l.cant));
+    });
+    montarControl();
+  }
+  // Control por código arriba de la precarga: remito (paso 1) contra lo cargado en las líneas
+  function montarControl(){
+    var form=document.getElementById('movFormularioOperacionLog'),cont=document.getElementById('contenedorGridItems');if(!form||!cont)return;
+    var c=document.getElementById('t24riCtrl');if(!c){c=document.createElement('div');c.id='t24riCtrl';c.className='t24ri-ctrl';cont.parentNode.insertBefore(c,cont);}
+    pintarControl();
+  }
+  function pintarControl(){
+    var c=document.getElementById('t24riCtrl');if(!c||!R.grupos.length)return;
+    var form=document.getElementById('movFormularioOperacionLog');if(!form||form.dataset.modoIngreso!=='PRECARGA'||!document.contains(c)){return;}
+    var rem={},car={},sel=R.unidad==='PAL'?'.txtLogPalletsItem':'.txtLogBultosItem';
+    R.grupos.forEach(function(l){var k=l.codigo+'|'+l.vto;rem[k]=(rem[k]||0)+l.cant;});
+    document.querySelectorAll('#contenedorGridItems .card-item-logistica').forEach(function(fi){var cod=String((fi.querySelector('.txtLogCodigoItem')||{}).value||'').trim(),v=String((fi.querySelector('.txtLogVtoItem')||{}).value||'').trim(),q=Number(String((fi.querySelector(sel)||{}).value||'').replace(',','.'))||0;if(cod){var k=cod+'|'+v;car[k]=(car[k]||0)+q;}});
+    var claves=Object.keys(rem).concat(Object.keys(car).filter(function(k){return !(k in rem);}));
+    var u=R.unidad==='PAL'?'pal':'bul';
+    c.innerHTML='<b>🎯 Control del remito · DT '+E(R.dt)+'</b>'+claves.map(function(k){var a=rem[k]||0,b=car[k]||0,p=k.split('|'),ok=Math.abs(a-b)<1e-9;
+      return '<div class="f '+(ok?'ok':'na')+'"><span><b>'+E(p[0])+'</b> · '+E(desc(p[0])||'')+' · vto '+E(p[1]||'—')+'</span><span>'+(ok?'✅ '+b+' '+u:(b<a?'faltan '+(Math.round((a-b)*100)/100):'sobran '+(Math.round((b-a)*100)/100))+' '+u+' ('+b+' de '+a+')')+'</span></div>';}).join('');
+  }
+  setInterval(function(){try{pintarControl();}catch(e){}},1200);
+  function boton(){
+    var panel=document.getElementById('movPanelIngresoLog');if(!panel)return;
+    var b=document.getElementById('t24riBoton');
+    if(!permitido()){if(b)b.remove();return;}
+    if(b)return;
+    b=document.createElement('button');b.type='button';b.id='t24riBoton';b.className='btn btn-outline-primary w-100 py-3 fw-bold mt-2';
+    b.innerHTML='🎯 INGRESO ROTOR · nuevo, a prueba';b.onclick=abrir;
+    var grid=panel.querySelector('.d-grid')||panel;grid.appendChild(b);
+  }
+  setInterval(function(){try{boton();}catch(e){}},1500);
+  window.t24RotorIngresoAbrir_=abrir;
+})();
+</script>
+
+<!-- criticos-para-todos (22/12/2026, pedido de Oscar): el menú Críticos Frescura queda habilitado para todos los usuarios. -->
+<script>
+(function(){
+  var hecho=false;
+  function aplicar(){
+    if(hecho||typeof window.usuarioPuede!=='function')return;
+    var o=window.usuarioPuede;
+    window.usuarioPuede=function(permiso){if(String(permiso||'').toUpperCase()==='CRITICOS'&&window.usuarioActivo)return true;return o.apply(this,arguments);};
+    hecho=true;
+    try{if(window.usuarioActivo&&typeof mostrarOcultarMenu==='function'){mostrarOcultarMenu('menuItemCriticos','CRITICOS');if(typeof construirSidebarDesdeMenuActual_==='function')construirSidebarDesdeMenuActual_();}}catch(e){}
+  }
+  aplicar();
+  var iv=setInterval(function(){aplicar();if(hecho)clearInterval(iv);},300);
+})();
+</script>
+
+<!-- qr-producto (22/12/2026): el QR del cartel de la posición se escanea DENTRO del formulario de cargar posición y del de
+     Rotura operativa: completa código y vencimiento y muestra días, estado de frescura/waiver y si está OK para despacho.
+     Leído con la cámara común (fuera de la app) abre Rotura operativa con el producto ya cargado. -->
+<style id="t24-qr-producto">
+.t24qp-btn{border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
+.t24qp-btn-sm{padding:4px 10px;font-size:.8rem;margin-left:8px}
+.t24qp-card{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.85rem;border:1px solid;display:grid;gap:3px}
+.t24qp-card.ok{background:#e9f8f1;border-color:#38c88c;color:#0b4d34}.t24qp-card.mal{background:#fdecec;border-color:#e05656;color:#7a1414}
+.t24qp-card.info{background:#eef4fb;border-color:#8bb4e0;color:#173a5e}
+html[data-t24-tema="oscura"] .t24qp-card.ok{background:rgba(56,200,140,.12);color:#c9f5e1}
+html[data-t24-tema="oscura"] .t24qp-card.mal{background:rgba(224,86,86,.14);color:#ffd6d6}
+html[data-t24-tema="oscura"] .t24qp-card.info{background:rgba(90,180,255,.12);color:#d2e8ff}
+.t24qp-card{position:relative}.t24qp-card b.t{font-size:.95rem;padding-right:22px}.t24qp-card .x{position:absolute;top:6px;right:8px;border:0;background:transparent;color:inherit;font-weight:800;cursor:pointer}
+.t24qp-opc{display:grid;gap:6px;margin-top:6px}
+#t24qpBtnBarra{display:none}
+@media (max-width:991.98px){#t24qpBtnBarra{display:inline-flex;align-items:center;justify-content:center}}
+.t24qp-fondo{position:fixed;inset:0;z-index:2200;background:rgba(5,12,22,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 12px 12px}
+.t24qp-caja{background:#fff;color:#14241f;border-radius:16px;max-width:440px;width:100%;padding:12px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:80vh;overflow:auto}
+html[data-t24-tema="oscura"] .t24qp-caja{background:#101d2e;color:#eef4fa;border:1px solid #25364a}
+.t24qp-caja h3{font-size:1rem;font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.t24qp-caja .pie{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.t24qp-caja .pie button{border:0;border-radius:10px;padding:8px 12px;font-weight:800}.t24qp-opc button{text-align:left;border:1px solid rgba(127,127,127,.4);border-radius:9px;padding:6px 9px;background:transparent;color:inherit}
+</style>
+<script>
+(function(){
+  function E(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function aviso(t,ms){if(window.t24QrAviso_)t24QrAviso_(t,ms);else alert(t);}
+  function depAct(){try{return String(obtenerDepositoActivo()||'').toUpperCase();}catch(e){return '';}}
+  function fecha(v){var s=String(v||'').trim(),m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+    m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m)return new Date(m[3].length===2?2000+ +m[3]:+m[3],+m[2]-1,+m[1]);return null;}
+  function dd(d){return d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(-2):'';}
+  function clave(d){return d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';}
+  function mas(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x;}
+  function hoy(){var h=new Date();h.setHours(0,0,0,0);return h;}
+  function dif(a,b){return Math.round((a.getTime()-b.getTime())/864e5);}
+  function maestro(){try{return typeof busquedaStockLeerMaestroLocal_==='function'?busquedaStockLeerMaestroLocal_():JSON.parse(localStorage.getItem('baseDatosMaestro')||'{}');}catch(e){return {};}}
+  // Mismo cálculo que Búsqueda de stock / Frescura: producción = vto − vida útil; bloqueo CD = producción + frescura CD; el waiver extiende.
+  function evaluar(a){
+    var cod=String(a.codigo||'').trim(),art=maestro()[cod]||{},vto=fecha(a.vencimientoClave||a.vencimiento),h=hoy();
+    var r={codigo:cod,descripcion:String(art.descripcion||a.descripcion||'').replace(/\s*\[[^\]]*\]\s*$/,''),vto:vto,lote:a.lote||'',pallets:Number(a.cantPallets)||0};
+    if(!vto){r.estado='SIN VENCIMIENTO';r.ok=false;return r;}
+    r.diasVto=dif(vto,h);
+    var vida=Number(art.vidaUtil)||0,dCD=Number(art.frescuraCD)||0,bloq=null;
+    if(vida>0&&dCD>0)bloq=mas(mas(vto,-vida),dCD);
+    var wIso=art.waivers&&art.waivers[clave(vto)],w=wIso?fecha(wIso):null;
+    r.bloqueoCD=bloq;r.waiver=w;
+    if(r.diasVto<0)r.estado='VENCIDO';
+    else if(w&&h<=w)r.estado='WAIVER VIGENTE';
+    else if(w&&h>w)r.estado='WAIVER VENCIDO';
+    else if(bloq&&h>=bloq)r.estado='BLOQUEADO CD';
+    else r.estado=vida>0?'APTO':'SIN DATOS DE FRESCURA';
+    if(String(a.bloqueado||'').toUpperCase()==='SI')r.estado='BLOQUEADO EN LAYOUT';
+    r.ok=r.estado==='APTO'||r.estado==='WAIVER VIGENTE';
+    r.diasCD=bloq?dif(bloq,h):null;
+    return r;
+  }
+  function tarjeta(r,p){
+    var cls=r.ok?'ok':(r.estado==='SIN DATOS DE FRESCURA'?'info':'mal');
+    var lineas=['<button type="button" class="x" title="Cerrar">✕</button>',
+      '<b class="t">'+(r.ok?'✅ OK para despacho':'⛔ No sale a despacho')+' · '+E(r.estado)+'</b>',
+      '<span><b>'+E(r.codigo)+'</b> · '+E(r.descripcion||'(sin descripción en el maestro)')+'</span>',
+      '<span>Vence '+E(dd(r.vto)||'—')+(r.diasVto!=null?' · <b>'+(r.diasVto<0?'vencido hace '+(-r.diasVto)+' días':r.diasVto+' días')+'</b>':'')+(r.lote?' · lote '+E(r.lote):'')+'</span>'];
+    if(r.bloqueoCD)lineas.push('<span>Bloqueo CD '+E(dd(r.bloqueoCD))+(r.diasCD!=null?' ('+(r.diasCD<0?'hace '+(-r.diasCD)+' días':'en '+r.diasCD+' días')+')':'')+(r.waiver?' · waiver hasta '+E(dd(r.waiver)):'')+'</span>');
+    if(p)lineas.push('<span>Posición '+E(p.pos)+' · Nave '+E(p.nave)+' · '+E(p.pasillo)+(r.pallets?' · '+r.pallets+' pal':'')+'</span>');
+    var c=document.createElement('div');c.className='t24qp-card '+cls;c.innerHTML=lineas.join('');
+    c.querySelector('.x').onclick=function(){c.remove();};
+    return c;
+  }
+  function articulos(p){
+    var d=p.dep||depAct();
+    if(typeof leerLayoutLocalDeposito!=='function')return Promise.resolve([]);
+    return Promise.resolve(leerLayoutLocalDeposito(d)).then(function(L){
+      L=L||{};var P=(L[p.nave]||L[String(p.nave)]||{})[p.pasillo]||{},lst=P[p.pos]||[];
+      return (Array.isArray(lst)?lst:[]).filter(function(a){return a&&String(a.codigo||'').trim();});
+    }).catch(function(){return [];});
+  }
+  function elegir(arts,lugar,cb){
+    if(arts.length===1){cb(arts[0]);return;}
+    var c=document.createElement('div');c.className='t24qp-card info';
+    c.innerHTML='<b class="t">Esta posición tiene '+arts.length+' productos: elegí cuál</b><div class="t24qp-opc"></div>';
+    arts.forEach(function(a){var b=document.createElement('button');b.type='button';var v=fecha(a.vencimientoClave||a.vencimiento);
+      b.innerHTML='<b>'+E(a.codigo)+'</b> · '+E(String(a.descripcion||'').replace(/\s*\[[^\]]*\]\s*$/,''))+' · vence '+E(dd(v)||'—')+(a.cantPallets?' · '+E(a.cantPallets)+' pal':'');
+      b.onclick=function(){c.remove();cb(a);};c.querySelector('.t24qp-opc').appendChild(b);});
+    lugar(c);
+  }
+  function poner(el,v){if(!el)return;el.value=v;try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}}
+  function escanearPara(cb){
+    var i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.display='none';document.body.appendChild(i);
+    i.onchange=function(){var f=i.files&&i.files[0];i.remove();if(!f)return;aviso('Leyendo el QR…',1500);
+      (window.t24QrDecodificar_?t24QrDecodificar_(f):Promise.reject()).then(function(txt){var p=window.t24QrParsear_&&t24QrParsear_(txt);
+        if(!p){aviso(txt?'Ese QR no es de un cartel de posición T24.':'No se pudo leer el QR. Probá más cerca y con luz.',4500);return;}
+        var act=depAct();if(p.dep&&act&&act!=='TODOS'&&p.dep!==act){aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);return;}
+        cb(p);}).catch(function(){aviso('No se pudo leer el QR. Probá de nuevo.',4000);});};
+    i.click();
+  }
+  function aplicar(p,lugar,llenar){
+    articulos(p).then(function(arts){
+      if(!arts.length){var c=document.createElement('div');c.className='t24qp-card info';c.innerHTML='<b class="t">Posición '+E(p.pos)+' · Nave '+E(p.nave)+' · '+E(p.pasillo)+'</b><span>Está libre en el layout de este equipo: no hay producto para cargar.</span>';lugar(c);return;}
+      elegir(arts,lugar,function(a){var r=evaluar(a);llenar(r,p);lugar(tarjeta(r,p));});
+    });
+  }
+  // --- Formulario de cargar posición (Frescura / Layout) ---
+  function lugarPos(c){var z=document.getElementById('zonaBusquedaMaestroFrescura');if(!z)return;var v=z.parentNode.querySelector('.t24qp-card');if(v)v.remove();z.parentNode.insertBefore(c,z);}
+  function llenarPos(r){poner(document.getElementById('txtCodigo'),r.codigo);if(r.vto)setTimeout(function(){poner(document.getElementById('txtVencimiento'),dd(r.vto));},350);}
+  // --- Rotura operativa ---
+  function lugarRot(c){var f=document.getElementById('frmRoturaOperativa')||document.getElementById('formRoturaOperativa');if(!f)return;var v=f.querySelector('.t24qp-card');if(v)v.remove();f.insertBefore(c,f.firstChild);}
+  function llenarRot(r,p){poner(document.getElementById('rotOpCodigo'),r.codigo);if(r.vto)poner(document.getElementById('rotOpVencimiento'),dd(r.vto));var n=document.getElementById('rotOpNave');if(n&&!n.value)poner(n,String(p.nave));}
+  function botones(){
+    var cod=document.getElementById('txtCodigo');
+    if(cod&&!document.getElementById('t24qpBtnPos')){var g=cod.closest('.input-group')||cod.parentNode;var b=document.createElement('button');b.type='button';b.id='t24qpBtnPos';b.className='t24qp-btn';b.title='Escanear el QR del cartel';b.textContent='📷 QR';
+      b.onclick=function(){escanearPara(function(p){aplicar(p,lugarPos,llenarPos);});};g.appendChild(b);}
+    var rc=document.getElementById('rotOpCodigo');
+    if(rc&&!document.getElementById('t24qpBtnRot')){var lb=rc.parentNode.querySelector('label');var b2=document.createElement('button');b2.type='button';b2.id='t24qpBtnRot';b2.className='t24qp-btn t24qp-btn-sm';b2.textContent='📷 QR';b2.title='Escanear el QR del cartel';
+      b2.onclick=function(){escanearPara(function(p){aplicar(p,lugarRot,llenarRot);});};(lb||rc.parentNode).appendChild(b2);}
+  }
+  // --- Ícono en la barra de arriba (solo celular): escanear y ver el estado, sin formulario ---
+  function ventana(){
+    var f=document.getElementById('t24qpVentana');if(f)f.remove();
+    f=document.createElement('div');f.id='t24qpVentana';f.className='t24qp-fondo';
+    f.innerHTML='<div class="t24qp-caja" role="dialog" aria-modal="true"><h3>📷 Estado del producto</h3><div class="cuerpo"></div><div class="pie"><button type="button" class="otra" style="background:#0f766e;color:#fff">Escanear otro</button><button type="button" class="cerrar" style="background:rgba(127,127,127,.2);color:inherit">Cerrar</button></div></div>';
+    document.body.appendChild(f);
+    f.addEventListener('click',function(e){if(e.target===f)f.remove();});
+    f.querySelector('.cerrar').onclick=function(){f.remove();};
+    f.querySelector('.otra').onclick=function(){f.remove();escanearVer();};
+    return f.querySelector('.cuerpo');
+  }
+  function escanearVer(){escanearPara(function(p){var cuerpo=ventana();aplicar(p,function(c){var x=c.querySelector('.x');if(x)x.remove();cuerpo.appendChild(c);},function(){});});}
+  window.t24QrVerEstado_=escanearVer;
+  function botonBarra(){
+    if(document.getElementById('t24qpBtnBarra'))return;
+    var ref=document.getElementById('btnRecargarAppCompleta');if(!ref)return;
+    var b=document.createElement('button');b.type='button';b.id='t24qpBtnBarra';b.className='btn btn-outline-light btn-sm btn-icon-sm';b.title='Escanear un cartel y ver el estado del producto';b.setAttribute('aria-label','Escanear QR y ver estado del producto');
+    b.innerHTML='<i class="fas fa-qrcode"></i>';b.onclick=escanearVer;ref.parentNode.insertBefore(b,ref);
+  }
+  setInterval(function(){botones();botonBarra();},1500);
+  // --- QR leído con la cámara común: abre Rotura operativa con el producto ---
+  window.t24QrAbrirRotura_=function(p){
+    var act=depAct();
+    var seguir=function(){
+      try{cambiarSeccion('roturas');}catch(e){}
+      setTimeout(function(){try{mostrarFormularioRotura('OPERATIVA');}catch(e){}aplicar(p,lugarRot,llenarRot);},600);
+    };
+    if(p.dep&&act&&act!=='TODOS'&&p.dep!==act){
+      if(typeof cambiarDepositoAdmin==='function'&&window.usuarioActivo&&usuarioActivo.puedeCambiarDeposito){cambiarDepositoAdmin(p.dep);setTimeout(seguir,1500);}
+      else aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);
+    }else seguir();
+  };
+})();
+</script>
+
+<style id="t24-qr">
+/* ---------- QR ---------- */
+.t24qr-boton{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 16px;font:700 13px 'Inter',sans-serif;letter-spacing:.04em;background:linear-gradient(135deg,#31d7b1,#1fa98a);color:#03241c;box-shadow:0 6px 20px rgba(49,215,177,.35);cursor:pointer;min-height:44px}
+.t24qr-flotante{position:fixed;left:14px;bottom:92px;z-index:1040}
+.t24qr-aviso{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:3000;background:#0b1f1a;color:#e8f6f1;border:1px solid rgba(49,215,177,.4);border-radius:14px;padding:12px 16px;font:600 14px 'Inter',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.4);max-width:90vw}
+#t24qrCarteles{position:fixed;inset:0;z-index:4000;background:#fff;color:#111;overflow:auto;padding:20px;font-family:'Inter',system-ui,sans-serif}
+#t24qrCarteles .qc-barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+#t24qrCarteles .qc-grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+#t24qrCarteles .qc-cartel{border:2px solid #111;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}
+#t24qrCarteles .qc-cartel b{display:block;font-size:30px;letter-spacing:.04em}
+#t24qrCarteles .qc-cartel small{display:block;font-size:12px;color:#444}
+@media print{body > *:not(#t24qrCarteles){display:none!important}#t24qrCarteles{position:static;padding:0}#t24qrCarteles .qc-barra{display:none}}
+</style>
+<script>
+(function(){
+  // ---------- QR de posiciones ----------
+  var WEB='https://oscaralejandrojuarezleal-beep.github.io/stock-t24-apk/';
+  function aviso(t,ms){var a=document.createElement('div');a.className='t24qr-aviso';a.textContent=t;document.body.appendChild(a);setTimeout(function(){a.remove();},ms||3500);}
+  function parsear(txt){
+    txt=String(txt||'');var m=txt.match(/t24pos=([^&#\s]+)/i);if(m)txt='T24POS|'+decodeURIComponent(m[1]);
+    m=txt.match(/T24POS[|:]([^|]+)\|([^|]+)\|([^|]+)\|([^|&#\s]+)/i);if(!m)return null;
+    return {dep:m[1].trim().toUpperCase(),nave:m[2].trim(),pasillo:m[3].trim(),pos:m[4].trim()};
+  }
+  function irA(p){
+    var act='';try{act=String(obtenerDepositoActivo()||'').toUpperCase();}catch(e){}
+    var seguir=function(){
+      try{if(typeof cambiarSeccion==='function')cambiarSeccion('frescura');}catch(e){}
+      setTimeout(function(){
+        try{irAPosicionLayout_(p.nave,p.pasillo,p.pos);}catch(e){aviso('No se pudo abrir la posición '+p.pos+'.');return;}
+        setTimeout(function(){var d=null;document.querySelectorAll('[data-layout-posicion]').forEach(function(t){if(String(t.dataset.layoutPosicion)===p.pos)d=t;});if(d){aviso('Posición '+p.pos+' · Nave '+p.nave+' · '+p.pasillo+' · lista para cargar');var ag=Array.prototype.filter.call(d.querySelectorAll('button,a,.btn'),function(b){return /agregar/i.test(b.textContent||'');})[0];setTimeout(function(){try{if(ag)ag.click();}catch(e){}},900);}else aviso('La posición '+p.pos+' no está en el layout de '+(act||p.dep)+'.',5000);},700);
+      },400);
+    };
+    if(p.dep&&act&&p.dep!==act&&act!=='TODOS'){
+      if(typeof cambiarDepositoAdmin==='function'&&window.usuarioActivo&&usuarioActivo.puedeCambiarDeposito){cambiarDepositoAdmin(p.dep);setTimeout(seguir,1500);}
+      else{aviso('El cartel es de '+p.dep+' y estás en '+act+'.',5000);}
+    }else seguir();
+  }
+  function decodificar(file){
+    return createImageBitmap(file).then(function(bmp){
+      if('BarcodeDetector' in window){return new BarcodeDetector({formats:['qr_code']}).detect(bmp).then(function(r){if(r&&r[0])return r[0].rawValue;return conJsQR(bmp);}).catch(function(){return conJsQR(bmp);});}
+      return conJsQR(bmp);
+    });
+  }
+  function cargarJsQR(){if(window.jsQR)return Promise.resolve();return new Promise(function(ok,mal){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=mal;document.head.appendChild(s);});}
+  function conJsQR(bmp){return cargarJsQR().then(function(){var max=1400,k=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);var x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);var d=x.getImageData(0,0,c.width,c.height),r=window.jsQR(d.data,c.width,c.height);return r?r.data:null;});}
+  var entrada=null;
+  function escanear(){
+    if(!entrada){entrada=document.createElement('input');entrada.type='file';entrada.accept='image/*';entrada.setAttribute('capture','environment');entrada.style.display='none';document.body.appendChild(entrada);
+      entrada.onchange=function(){var f=entrada.files&&entrada.files[0];entrada.value='';if(!f)return;aviso('Leyendo el QR…',1800);
+        decodificar(f).then(function(txt){var p=parsear(txt);if(!p){aviso(txt?'Ese QR no es de una posición T24.':'No se pudo leer el QR. Probá más cerca y con luz.',4500);return;}irA(p);}).catch(function(){aviso('No se pudo leer el QR. Probá de nuevo.',4000);});};}
+    entrada.click();
+  }
+  window.t24EscanearQR=escanear;
+  window.t24QrDecodificar_=decodificar;window.t24QrParsear_=parsear;window.t24QrAviso_=aviso;
+  function botonFrescura(){
+    var sec=document.getElementById('sec-frescura');if(!sec)return;
+    var b=document.getElementById('t24qrBtnFrescura');
+    if(sec.classList.contains('activa')){if(!b){b=document.createElement('button');b.type='button';b.id='t24qrBtnFrescura';b.className='t24qr-boton t24qr-flotante';b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Escanear QR';b.setAttribute('aria-label','Escanear el QR del cartel de la posición');b.onclick=escanear;document.body.appendChild(b);}b.style.display='';}
+    else if(b)b.style.display='none';
+  }
+  // 22/12/2026: el botón suelto "Escanear QR" se sacó; el escáner está dentro de los formularios (ver qr-producto).
+  (function(){var b=document.getElementById('t24qrBtnFrescura');if(b)b.remove();})();
+  // Abrir desde un link con ?t24pos=… (el QR leído con la cámara común abre la web y va a la posición)
+  try{var q=new URLSearchParams(location.search).get('t24pos');if(q)sessionStorage.setItem('T24_QR_PENDIENTE','T24POS|'+q);}catch(e){}
+  var iv2=setInterval(function(){try{var pend=sessionStorage.getItem('T24_QR_PENDIENTE');if(!pend){clearInterval(iv2);return;}var shell=document.getElementById('appShell');if(window.usuarioActivo&&shell&&shell.classList.contains('activa')){sessionStorage.removeItem('T24_QR_PENDIENTE');clearInterval(iv2);var p=parsear(pend);if(p)setTimeout(function(){if(window.t24QrAbrirRotura_)t24QrAbrirRotura_(p);else irA(p);},1500);}}catch(e){clearInterval(iv2);}},1000);
+
+  // ---------- Carteles QR para imprimir (desde Layout) ----------
+  function cargarQrLib(){if(window.qrcode)return Promise.resolve();return new Promise(function(ok,mal){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=ok;s.onerror=mal;document.head.appendChild(s);});}
+  function carteles(){
+    var dep='';try{dep=String(obtenerDepositoActivo()||'CAMPANA').toUpperCase();}catch(e){dep='CAMPANA';}
+    if(dep==='TODOS'){aviso('Elegí un depósito (Campana o Escobar 2) para los carteles.',4000);return;}
+    var L=typeof dbLayout!=='undefined'?dbLayout:{};var naves=Object.keys(L||{}).filter(function(n){return n!=='_orden'&&L[n]&&typeof L[n]==='object';});
+    if(!naves.length){aviso('No hay layout cargado en este equipo. Abrí Frescura una vez y volvé a intentar.',5000);return;}
+    var cap=document.createElement('div');cap.id='t24qrCarteles';
+    cap.innerHTML='<div class="qc-barra"><b style="font-size:18px">Carteles QR · '+dep+'</b><label>Nave <select id="qcNave" class="form-select form-select-sm" style="display:inline-block;width:auto"></select></label><label>Pasillo <select id="qcPas" class="form-select form-select-sm" style="display:inline-block;width:auto"></select></label><button type="button" class="btn btn-success btn-sm" id="qcImp">Imprimir</button><button type="button" class="btn btn-outline-secondary btn-sm" id="qcCerrar">Cerrar</button><span style="font-size:12px;color:#555">El QR abre la posición en la app; con la cámara común abre la web.</span></div><div class="qc-grilla" id="qcGrilla"></div>';
+    document.body.appendChild(cap);
+    var sN=cap.querySelector('#qcNave'),sP=cap.querySelector('#qcPas'),gr=cap.querySelector('#qcGrilla');
+    naves.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sN.appendChild(o);});
+    function pasillos(){sP.innerHTML='';Object.keys(L[sN.value]||{}).filter(function(p){return p!=='_orden';}).forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=p;sP.appendChild(o);});dibujar();}
+    function dibujar(){gr.innerHTML='Armando…';cargarQrLib().then(function(){var P=L[sN.value]&&L[sN.value][sP.value]||{};var pos=Object.keys(P).filter(function(x){return x!=='_orden';});
+      if(Array.isArray(P._orden))pos=P._orden.filter(function(x){return pos.indexOf(x)>=0;}).concat(pos.filter(function(x){return P._orden.indexOf(x)<0;}));
+      gr.innerHTML='';pos.forEach(function(po){var val=dep+'|'+sN.value+'|'+sP.value+'|'+po,url=WEB+'?t24pos='+encodeURIComponent(val);var q=window.qrcode(0,'M');q.addData(url);q.make();
+        var d=document.createElement('div');d.className='qc-cartel';d.innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true}).replace('<svg ','<svg style="width:100%;max-width:200px;height:auto" ')+'<b></b><small></small>';d.querySelector('b').textContent=po;d.querySelector('small').textContent=dep+' · Nave '+sN.value+' · Pasillo '+sP.value;gr.appendChild(d);});
+      if(!pos.length)gr.textContent='Este pasillo no tiene posiciones.';}).catch(function(){gr.textContent='No se pudo cargar el generador de QR (sin internet).';});}
+    sN.onchange=pasillos;sP.onchange=dibujar;cap.querySelector('#qcImp').onclick=function(){window.print();};cap.querySelector('#qcCerrar').onclick=function(){cap.remove();};
+    pasillos();
+  }
+  window.t24CartelesQR=carteles;
+  function botonLayout(){
+    var sec=document.getElementById('sec-layout-admin');if(!sec||!sec.classList.contains('activa')||document.getElementById('t24qrBtnLayout'))return;
+    var h=Array.prototype.find.call(sec.querySelectorAll('h4,h5'),function(x){return !x.closest('.t24pl,.t24ctx,.t24r-caja');});if(!h)return;
+    var b=document.createElement('button');b.type='button';b.id='t24qrBtnLayout';b.className='t24qr-boton';b.style.margin='8px 0 4px';b.textContent='🖨️ Carteles QR de un pasillo';b.onclick=carteles;
+    h.parentNode.insertBefore(b,h.nextSibling);
+  }
+  setInterval(botonLayout,1500);
+})();
+</script>

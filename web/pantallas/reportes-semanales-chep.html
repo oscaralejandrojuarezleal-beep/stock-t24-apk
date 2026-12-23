@@ -1,0 +1,1348 @@
+<!-- reportes-semanales-chep: pantalla (estructura visual + código que se ejecuta al abrirla). Origen: Reportes_Semanales -->
+<!-- 22/12/2026: Resumen ejecutivo en PDF y por mail (resumen-pdf-servidor). Los destinatarios se cargan en Configuraciones. -->
+<div class="card shadow-sm border-0 mb-3" id="rsResumen">
+  <div class="card-header bg-light">
+    <div class="fw-bold">📊 Resumen ejecutivo</div>
+    <div class="small text-muted">El PDF del mes, trimestre, semestre o año, por depósito o general.</div>
+  </div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1" for="rsReDep">Depósito</label><select id="rsReDep" class="form-select" onchange="rsReQuien_()"></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1" for="rsReTipo">Período</label><select id="rsReTipo" class="form-select" onchange="rsRePeriodos_()"><option value="M">Mes</option><option value="T">Trimestre</option><option value="S">Semestre</option><option value="A">Año</option></select></div>
+      <div class="col-12 col-md-3"><label class="form-label small fw-bold mb-1" for="rsRePer">Cuál</label><select id="rsRePer" class="form-select"></select></div>
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="button" id="rsReVerB" class="btn btn-primary fw-bold flex-fill" onclick="rsReVer_()">📄 Ver PDF</button>
+        <button type="button" id="rsReEnvB" class="btn btn-success fw-bold flex-fill" onclick="rsReEnviar_()">✉️ Enviar</button>
+      </div>
+    </div>
+    <div id="rsReEstado" class="small mt-2" role="status"></div>
+    <div id="rsReQuien" class="small text-muted mt-1"></div>
+  </div>
+</div>
+<script>
+function rsReAdmin_(){if(typeof usuarioEsAdmin_==="function")return usuarioEsAdmin_();const u=typeof usuarioActivo!=="undefined"&&usuarioActivo||{};return /^ADMIN/i.test(String(u.rol||""))||String(u.clave||u.nombre||"").toUpperCase()==="ADMIN";}
+function rsReEstado_(t,tipo){const e=document.getElementById("rsReEstado");if(!e)return;e.className="small mt-2"+(t?" alert alert-"+(tipo||"light")+" border py-1 px-2 mb-0":"");e.textContent=t||"";}
+function rsRePeriodos_(){const s=document.getElementById("rsRePer"),t=document.getElementById("rsReTipo").value,L={M:1,T:3,S:6,A:12}[t],h=new Date(),M=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],O=["Primer","Segundo","Tercer","Cuarto"];let x="",n=0;
+ for(let a=h.getFullYear();a>=2026;a--)for(let i=12/L-1;i>=0;i--){if(new Date(a,i*L,1)>h)continue;const curso=new Date(a,i*L+L,1)>h;x+='<option value="'+a+"|"+i+'"'+(t==="M"&&n===1?" selected":"")+">"+(t==="M"?M[i]+" "+a:t==="T"?O[i]+" trimestre "+a:t==="S"?O[i]+" semestre "+a:"Año "+a)+(curso?" (en curso)":"")+"</option>";n++;}
+ s.innerHTML=x;}
+function rsReIniciar_(){const d=document.getElementById("rsReDep");if(!d||typeof usuarioActivo==="undefined"||!usuarioActivo)return;if(d.options.length&&d.getAttribute("data-u")===String(usuarioActivo.clave||usuarioActivo.nombre||""))return;let dep="";try{dep=typeof obtenerDepositoActivo==="function"?obtenerDepositoActivo():usuarioActivo.deposito||"";}catch(e){}dep=String(dep||"").toUpperCase();
+ const N={"CAMPANA":"Campana","ESCOBAR 2":"Escobar 2","GENERAL":"General (los dos)"},V=rsReAdmin_()?["CAMPANA","ESCOBAR 2","GENERAL"]:[dep==="CAMPANA"?"CAMPANA":"ESCOBAR 2"];d.innerHTML=V.map(function(v){return'<option value="'+v+'">'+N[v]+"</option>";}).join("");if(V.indexOf(dep)>=0)d.value=dep;d.setAttribute("data-u",String(usuarioActivo.clave||usuarioActivo.nombre||""));rsRePeriodos_();rsReQuien_();}
+function rsReReq_(){const p=String(document.getElementById("rsRePer").value||"").split("|");return{ctx:typeof csaCtx_==="function"?csaCtx_():t24ContextoSesionDispositivo_(),deposito:document.getElementById("rsReDep").value,tipo:document.getElementById("rsReTipo").value,anio:Number(p[0]),i:Number(p[1])};}
+function rsReRun_(fn,req){return new Promise(function(ok,mal){google.script.run.withSuccessHandler(function(r){if(r&&(r.status==="OK"||r.status==="SIGUE"))ok(r);else mal(new Error(r&&r.message||"No hubo respuesta."));}).withFailureHandler(function(e){mal(e instanceof Error?e:new Error(String(e&&e.message||e)));})[fn](req);});}
+// Los datos los deja listos la tarea de cada madrugada. Si todavía falta algo (primera carga), se espera mostrando cuánto va.
+async function rsReTandas_(fn,req){const t0=Date.now();while(Date.now()-t0<20*60000){const r=await rsReRun_(fn,req);if(r.status==="OK")return r;rsReEstado_("Preparando los datos: "+r.hechos+" de "+r.total+". Es solo la primera vez. Podés esperar acá o cerrar y volver en unos minutos: sigue solo.","info");await new Promise(function(x){setTimeout(x,8000);});}throw new Error("Todavía se están preparando los datos. Volvé a probar en unos minutos: sigue solo.");}
+function rsReBotones_(q){["rsReVerB","rsReEnvB","rsReDep","rsReTipo","rsRePer"].forEach(function(i){document.getElementById(i).disabled=q;});}
+function rsReQuien_(){const e=document.getElementById("rsReQuien"),d=document.getElementById("rsReDep").value;e.textContent="";rsReRun_("resumenDestinatariosApp",rsReReq_()).then(function(r){if(document.getElementById("rsReDep").value!==d)return;e.textContent=r.soloVos?"Por ahora le llega solo a "+r.to.join(", ")+". Los demás se cargan en Configuraciones › Destinatarios › Resumen ejecutivo.":"Le llega a "+r.to.join(", ")+(r.cc.length?", con copia a "+r.cc.join(", "):"")+".";}).catch(function(x){e.textContent=String(x.message||x);});}
+async function rsReVer_(){const req=rsReReq_();rsReBotones_(true);rsReEstado_("Armando el PDF…","info");
+ try{const r=await rsReTandas_("resumenPdfApp",req),bin=atob(r.base64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"})),a=document.createElement("a");a.href=url;a.download=r.nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);rsReEstado_("✅ PDF descargado: "+r.nombre,"success");}
+ catch(e){rsReEstado_(String(e&&e.message||e),"danger");}finally{rsReBotones_(false);}}
+async function rsReEnviar_(){const req=rsReReq_(),per=document.getElementById("rsRePer").selectedOptions[0],dep=document.getElementById("rsReDep").selectedOptions[0];rsReBotones_(true);rsReEstado_("Buscando los destinatarios…","info");
+ try{const d=await rsReRun_("resumenDestinatariosApp",req),txt="Resumen ejecutivo de "+per.textContent+" · "+dep.textContent+"\n\nPara: "+d.to.join(", ")+(d.cc.length?"\nCopia: "+d.cc.join(", "):"")+(d.bcc.length?"\nCopia oculta: "+d.bcc.join(", "):"");
+  const ok=typeof t24Confirmar==="function"?await t24Confirmar(txt,{titulo:"¿Enviar por mail?",si:"Enviar",no:"Cancelar"}):confirm(txt);if(!ok){rsReEstado_("");return;}
+  req.confirmado=d.to.concat(d.cc,d.bcc).join(",");rsReEstado_("Armando y enviando…","info");const r=await rsReTandas_("resumenMailApp",req);rsReEstado_("✅ "+r.message,"success");}
+ catch(e){rsReEstado_(String(e&&e.message||e),"danger");}finally{rsReBotones_(false);}}
+(function(){function prob(){if(document.getElementById("rsResumen"))rsReIniciar_();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",prob);else prob();setTimeout(prob,3000);})();
+</script>
+
+<!-- =========================================================
+     REPORTES SEMANALES
+     Primera etapa: PALETAS CHEP
+========================================================= -->
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+
+
+
+<div id="rsContenidoChep">    <div class="card border mb-3">
+      <div class="card-header bg-light">
+        <div class="fw-bold">
+          🟨 Reporte de Paletas CHEP
+        </div>
+
+        <div class="small text-muted">
+          Las paletas aptas se cargan cada semana. Las rotas mantienen el último valor hasta que se modifique.
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <div class="row g-3">
+
+          <div class="col-12 col-md-4">
+            <label class="form-label fw-bold">
+              Lunes correspondiente
+            </label>
+
+            <input
+              id="rsPaletasLunes"
+              type="date"
+              class="form-control"
+              onchange="rsConsultarPaletasSemana()"
+            >
+
+            <div class="form-text">
+              Entre viernes y domingo se propone el lunes siguiente.
+            </div>
+          </div>
+
+          <div class="col-6 col-md-4">
+            <label class="form-label fw-bold">
+              Paletas CHEP aptas
+            </label>
+
+            <input
+              id="rsPaletasAptas"
+              type="number"
+              min="0"
+              step="1"
+              inputmode="numeric"
+              class="form-control form-control-lg"
+              placeholder="0"
+            >
+          </div>
+
+          <div class="col-6 col-md-4">
+            <label class="form-label fw-bold">
+              Paletas CHEP rotas
+            </label>
+
+            <input
+              id="rsPaletasRotas"
+              type="number"
+              min="0"
+              step="1"
+              inputmode="numeric"
+              class="form-control form-control-lg"
+              placeholder="0"
+            >
+
+            <div class="form-text">
+              Se completa con el último valor guardado.
+            </div>
+          </div>
+
+        </div>
+
+        <div
+          id="rsPaletasEstadoSemana"
+          class="alert alert-light border small mt-3 mb-0"
+        >
+          Cargando información...
+        </div>
+
+        <div class="row g-2 mt-2">
+
+          <div class="col-12 col-md-4">
+            <button
+              id="rsBtnActualizarPaletas"
+              type="button"
+              class="btn btn-outline-primary fw-bold w-100"
+              onclick="rsConsultarPaletasSemana()"
+            >
+              🔄 Actualizar
+            </button>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <button
+              id="rsBtnGuardarPaletas"
+              type="button"
+              class="btn btn-warning fw-bold w-100"
+              onclick="rsGuardarPaletasSemana()"
+            >
+              💾 Guardar carga
+            </button>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <button
+              id="rsBtnEnviarPaletas"
+              type="button"
+              class="btn btn-success fw-bold w-100"
+              onclick="rsGuardarYEnviarPaletasSemana()"
+            >
+              📤 Guardar y enviar
+            </button>
+          </div>
+
+        </div>
+
+        <div
+          id="rsPaletasProgreso"
+          class="mt-3 d-none"
+        >
+          <div
+            class="progress"
+            style="height:20px;"
+          >
+            <div
+              id="rsPaletasBarra"
+              class="progress-bar progress-bar-striped progress-bar-animated"
+              role="progressbar"
+              style="width:100%;"
+            >
+              Procesando...
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card border">
+      <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-bold">
+            📚 Histórico del depósito
+          </div>
+
+          <div class="small text-muted">
+            Últimas semanas registradas.
+          </div>
+        </div>
+
+        <span
+          id="rsCantidadHistoricoPaletas"
+          class="badge bg-secondary"
+        >
+          0 semanas
+        </span>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive">
+
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th class="text-nowrap">
+                  Lunes
+                </th>
+
+                <th class="text-end">
+                  Aptas
+                </th>
+
+                <th class="text-end">
+                  Rotas
+                </th>
+
+                <th>
+                  Estado
+                </th>
+
+                <th>
+                  Fecha de envío
+                </th>
+
+                <th class="text-center">
+                  Archivo
+                </th>
+              </tr>
+            </thead>
+
+            <tbody id="rsTablaHistoricoPaletas">
+              <tr>
+                <td
+                  colspan="6"
+                  class="text-center text-muted py-4"
+                >
+                  Sin información cargada.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+    </div>
+
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+// =========================================================
+// ESTADO DEL MÓDULO
+// =========================================================
+
+var rsPaletasModuloInicializado = false;
+
+var rsMenuReportesPreparado_ = false;
+
+function rsPrepararMenuReportesSemanales(){if(typeof rsReIniciar_==="function")rsReIniciar_();rsMenuReportesPreparado_=true;if(!rsPaletasModuloInicializado)rsInicializarReportesSemanales();}
+
+// =========================================================
+// INICIALIZACIÓN
+// =========================================================
+
+function rsInicializarReportesSemanales() {
+  const lunesInput =
+    document.getElementById(
+      "rsPaletasLunes"
+    );
+
+  if (!lunesInput) {
+    return;
+  }
+
+  const deposito =
+    rsDepositoActivo_();
+
+  const badge =
+    document.getElementById(
+      "rsBadgeDepositoPaletas"
+    );
+
+  if (badge) {
+    badge.innerText =
+      deposito || "SIN DEPÓSITO";
+  }
+
+  if (!lunesInput.value) {
+    lunesInput.value =
+      rsLunesSugeridoIso_();
+  }
+
+  rsPaletasModuloInicializado = true;
+
+  rsConsultarPaletasSemana();
+}
+
+// =========================================================
+// DATOS DEL USUARIO
+// =========================================================
+
+function rsDatosUsuarioActivo_() {
+  const usuario =
+    typeof usuarioActivo !== "undefined" &&
+    usuarioActivo
+      ? usuarioActivo
+      : {};
+
+  return {
+    rol:
+      String(
+        usuario.rol || ""
+      ).trim(),
+
+    perfil:
+      String(
+        usuario.clave || ""
+      ).trim(),
+
+    deposito:
+      rsDepositoActivo_(),
+
+    usuario:
+      String(
+        usuario.nombre ||
+        usuario.usuario ||
+        ""
+      ).trim()
+  };
+}
+
+function rsDepositoActivo_() {
+  let deposito = "";
+
+  if (
+    typeof obtenerDepositoActivo ===
+    "function"
+  ) {
+    deposito =
+      obtenerDepositoActivo();
+  }
+
+  if (
+    !deposito &&
+    typeof usuarioActivo !==
+      "undefined" &&
+    usuarioActivo
+  ) {
+    deposito =
+      usuarioActivo.deposito || "";
+  }
+
+  deposito =
+    String(
+      deposito || ""
+    )
+      .trim()
+      .toUpperCase();
+
+  if (
+    deposito.indexOf("CAMPANA") >= 0 ||
+    deposito.indexOf("F522") >= 0
+  ) {
+    return "CAMPANA";
+  }
+
+  if (
+    deposito.indexOf("ESCOBAR") >= 0 ||
+    deposito.indexOf("F708") >= 0 ||
+    deposito.indexOf("F755") >= 0
+  ) {
+    return "ESCOBAR 2";
+  }
+
+  return deposito;
+}
+
+// =========================================================
+// LUNES SUGERIDO
+//
+// Viernes, sábado o domingo:
+// propone el lunes siguiente.
+//
+// Lunes:
+// propone el mismo día.
+//
+// Martes a jueves:
+// propone el lunes de esa semana.
+// =========================================================
+
+function rsLunesSugeridoIso_() {
+  const hoy =
+    new Date();
+
+  hoy.setHours(
+    0,
+    0,
+    0,
+    0
+  );
+
+  const dia =
+    hoy.getDay();
+
+  const fecha =
+    new Date(
+      hoy
+    );
+
+  if (
+    dia === 5 ||
+    dia === 6 ||
+    dia === 0
+  ) {
+    const diasHastaLunes =
+      dia === 0
+        ? 1
+        : 8 - dia;
+
+    fecha.setDate(
+      fecha.getDate() +
+      diasHastaLunes
+    );
+
+  } else {
+    const diasDesdeLunes =
+      (
+        dia +
+        6
+      ) % 7;
+
+    fecha.setDate(
+      fecha.getDate() -
+      diasDesdeLunes
+    );
+  }
+
+  return rsFechaIsoLocal_(
+    fecha
+  );
+}
+
+function rsFechaIsoLocal_(
+  fecha
+) {
+  const anio =
+    fecha.getFullYear();
+
+  const mes =
+    String(
+      fecha.getMonth() + 1
+    ).padStart(
+      2,
+      "0"
+    );
+
+  const dia =
+    String(
+      fecha.getDate()
+    ).padStart(
+      2,
+      "0"
+    );
+
+  return (
+    anio +
+    "-" +
+    mes +
+    "-" +
+    dia
+  );
+}
+
+// =========================================================
+// CONSULTAR
+// =========================================================
+
+function rsConsultarPaletasSemana() {
+  const lunes =
+    document.getElementById(
+      "rsPaletasLunes"
+    );
+
+  if (
+    !lunes ||
+    !lunes.value
+  ) {
+    rsMostrarEstadoPaletas_(
+      "ERROR",
+      "Seleccioná el lunes correspondiente."
+    );
+
+    return;
+  }
+
+  const datos =
+    rsDatosUsuarioActivo_();
+
+  datos.lunes =
+    lunes.value;
+
+  rsBloquearPaletas_(
+    true,
+    "Consultando..."
+  );
+
+  google.script.run
+    .withSuccessHandler(
+      function(respuesta) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        if (
+          !respuesta ||
+          respuesta.status !== "OK"
+        ) {
+          rsMostrarEstadoPaletas_(
+            "ERROR",
+            respuesta &&
+            respuesta.message
+              ? respuesta.message
+              : "No se pudo consultar la semana."
+          );
+
+          return;
+        }
+
+        const badge =
+          document.getElementById(
+            "rsBadgeDepositoPaletas"
+          );
+
+        if (badge) {
+          badge.innerText =
+            respuesta.deposito || "";
+        }
+
+        const aptas =
+          document.getElementById(
+            "rsPaletasAptas"
+          );
+
+        const rotas =
+          document.getElementById(
+            "rsPaletasRotas"
+          );
+
+        if (aptas) {
+          aptas.value =
+            respuesta.aptas === "" ||
+            respuesta.aptas === null ||
+            respuesta.aptas === undefined
+              ? ""
+              : respuesta.aptas;
+        }
+
+        if (rotas) {
+          rotas.value =
+            respuesta.rotas === "" ||
+            respuesta.rotas === null ||
+            respuesta.rotas === undefined
+              ? ""
+              : respuesta.rotas;
+        }
+
+        if (
+          respuesta.encontrado
+        ) {
+          rsMostrarEstadoPaletas_(
+            respuesta.estadoEnvio ===
+              "ENVIADO"
+              ? "OK"
+              : "INFO",
+
+            "Semana encontrada. Estado: " +
+            (
+              respuesta.estadoEnvio ||
+              "PENDIENTE"
+            ) +
+            (
+              respuesta.fechaEnvio
+                ? " · Enviado: " +
+                  respuesta.fechaEnvio
+                : ""
+            )
+          );
+
+        } else {
+          rsMostrarEstadoPaletas_(
+            "INFO",
+            respuesta.message ||
+            "Semana nueva."
+          );
+        }
+
+        rsRenderHistoricoPaletas_(
+          respuesta.historial || []
+        );
+      }
+    )
+    .withFailureHandler(
+      function(error) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        rsMostrarEstadoPaletas_(
+          "ERROR",
+          "Error consultando: " +
+          rsMensajeError_(
+            error
+          )
+        );
+      }
+    )
+    .consultarPaletasSemanaApp(
+      datos
+    );
+}
+
+// =========================================================
+// GUARDAR SIN ENVIAR
+// =========================================================
+
+function rsGuardarPaletasSemana() {
+  const datos =
+    rsRecolectarCargaPaletas_();
+
+  if (!datos) {
+    return;
+  }
+
+  rsBloquearPaletas_(
+    true,
+    "Guardando..."
+  );
+
+  google.script.run
+    .withSuccessHandler(
+      function(respuesta) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        if (
+          !respuesta ||
+          respuesta.status !== "OK"
+        ) {
+          rsMostrarEstadoPaletas_(
+            "ERROR",
+            respuesta &&
+            respuesta.message
+              ? respuesta.message
+              : "No se pudo guardar la carga."
+          );
+
+          return;
+        }
+
+        rsMostrarEstadoPaletas_(
+          "OK",
+          respuesta.message +
+          " Lunes " +
+          respuesta.lunes +
+          " · Aptas: " +
+          respuesta.aptas +
+          " · Rotas: " +
+          respuesta.rotas
+        );
+
+        rsConsultarPaletasSemana();
+      }
+    )
+    .withFailureHandler(
+      function(error) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        rsMostrarEstadoPaletas_(
+          "ERROR",
+          "Error guardando: " +
+          rsMensajeError_(
+            error
+          )
+        );
+      }
+    )
+    .guardarPaletasSemanaApp(
+      datos
+    );
+}
+
+// =========================================================
+// GUARDAR Y ENVIAR
+// =========================================================
+
+async function rsGuardarYEnviarPaletasSemana() {
+  const datos =
+    rsRecolectarCargaPaletas_();
+
+  if (!datos) {
+    return;
+  }
+
+  const confirmar =
+    (await t24Confirmar(
+      "Se guardará y enviará el reporte de Paletas CHEP.\n\n" +
+      "Depósito: " +
+      datos.deposito +
+      "\n" +
+      "Lunes: " +
+      rsFechaPantalla_(
+        datos.lunes
+      ) +
+      "\n" +
+      "Aptas: " +
+      datos.aptas +
+      "\n" +
+      "Rotas: " +
+      (
+        datos.rotas === ""
+          ? "último valor guardado"
+          : datos.rotas
+      ) +
+      "\n\n" +
+      "¿Continuar?"
+    ));
+
+  if (!confirmar) {
+    return;
+  }
+
+  rsBloquearPaletas_(
+    true,
+    "Generando archivo y enviando..."
+  );
+
+  google.script.run
+    .withSuccessHandler(
+      function(respuesta) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        if (
+          !respuesta ||
+          respuesta.status !== "OK"
+        ) {
+          rsMostrarEstadoPaletas_(
+            "ERROR",
+            respuesta &&
+            respuesta.message
+              ? respuesta.message
+              : "No se pudo enviar el reporte."
+          );
+
+          return;
+        }
+
+        rsMostrarEstadoPaletas_(
+          "OK",
+          respuesta.message
+        );
+
+        rsConsultarPaletasSemana();
+      }
+    )
+    .withFailureHandler(
+      function(error) {
+        rsBloquearPaletas_(
+          false
+        );
+
+        rsMostrarEstadoPaletas_(
+          "ERROR",
+          "Error enviando: " +
+          rsMensajeError_(
+            error
+          )
+        );
+      }
+    )
+    .guardarYEnviarReportePaletasApp(
+      datos
+    );
+}
+
+// =========================================================
+// RECOLECTAR Y VALIDAR
+// =========================================================
+
+function rsRecolectarCargaPaletas_() {
+  const lunes =
+    document.getElementById(
+      "rsPaletasLunes"
+    );
+
+  const aptas =
+    document.getElementById(
+      "rsPaletasAptas"
+    );
+
+  const rotas =
+    document.getElementById(
+      "rsPaletasRotas"
+    );
+
+  if (
+    !lunes ||
+    !lunes.value
+  ) {
+    rsMostrarEstadoPaletas_(
+      "ERROR",
+      "Seleccioná el lunes correspondiente."
+    );
+
+    return null;
+  }
+
+  if (
+    !aptas ||
+    String(
+      aptas.value
+    ).trim() === ""
+  ) {
+    rsMostrarEstadoPaletas_(
+      "ERROR",
+      "Cargá la cantidad de Paletas CHEP aptas."
+    );
+
+    if (aptas) {
+      aptas.focus();
+    }
+
+    return null;
+  }
+
+  const aptasNumero =
+    Number(
+      aptas.value
+    );
+
+  if (
+    !Number.isInteger(
+      aptasNumero
+    ) ||
+    aptasNumero < 0
+  ) {
+    rsMostrarEstadoPaletas_(
+      "ERROR",
+      "Paletas aptas debe ser un número entero mayor o igual a cero."
+    );
+
+    aptas.focus();
+
+    return null;
+  }
+
+  if (
+    rotas &&
+    String(
+      rotas.value
+    ).trim() !== ""
+  ) {
+    const rotasNumero =
+      Number(
+        rotas.value
+      );
+
+    if (
+      !Number.isInteger(
+        rotasNumero
+      ) ||
+      rotasNumero < 0
+    ) {
+      rsMostrarEstadoPaletas_(
+        "ERROR",
+        "Paletas rotas debe ser un número entero mayor o igual a cero."
+      );
+
+      rotas.focus();
+
+      return null;
+    }
+  }
+
+  const datos =
+    rsDatosUsuarioActivo_();
+
+  datos.lunes =
+    lunes.value;
+
+  datos.aptas =
+    aptasNumero;
+
+  datos.rotas =
+    rotas &&
+    String(
+      rotas.value
+    ).trim() !== ""
+      ? Number(
+          rotas.value
+        )
+      : "";
+
+  return datos;
+}
+
+// =========================================================
+// HISTÓRICO
+// =========================================================
+
+function rsRenderHistoricoPaletas_(
+  historial
+) {
+  historial =
+    Array.isArray(
+      historial
+    )
+      ? historial
+      : [];
+
+  const tbody =
+    document.getElementById(
+      "rsTablaHistoricoPaletas"
+    );
+
+  const badge =
+    document.getElementById(
+      "rsCantidadHistoricoPaletas"
+    );
+
+  if (badge) {
+    badge.innerText =
+      historial.length +
+      (
+        historial.length === 1
+          ? " semana"
+          : " semanas"
+      );
+  }
+
+  if (!tbody) {
+    return;
+  }
+
+  if (!historial.length) {
+    tbody.innerHTML =
+      '<tr>' +
+        '<td colspan="6" class="text-center text-muted py-4">' +
+          "Sin información cargada." +
+        "</td>" +
+      "</tr>";
+
+    return;
+  }
+
+  let html = "";
+
+  historial.forEach(
+    function(registro) {
+      const enviado =
+        String(
+          registro.estadoEnvio || ""
+        ).toUpperCase() ===
+        "ENVIADO";
+
+      const estadoHtml =
+        enviado
+          ? '<span class="badge bg-success">ENVIADO</span>'
+          : (
+              String(
+                registro.estadoEnvio || ""
+              ).toUpperCase() ===
+              "HISTORICO"
+                ? '<span class="badge bg-secondary">HISTÓRICO</span>'
+                : '<span class="badge bg-warning text-dark">PENDIENTE</span>'
+            );
+
+      let archivoHtml =
+        '<span class="text-muted">—</span>';
+
+      if (
+        registro.urlDescarga
+      ) {
+        archivoHtml =
+          '<a ' +
+            'href="' +
+            rsEscaparHtmlPantalla_(
+              registro.urlDescarga
+            ) +
+            '" ' +
+            'target="_blank" ' +
+            'class="btn btn-outline-primary btn-sm">' +
+            "Descargar" +
+          "</a>";
+      }
+
+      html +=
+        "<tr>" +
+
+          '<td class="text-nowrap">' +
+            rsEscaparHtmlPantalla_(
+              registro.lunes
+            ) +
+          "</td>" +
+
+          '<td class="text-end fw-bold">' +
+            rsValorHistorico_(
+              registro.aptas
+            ) +
+          "</td>" +
+
+          '<td class="text-end fw-bold">' +
+            rsValorHistorico_(
+              registro.rotas
+            ) +
+          "</td>" +
+
+          "<td>" +
+            estadoHtml +
+          "</td>" +
+
+          '<td class="text-nowrap small">' +
+            rsEscaparHtmlPantalla_(
+              registro.fechaEnvio || ""
+            ) +
+          "</td>" +
+
+          '<td class="text-center">' +
+            archivoHtml +
+          "</td>" +
+
+        "</tr>";
+    }
+  );
+
+  tbody.innerHTML =
+    html;
+}
+
+function rsValorHistorico_(
+  valor
+) {
+  if (
+    valor === "" ||
+    valor === null ||
+    valor === undefined
+  ) {
+    return "—";
+  }
+
+  return rsEscaparHtmlPantalla_(
+    valor
+  );
+}
+
+// =========================================================
+// ESTADO Y BOTONES
+// =========================================================
+
+function rsBloquearPaletas_(
+  bloquear,
+  texto
+) {
+  [
+    "rsBtnActualizarPaletas",
+    "rsBtnGuardarPaletas",
+    "rsBtnEnviarPaletas",
+    "rsPaletasLunes",
+    "rsPaletasAptas",
+    "rsPaletasRotas"
+  ].forEach(
+    function(id) {
+      const elemento =
+        document.getElementById(
+          id
+        );
+
+      if (elemento) {
+        elemento.disabled =
+          !!bloquear;
+      }
+    }
+  );
+
+  const progreso =
+    document.getElementById(
+      "rsPaletasProgreso"
+    );
+
+  const barra =
+    document.getElementById(
+      "rsPaletasBarra"
+    );
+
+  if (progreso) {
+    progreso.classList.toggle(
+      "d-none",
+      !bloquear
+    );
+  }
+
+  if (
+    barra &&
+    texto
+  ) {
+    barra.innerText =
+      texto;
+  }
+}
+
+function rsMostrarEstadoPaletas_(
+  tipo,
+  mensaje
+) {
+  const estado =
+    document.getElementById(
+      "rsPaletasEstadoSemana"
+    );
+
+  if (!estado) {
+    return;
+  }
+
+  tipo =
+    String(
+      tipo || "INFO"
+    ).toUpperCase();
+
+  let clase =
+    "alert-info";
+
+  if (
+    tipo === "OK"
+  ) {
+    clase =
+      "alert-success";
+  }
+
+  if (
+    tipo === "ERROR"
+  ) {
+    clase =
+      "alert-danger";
+  }
+
+  if (
+    tipo === "ADVERTENCIA"
+  ) {
+    clase =
+      "alert-warning";
+  }
+
+  estado.className =
+    "alert " +
+    clase +
+    " small mt-3 mb-0";
+
+  estado.innerText =
+    mensaje || "";
+}
+
+// =========================================================
+// UTILIDADES
+// =========================================================
+
+function rsFechaPantalla_(
+  fechaIso
+) {
+  const partes =
+    String(
+      fechaIso || ""
+    ).split(
+      "-"
+    );
+
+  if (
+    partes.length !== 3
+  ) {
+    return fechaIso;
+  }
+
+  return (
+    partes[2] +
+    "/" +
+    partes[1] +
+    "/" +
+    partes[0]
+  );
+}
+
+function rsMensajeError_(
+  error
+) {
+  if (!error) {
+    return "Error desconocido.";
+  }
+
+  return (
+    error.message ||
+    String(
+      error
+    )
+  );
+}
+
+function rsEscaparHtmlPantalla_(
+  valor
+) {
+  return String(
+    valor === null ||
+    valor === undefined
+      ? ""
+      : valor
+  )
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#39;"
+    );
+}
+</script>
+
+
+<!-- 07/12/2026: SAP vs App. Lo que está en SAP y no en la app (y al revés), para buscar el remito y cargarlo. -->
+<div class="card shadow-sm border-0 mt-3" id="rsSapApp">
+  <div class="card-header bg-light">
+    <div class="fw-bold">🔎 SAP vs App · viajes que faltan</div>
+    <div class="small text-muted">Ingresos y salidas de SAP que no están en la app y al revés. Elegí el mes (o un rango) y bajá el Excel.</div>
+  </div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Depósito</label><select id="rsSaDep" class="form-select form-select-sm"><option value="CAMPANA">Campana</option><option value="ESCOBAR 2">Escobar 2</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Mes</label><input id="rsSaMes" type="month" class="form-control form-control-sm" onchange="rsSaMesCambio_()"></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Desde</label><input id="rsSaDesde" type="date" class="form-control form-control-sm"></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Hasta</label><input id="rsSaHasta" type="date" class="form-control form-control-sm"></div>
+      <div class="col-12 col-md-4 d-flex flex-wrap gap-2 align-items-center">
+        <label class="form-check small mb-0"><input id="rsSaOk" type="checkbox" class="form-check-input"> Incluir los OK</label>
+        <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="rsSaVer_()">🔎 Ver</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="rsSaExcel_(this)">⬇️ Excel</button>
+      </div>
+    </div>
+    <div id="rsSaEstado" class="small mt-2"></div>
+    <div id="rsSaLista" class="mt-2"></div>
+  </div>
+</div>
+<script>
+function rsSaIso_(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function rsSaMesCambio_(){const m=String(document.getElementById("rsSaMes").value||"").match(/^(\d{4})-(\d{2})$/);if(!m)return;const a=Number(m[1]),me=Number(m[2]);const ini=new Date(a,me-1,1),fin=new Date(a,me,0),hoy=new Date();document.getElementById("rsSaDesde").value=rsSaIso_(ini);document.getElementById("rsSaHasta").value=rsSaIso_(fin>hoy?hoy:fin);}
+function rsSaIniciar_(){const mes=document.getElementById("rsSaMes");if(!mes||mes.value)return;const h=new Date();mes.value=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0");rsSaMesCambio_();let dep="";try{dep=typeof obtenerDepositoActivo==="function"?obtenerDepositoActivo():(usuarioActivo&&usuarioActivo.deposito)||"";}catch(e){}dep=String(dep||"").toUpperCase();if(dep==="CAMPANA"||dep==="ESCOBAR 2")document.getElementById("rsSaDep").value=dep;}
+function rsSaReq_(){const ctx=typeof csaCtx_==="function"?csaCtx_():(typeof t24ContextoSesionDispositivo_==="function"?t24ContextoSesionDispositivo_():null);return{ctx:ctx,deposito:document.getElementById("rsSaDep").value,desde:document.getElementById("rsSaDesde").value,hasta:document.getElementById("rsSaHasta").value,incluirOk:document.getElementById("rsSaOk").checked};}
+function rsSaEstado_(t,tipo){const e=document.getElementById("rsSaEstado");e.className="small mt-2"+(t?" alert alert-"+(tipo||"light")+" border py-1 px-2 mb-0":"");e.textContent=t||"";}
+function rsSaRun_(fn,req){return new Promise(function(ok,mal){google.script.run.withSuccessHandler(function(r){if(r&&r.status==="OK")ok(r);else mal(new Error(r&&r.message||"Error"));}).withFailureHandler(function(e){mal(e instanceof Error?e:new Error(String(e&&e.message||e)));})[fn](req);});}
+function rsSaVer_(){const req=rsSaReq_();if(!req.desde||!req.hasta){rsSaEstado_("Elegí el rango de fechas.","warning");return;}rsSaEstado_("Cruzando SAP con la app…","info");document.getElementById("rsSaLista").innerHTML="";
+ rsSaRun_("csaViajesCompararApp",req).then(function(r){const R=r.resumen||{};rsSaEstado_("Solo SAP: "+(R["SOLO SAP"]||0)+" · Solo app: "+(R["SOLO APP"]||0)+" · Con diferencia: "+(R["DIFERENCIA"]||0)+" · OK: "+(R["OK"]||0),"light");
+  const esc=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;");};const orden={"SOLO SAP":1,"SOLO APP":2,"DIFERENCIA":3,"OK":4};
+  const filas=(r.filas||[]).filter(function(f){return req.incluirOk||f.estado!=="OK";}).sort(function(a,b){return(orden[a.estado]-orden[b.estado])||(a.orden<b.orden?-1:1);});
+  const col={"SOLO SAP":"danger","SOLO APP":"warning","DIFERENCIA":"primary","OK":"success"};
+  let h='<div class="table-responsive" style="max-height:420px;overflow:auto"><table class="table table-sm table-bordered small mb-0"><thead class="table-light"><tr><th>Estado</th><th>Tipo</th><th>Fecha</th><th>Doc. SAP</th><th>DT app</th><th>Patente</th><th class="text-end">Pallets SAP</th><th class="text-end">Pallets app</th></tr></thead><tbody>';
+  filas.slice(0,400).forEach(function(f){h+='<tr><td><span class="badge bg-'+(col[f.estado]||"secondary")+'">'+esc(f.estado)+'</span></td><td>'+esc(f.tipo)+'</td><td>'+esc(f.fechaSap||f.fechaApp)+'</td><td>'+esc(f.docsSap)+'</td><td>'+esc(f.dtApp)+'</td><td>'+esc(f.patente)+'</td><td class="text-end">'+esc(f.palletsSap)+'</td><td class="text-end">'+esc(f.palletsApp)+'</td></tr>';});
+  h+='</tbody></table></div>'+(filas.length>400?'<div class="small text-muted">Se muestran 400 de '+filas.length+'. El Excel trae todos.</div>':'');document.getElementById("rsSaLista").innerHTML=filas.length?h:'<div class="small text-success fw-bold">✅ No hay viajes faltantes en ese período.</div>';
+ }).catch(function(e){rsSaEstado_("Error: "+(e&&e.message||e),"danger");});}
+function rsSaExcel_(b){const req=rsSaReq_();if(!req.desde||!req.hasta){rsSaEstado_("Elegí el rango de fechas.","warning");return;}const t=b.textContent;b.disabled=true;b.textContent="⏳ Armando…";rsSaEstado_("Armando el Excel…","info");
+ rsSaRun_("csaSapVsAppExcelApp",req).then(function(r){const bin=atob(r.base64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const blob=new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=r.nombre;document.body.appendChild(a);a.click();a.remove();
+  rsSaEstado_("✅ Excel listo ("+r.cantidad+" viajes).","success");}).catch(function(e){rsSaEstado_("Error: "+(e&&e.message||e),"danger");}).then(function(){b.disabled=false;b.textContent=t;});}
+(function(){function prob(){if(document.getElementById("rsSaMes"))rsSaIniciar_();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",prob);else prob();setTimeout(prob,3000);})();
+</script>
+
+
+<!-- 08/12/2026: Correcciones FEFO. Lo que se le arregló al FEFO (app o persona) comparado con el stock real, por semana. -->
+<div class="card shadow-sm border-0 mt-3" id="rsFefoCor">
+  <div class="card-header bg-light">
+    <div class="fw-bold">🧭 Correcciones FEFO · errores semana por semana</div>
+    <div class="small text-muted">Lo que el FEFO decía y lo que quedó corregido al compararlo con el stock real. Elegí el mes (o un rango) y bajá el Excel.</div>
+  </div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Depósito</label><select id="rsFcDep" class="form-select form-select-sm"><option value="CAMPANA">Campana</option><option value="ESCOBAR 2">Escobar 2</option><option value="TODOS">Todos</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Mes</label><input id="rsFcMes" type="month" class="form-control form-control-sm" onchange="rsFcMesCambio_()"></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Desde</label><input id="rsFcDesde" type="date" class="form-control form-control-sm"></div>
+      <div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">Hasta</label><input id="rsFcHasta" type="date" class="form-control form-control-sm"></div>
+      <div class="col-12 col-md-4 d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="rsFcVer_()">🔎 Ver</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="rsFcExcel_(this)">⬇️ Excel</button>
+      </div>
+    </div>
+    <div id="rsFcEstado" class="small mt-2"></div>
+    <div id="rsFcLista" class="mt-2"></div>
+  </div>
+</div>
+<script>
+function rsFcIso_(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function rsFcMesCambio_(){const m=String(document.getElementById("rsFcMes").value||"").match(/^(\d{4})-(\d{2})$/);if(!m)return;const a=Number(m[1]),me=Number(m[2]);const ini=new Date(a,me-1,1),fin=new Date(a,me,0),hoy=new Date();document.getElementById("rsFcDesde").value=rsFcIso_(ini);document.getElementById("rsFcHasta").value=rsFcIso_(fin>hoy?hoy:fin);}
+function rsFcIniciar_(){const mes=document.getElementById("rsFcMes");if(!mes||mes.value)return;const h=new Date();mes.value=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0");rsFcMesCambio_();let dep="";try{dep=typeof obtenerDepositoActivo==="function"?obtenerDepositoActivo():(usuarioActivo&&usuarioActivo.deposito)||"";}catch(e){}dep=String(dep||"").toUpperCase();if(dep==="CAMPANA"||dep==="ESCOBAR 2")document.getElementById("rsFcDep").value=dep;}
+function rsFcReq_(){return{deposito:document.getElementById("rsFcDep").value,desde:document.getElementById("rsFcDesde").value,hasta:document.getElementById("rsFcHasta").value};}
+function rsFcEstado_(t,tipo){const e=document.getElementById("rsFcEstado");e.className="small mt-2"+(t?" alert alert-"+(tipo||"light")+" border py-1 px-2 mb-0":"");e.textContent=t||"";}
+function rsFcRun_(fn,req){return new Promise(function(ok,mal){google.script.run.withSuccessHandler(function(r){if(r&&r.status==="OK")ok(r);else mal(new Error(r&&r.message||"Error"));}).withFailureHandler(function(e){mal(e instanceof Error?e:new Error(String(e&&e.message||e)));})[fn](req);});}
+function rsFcVer_(){const req=rsFcReq_();if(!req.desde||!req.hasta){rsFcEstado_("Elegí el rango de fechas.","warning");return;}rsFcEstado_("Buscando correcciones FEFO…","info");document.getElementById("rsFcLista").innerHTML="";
+ rsFcRun_("fefoCorreccionesApp",req).then(function(r){const T=r.total||{};rsFcEstado_("Correcciones: "+(T.correcciones||0)+" · Bultos que faltaban en FEFO: "+(T.sumados||0)+" · Bultos que sobraban: "+(T.restados||0),"light");
+  const esc=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;");};
+  if(!(r.semanas||[]).length){document.getElementById("rsFcLista").innerHTML='<div class="small text-success fw-bold">✅ No hubo correcciones FEFO en ese período.</div>';return;}
+  let h='<div class="table-responsive"><table class="table table-sm table-bordered small mb-2"><thead class="table-light"><tr><th>Depósito</th><th>Semana</th><th class="text-end">Correcciones</th><th class="text-end">Códigos</th><th class="text-end">Faltaban</th><th class="text-end">Sobraban</th></tr></thead><tbody>';
+  r.semanas.forEach(function(s){h+='<tr><td>'+esc(s.deposito)+'</td><td>'+esc(s.semana)+'</td><td class="text-end">'+s.correcciones+'</td><td class="text-end">'+s.codigos+'</td><td class="text-end">'+s.sumados+'</td><td class="text-end">'+s.restados+'</td></tr>';});
+  h+='</tbody></table></div><div class="small fw-bold mb-1">Códigos que más se corrigen</div><div class="table-responsive" style="max-height:300px;overflow:auto"><table class="table table-sm table-bordered small mb-0"><thead class="table-light"><tr><th>Depósito</th><th>Código</th><th class="text-end">Semanas</th><th class="text-end">Correcciones</th><th class="text-end">Faltaban</th><th class="text-end">Sobraban</th></tr></thead><tbody>';
+  (r.codigos||[]).forEach(function(c){h+='<tr><td>'+esc(c.deposito)+'</td><td>'+esc(c.codigo)+'</td><td class="text-end">'+c.semanas+'</td><td class="text-end">'+c.correcciones+'</td><td class="text-end">'+c.sumados+'</td><td class="text-end">'+c.restados+'</td></tr>';});
+  h+='</tbody></table></div><div class="small text-muted">El Excel trae el detalle completo por código y mes de vencimiento.</div>';document.getElementById("rsFcLista").innerHTML=h;
+ }).catch(function(e){rsFcEstado_("Error: "+(e&&e.message||e),"danger");});}
+function rsFcExcel_(b){const req=rsFcReq_();if(!req.desde||!req.hasta){rsFcEstado_("Elegí el rango de fechas.","warning");return;}const t=b.textContent;b.disabled=true;b.textContent="⏳ Armando…";rsFcEstado_("Armando el Excel…","info");
+ rsFcRun_("fefoCorreccionesExcelApp",req).then(function(r){const bin=atob(r.base64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const blob=new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=r.nombre;document.body.appendChild(a);a.click();a.remove();
+  rsFcEstado_("✅ Excel listo ("+r.cantidad+" correcciones).","success");}).catch(function(e){rsFcEstado_("Error: "+(e&&e.message||e),"danger");}).then(function(){b.disabled=false;b.textContent=t;});}
+(function(){function prob(){if(document.getElementById("rsFcMes"))rsFcIniciar_();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",prob);else prob();setTimeout(prob,3000);})();
+</script>

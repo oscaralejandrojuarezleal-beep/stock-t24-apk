@@ -1,0 +1,54 @@
+<style>
+  /* Rotura en descarga de contenedores (formulario público). El splash y el encabezado vienen de estilos-roturas-formulario-publico. */
+  .rco-wrap{max-width:900px;margin:0 auto}
+  .rco-card{background:#fff;border-radius:18px;box-shadow:0 8px 26px rgba(8,78,48,.10);padding:16px;margin-bottom:14px}
+  .rco-titulo{font-weight:900;color:#0b5438;font-size:1.02rem;margin:0 0 10px}
+  .rco-label{font-weight:800;font-size:.86rem;margin-bottom:4px;display:block;color:#173d2d}
+  .rco-ayuda{font-size:.78rem;color:#5f7268;margin-top:4px}
+  .rco-card .form-control,.rco-card .form-select{border-radius:11px;min-height:44px;font-size:16px}
+  .rco-fecha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .rco-fecha .form-control{max-width:170px}
+
+  .rco-sug{display:none;margin-top:8px;border:1px dashed #198754;background:#effaf4;border-radius:12px;padding:10px 12px;font-size:.86rem}
+  .rco-sug.on{display:block}
+  .rco-sug button{margin-top:8px}
+
+  .rco-linea{border:1px solid #d7e8df;border-radius:14px;padding:12px;margin-bottom:10px;background:#fbfefc;position:relative}
+  .rco-linea-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .rco-linea-num{font-weight:900;font-size:.8rem;letter-spacing:.06em;color:#198754}
+  .rco-quitar{border:0;background:#fde8e8;color:#b42318;border-radius:9px;width:34px;height:34px;font-weight:900}
+  .rco-card .form-control[readonly]{background:#f2f7f4}
+  .rco-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .rco-grid .rco-label{font-size:.76rem}
+  .rco-nuevo{display:inline-block;margin-top:6px;font-size:.8rem;font-weight:800;color:#8a5a00;background:none;border:0;padding:0;text-decoration:underline}
+  .rco-badge-nuevo{display:none;margin-bottom:6px;font-size:.78rem;font-weight:800;color:#8a5a00;background:#fff4d6;border-radius:8px;padding:5px 8px}
+  .rco-linea.es-nuevo .rco-badge-nuevo{display:block}
+
+  .rco-buscador{position:relative}
+  .rco-elegido{font-size:.8rem;color:#0b5438;font-weight:800;margin-top:4px;min-height:1em}
+  .rco-lista{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid #cfe3d8;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);max-height:300px;overflow:auto;display:none}
+  .rco-lista.on{display:block}
+  .rco-op{padding:10px 12px;border-bottom:1px solid #eef4f0;cursor:pointer;line-height:1.25}
+  .rco-op:hover,.rco-op.act{background:#e9f7ef}
+  .rco-op b{display:block;font-size:.9rem}
+  .rco-op small{color:#5f7268}
+  .rco-op .rb{color:#c8102e;font-weight:900}
+  .rco-op.nuevo{color:#8a5a00;font-weight:800}
+  .rco-sep{padding:6px 12px;font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#7a8a82;background:#f5f8f6}
+
+  .rco-fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .rco-foto{position:relative;width:86px;height:86px;border-radius:12px;overflow:hidden;background:#e8efeb;display:flex;align-items:center;justify-content:center;font-size:.72rem;text-align:center}
+  .rco-foto img,.rco-foto video{width:100%;height:100%;object-fit:cover}
+  .rco-foto button{position:absolute;top:3px;right:3px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.65);color:#fff;font-weight:900;line-height:1}
+
+  .rco-enviar{width:100%;min-height:54px;border-radius:14px;font-weight:900;font-size:1.02rem;letter-spacing:.04em}
+  .rco-estado{display:none;margin-top:12px;border-radius:12px;padding:12px;font-size:.9rem}
+  .rco-estado.on{display:block}
+  .rco-ok{text-align:center}
+  .rco-ok .ic{font-size:44px}
+
+  @media(max-width:700px){
+    .rco-card{padding:13px;border-radius:15px}
+    .rco-grid{grid-template-columns:1fr 1fr}
+  }
+</style>

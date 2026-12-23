@@ -1,12 +1,10 @@
-# Publica la versión web (rama gh-pages) armada a partir de lo que está publicado en Apps Script.
+# Publica la app (rama gh-pages) armada desde web/pantallas.
 #
-# Cada 10 minutos pregunta a Apps Script la "huella" de la app (la misma que usa la APK).
-# Si cambió, baja la app, la separa en partes (cada script y estilo en su archivo, SIN cambiar nada
-# de la lógica) y la publica. Los equipos bajan solo las partes nuevas.
-# También publica al instante cualquier cambio en web/ (página de carga, service worker, etc.).
-#
-# No necesita claves: Apps Script responde a la app sin usuario, igual que a la APK.
-# No toca la APK (esa se compila desde main con "Compilar APK").
+# · Un cambio en web/ de la rama main se publica en 1 o 2 minutos.
+# · Cada 10 minutos pregunta a Apps Script si se cambió alguna pantalla por la carpeta de Drive. Si cambió, la trae
+#   a web/pantallas, la guarda en main y la publica (herramientas/traer-de-drive.mjs).
+# · Los equipos bajan solo las partes nuevas. La APK recibe la misma versión a través de Apps Script.
+# Si algo no arma bien, no se publica nada y queda la versión anterior.
 
 name: Publicar web
 
@@ -38,6 +36,7 @@ jobs:
       - name: Bajar el código
         uses: actions/checkout@v4
         with:
+          ref: main
           path: fuente
 
       - name: Bajar la web publicada (gh-pages)
@@ -46,37 +45,50 @@ jobs:
           ref: gh-pages
           path: sitio
 
-      - name: Preguntar la versión publicada en Apps Script
-        id: huella
+      - name: Traer lo que se cambió por Drive
+        id: drive
+        if: github.event_name != 'push'
+        run: node fuente/web/herramientas/traer-de-drive.mjs "$API_URL"
+
+      - name: Armar la app
         run: |
-          R=$(curl -sS -L --retry 3 --max-time 120 -H 'Content-Type: text/plain' --data '{"fn":"T24_apiHuellaApp","args":[]}' "$API_URL")
-          H=$(echo "$R" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const d=JSON.parse(s);process.stdout.write(d.ok&&d.r&&d.r.ok&&/^[A-Za-z0-9_-]{6,40}$/.test(d.r.huella)?d.r.huella:"")}catch(e){}})')
-          echo "Huella: ${H:-no se pudo leer}"
-          echo "h=$H" >> "$GITHUB_OUTPUT"
+          node fuente/web/herramientas/armar-real.mjs "$RUNNER_TEMP/app"
+          echo "H=$(cat "$RUNNER_TEMP/app/huella.txt")" >> "$GITHUB_ENV"
 
-      - name: Copiar la página de carga y demás archivos fijos
-        run: cp -a fuente/web/publico/. sitio/
-
-      - name: Armar la versión nueva por partes
-        if: steps.huella.outputs.h != '' && hashFiles(format('sitio/a/v-{0}.json', steps.huella.outputs.h)) == ''
-        run: |
-          curl -sS -L --retry 3 --max-time 600 -H 'Content-Type: text/plain' --data '{"fn":"T24_apiAppApk","args":[]}' "$API_URL" -o app.json
-          node -e '
-            const fs=require("fs"),d=JSON.parse(fs.readFileSync("app.json","utf8"));
-            if(!d.ok||!d.r||!d.r.ok||!d.r.html||d.r.html.length<1000) throw new Error("Apps Script no devolvió la app");
-            if(d.r.build!==process.argv[1]) { console.log("Se publicó otra versión mientras tanto: queda para la próxima vuelta."); process.exit(0); }
-            fs.writeFileSync("app.html",d.r.html);' "${{ steps.huella.outputs.h }}"
-          if [ -f app.html ]; then node fuente/web/herramientas/armar.mjs app.html sitio "${{ steps.huella.outputs.h }}"; fi
-
-      - name: Borrar partes viejas
-        run: '[ -d sitio/a ] && node fuente/web/herramientas/podar.mjs sitio || true'
-
-      - name: Publicar
-        working-directory: sitio
+      - name: Guardar en main lo que vino de Drive
+        if: steps.drive.outputs.cambio == 'si'
+        working-directory: fuente
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
-          git commit -m "Web: versión ${{ steps.huella.outputs.h || 'sin cambio de app' }}"
-          git push
+          git add -A web/pantallas web/datos
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Desde Drive: ${{ steps.drive.outputs.traidas || 'sin pantallas nuevas' }}"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
+
+      - name: Publicar
+        run: |
+          cd sitio
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin gh-pages && git reset -q --hard origin/gh-pages
+            cp -a ../fuente/web/publico/. .
+            if ! grep -q "\"build\":\"$H\"" version.json; then
+              cp "$RUNNER_TEMP/app/completa.html" "a/completa-$H.html"
+              node ../fuente/web/herramientas/armar.mjs "$RUNNER_TEMP/app/completa.html" . "$H"
+              node ../fuente/web/herramientas/podar.mjs .
+            fi
+            git add -A
+            if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
+            git commit -q -m "Web: versión $H"
+            git push -q origin HEAD:gh-pages && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Avisar si algo cambió en los dos lados
+        if: steps.drive.outputs.choques != ''
+        run: |
+          echo "::error::Estas pantallas cambiaron en Drive y en GitHub a la vez, y quedó la de GitHub: ${{ steps.drive.outputs.choques }}"
+          exit 1

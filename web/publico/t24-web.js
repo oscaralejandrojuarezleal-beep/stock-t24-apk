@@ -56,6 +56,19 @@
     });
   }
 
+  // 23/12/2026: las pantallas salen directo de GitHub. La versión publicada se pregunta acá mismo (version.json) y no al servidor.
+  // Solo se acepta si es más nueva que la que ya está en el equipo. Si GitHub no contesta, se pregunta al servidor como antes.
+  function huellaPublicada(ms) {
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('sin version.json');
+      return r.json();
+    }).then(function (v) {
+      if (!v || !v.build || !v.armado) throw new Error('version.json incompleto');
+      if (v.armado < leer('T24_WEB_ARMADO')) return { huella: leer('T24_WEB_BUILD') };
+      return { huella: v.build };
+    }).catch(function () { return llamar('T24_apiHuellaApp', ms); });
+  }
+
   // La app guardada lleva este mismo archivo, para revisar versiones nuevas sola.
   function prepararHtml(html) {
     var etiqueta = '<script src="t24-web.js"></script>';
@@ -112,6 +125,7 @@
           if (!html || html.length < 1000) throw new Error('La app llegó vacía');
           return guardarApp(html, huella);
         }).then(function (r) {
+          guardar('T24_WEB_ARMADO', v.armado || '');
           // Se borran las partes que ya no usa ninguna versión (la que está abierta ya las cargó).
           var vivas = {};
           v.partes.concat(['a/v-' + huella + '.json', v.app]).forEach(function (p) { vivas[new URL(p, location.href).href] = 1; });
@@ -135,7 +149,7 @@
     if (bajando) return bajando;
     bajando = (huella
       ? Promise.resolve(huella)
-      : llamar('T24_apiHuellaApp', 60 * 1000).then(function (r) { return r.huella || ''; }, function () { return ''; })
+      : huellaPublicada(60 * 1000).then(function (r) { return r.huella || ''; }, function () { return ''; })
     ).then(function (h) {
       return bajarPorPartes(h).catch(function () { return bajarEntera(); });
     });
@@ -192,7 +206,7 @@
     if (!forzar && ahora - ultima < CADA_MS) return;
     ultima = ahora;
     revisando = true;
-    llamar('T24_apiHuellaApp', 2 * 60 * 1000).then(function (r) {
+    huellaPublicada(2 * 60 * 1000).then(function (r) {
       var actual = leer('T24_WEB_BUILD');
       if (!r.huella || r.huella === actual) return;
       return bajar(r.huella).then(nuevaLista);

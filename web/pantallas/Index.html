@@ -1,0 +1,413 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('app-detectar-tipo-de-dispositivo'); ?><?!= include('velocidad-medicion'); ?>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"> <?!= include('estilos-generales-app'); ?> <?!= include('estilos-pantalla-inicio-y-login'); ?>
+<?!= include('estilos-tema-visual-general'); ?>
+<?!= include('estilos-tablet'); ?>
+
+<?!= include('estilos-celular-boton-volver'); ?>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<?!= include('estilos-menu-lateral-pc-y-celular'); ?></head><body><div id="t24SplashScreen" class="t24-splash-screen t24-splash-nuevo" aria-hidden="false"><picture><source media="(max-width:991.98px), (min-width:768px) and (max-width:1366px) and (hover:none) and (pointer:coarse)" srcset="<?!= presentacionMovilT24DataUri ?>"><img src="<?!= presentacionPcT24DataUri ?>" alt="T24 Logística"></picture><div class="t24-splash-progress"><span></span></div></div><div id="pantallaLogin" class="login-wrapper t24-login-visual" style="display:none;"><div class="t24-login-stage"><picture class="t24-login-picture"><img src="<?!= loginPcT24DataUri ?>" alt="Ingreso T24"></picture><form id="formLoginApp" class="t24-login-hotform" onsubmit="event.preventDefault(); iniciarSesionLogin();"><input type="text" id="txtLoginUsuario" class="t24-login-input t24-login-user text-uppercase" placeholder="" autocomplete="username" required aria-label="Usuario"><input type="password" id="txtLoginClave" class="t24-login-input t24-login-pass" placeholder="" autocomplete="current-password" required aria-label="Contraseña"><label class="t24-login-remember" title="Recordar este dispositivo"><input class="form-check-input" type="checkbox" id="chkRecordarDispositivo" checked><span></span></label><div id="lblLoginError" class="t24-login-error"></div><button id="btnLoginApp" type="submit" class="t24-login-submit" aria-label="Ingresar"><span>Ingresar</span></button></form></div></div><div id="t24LoginLoadingOverlay" aria-hidden="true"><div class="t24-login-loader-box"><div class="t24-login-loader-ring"></div></div></div><div id="appShell" class="app-shell"><aside id="appSidebar" class="app-sidebar" aria-label="Navegación principal"><div class="app-sidebar-header"><a href="#" class="app-sidebar-brand app-sidebar-brand-t24" onclick="cambiarSeccion('inicio'); return false;"><span class="app-sidebar-logo-t24"><img src="<?!= logoT24DataUri ?>" class="app-sidebar-logo-image" alt="Logo T24"><span class="app-sidebar-logo-text"> T24 LOGÍSTICA </span></span></a><button type="button" class="app-sidebar-toggle" title="Contraer o expandir menú" onclick="alternarSidebarEscritorio_()"><i id="iconoSidebarToggle" class="fas fa-angles-left"></i></button></div><div class="app-sidebar-profile"><div id="lblSidebarUsuario" class="app-sidebar-user"> SIN USUARIO </div><div id="lblSidebarDeposito" class="app-sidebar-depot"> SIN DEPÓSITO </div></div><nav id="sidebarMenuDinamico" class="app-sidebar-menu"></nav></aside><div id="t24MenuEdgePC" class="t24-menu-edge-pc" aria-hidden="true"><span><i class="fas fa-bars"></i></span></div><div id="appMainColumn" class="app-main-column"><nav class="navbar navbar-dark bg-dark sticky-top shadow"><div class="container-fluid"><a class="navbar-brand fw-bold text-truncate top-title" href="#" onclick="cambiarSeccion('inicio'); return false;"><span>📦 T24</span><small><span id="lblDepositoActivo"> SIN DEPÓSITO </span><span id="lblPerfilActivo"> · SIN PERFIL </span></small></a><div class="d-flex align-items-center gap-1"><button id="btnRecargarAppCompleta" class="btn btn-outline-light btn-sm btn-icon-sm" type="button" title="Recargar aplicación completa" onclick="t24RecargarAplicacionCompleta_()"><i class="fas fa-rotate-right"></i></button><select id="cmbDepositoAdmin" class="form-select form-select-sm menu-deposito-admin d-none" onchange="cambiarDepositoAdmin(this.value)"><option value="CAMPANA"> CAMPANA </option><option value="ESCOBAR 2"> ESCOBAR 2 </option><option value="TODOS"> TODOS </option></select><span id="estadoConexion" class="badge bg-success badge-mini"> 🟢 Online </span><button id="btnModoOfflineManual" class="btn btn-outline-warning btn-sm btn-icon-sm" type="button" title="Modo offline" onclick="alternarModoOffline()"><i class="fas fa-wifi"></i></button><button id="btnRetirosCampana" class="btn btn-outline-light btn-sm btn-icon-sm d-none" type="button" title="Retiros manuales" onclick="cambiarSeccion('retiros')"><i class="fas fa-bell"></i><span class="ret-campana-n d-none">0</span></button><button id="btnSyncPendientes" class="btn btn-outline-light btn-sm" type="button" onclick="sincronizarPendientes()"> Sync <span id="contadorPendientes">0</span></button><button class="btn btn-outline-light btn-sm btn-icon-sm" type="button" title="Actualizar" onclick="recargarModuloActivo()"><i class="fas fa-sync-alt"></i></button><div id="menuDropdownOriginal" class="dropdown"><button class="btn btn-outline-light btn-sm btn-icon-sm t24-mobile-menu-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Abrir herramientas"><i class="fas fa-bars"></i></button><ul class="dropdown-menu dropdown-menu-end shadow t24-mobile-menu-panel"><li class="t24-mobile-menu-head"><div class="t24-mobile-menu-brand"><img src="<?!= logoT24DataUri ?>" alt="T24"><div><b>STOCK · T24</b><small>AL SERVICIO DE QUILMES</small></div></div><button type="button" class="t24-mobile-menu-close" onclick="t24CerrarMenuMovil_()" aria-label="Cerrar menú"><i class="fas fa-xmark"></i></button></li><li class="t24-mobile-menu-context"><span id="lblMenuMovilUsuario">SIN USUARIO</span><small id="lblMenuMovilDeposito">SIN DEPÓSITO</small></li><li id="menuItemDashboard"><button class="dropdown-item" type="button" onclick="cambiarSeccion('dashboard')"> 📊 Dashboard </button></li><li id="menuItemFrescura"><button class="dropdown-item" type="button" onclick="cambiarSeccion('frescura')"> 🧊 Frescura / Layout </button></li><li id="menuItemBusquedaStock"><button class="dropdown-item" type="button" onclick="cambiarSeccion('busqueda-stock')"> 🔎 Búsqueda de stock </button></li><li id="menuItemIngresos"><button class="dropdown-item" type="button" onclick="cambiarSeccion('ingresos')"> 🚛 Ingresos / Egresos </button></li><li id="menuItemPreparar" style="display:none"><button class="dropdown-item" type="button" onclick="cambiarSeccion('preparar')"> 🚜 Viajes para preparar </button></li><li id="menuItemMapaEstibas"><button class="dropdown-item" type="button" onclick="if(typeof t24CerrarMenuMovil_==='function')t24CerrarMenuMovil_();if(typeof movMapaAbrirMenu_==='function')movMapaAbrirMenu_();else alert('Mapa de Estibas todavía no está disponible.');"> 🗺️ Mapa de estibas </button></li><li id="menuItemMovProducto"><button class="dropdown-item" type="button" onclick="cambiarSeccion('movimientos')"> 📦 Movimientos de producto </button></li><li id="menuItemRoturas"><button class="dropdown-item" type="button" onclick="cambiarSeccion('roturas')"> ⚠️ Informe de roturas </button></li><li id="menuItemHistoricoRoturas"><button class="dropdown-item" type="button" onclick="cambiarSeccion('historico-roturas')"> 📚 Histórico de roturas </button></li><li id="menuItemRetiros" style="display:none"><button class="dropdown-item" type="button" onclick="cambiarSeccion('retiros')"> 📝 Retiros manuales </button></li><li id="menuItemReporteFrescura"><button class="dropdown-item" type="button" onclick="cambiarSeccion('reporte-frescura')"> 📊 Reporte Frescura </button></li><li id="menuItemDespachoIngreso"><button class="dropdown-item" type="button" onclick="cambiarSeccion('despacho-ingreso')"> 🚚 Despachos </button></li><li id="menuItemRedBull"><button class="dropdown-item" type="button" onclick="cambiarSeccion('red-bull');rbCargarFechaCorteRotura_(false)"> 🐂 Frescura Red Bull </button></li><li id="menuItemRbHistorico"><button class="dropdown-item" type="button" onclick="cambiarSeccion('rb-historico')"> 🐂 Histórico Red Bull </button></li><li id="menuItemCriticos"><button class="dropdown-item" type="button" onclick="cambiarSeccion('criticos')"> 🚨 Críticos Frescura </button></li><li id="menuItemKpis"><button class="dropdown-item" type="button" onclick="cambiarSeccion('kpis')"> 📈 KPI's </button></li><li id="menuItemKxmil"><button class="dropdown-item" type="button" onclick="cambiarSeccion('kxmil')"> 📉 KXMIL Operativo </button></li><li id="menuItemKpiConfiabilidad"><button class="dropdown-item" type="button" onclick="cambiarSeccion('kpi-confiabilidad')"> ✅ KPI Confiabilidad </button></li><li id="menuItemEnviosReportes"><button class="dropdown-item" type="button" onclick="cambiarSeccion('envios-reportes')"> 📧 Envío de reportes </button></li><li id="menuItemActualizarBase"><button class="dropdown-item text-primary fw-bold" type="button" onclick="cambiarSeccion('actualizar-base')"> 🔄 Actualizar base operativa </button></li><li id="menuItemStock"><button class="dropdown-item" type="button" onclick="cambiarSeccion('stock-menu')"> 📦 Stock </button></li><li id="menuItemTrazabilidad"><button class="dropdown-item" type="button" onclick="cambiarSeccion('trazabilidad')"> 🔎 Trazabilidad </button></li><li id="menuItemInventarios"><button class="dropdown-item" type="button" onclick="cambiarSeccion('inventarios')"> 📋 Inventarios </button></li><li id="menuItemPendientesBaja"><button class="dropdown-item" type="button" onclick="cambiarSeccion('pendientes-baja')"> 📌 Pendientes </button></li><li id="menuItemRevisionesInventario"><button class="dropdown-item" type="button" onclick="cambiarSeccion('revisiones-inventario')"> 🔄 Revisiones </button></li><li id="menuItemPendientes"><button class="dropdown-item" type="button" onclick="cambiarSeccion('pendientes')"> 📤 Reportes semanales </button></li> <li id="menuItemDiferenciasInventario"><button class="dropdown-item" type="button" onclick="cambiarSeccion('diferencias-inventario')"> 🔍 Diferencias Inventario </button></li><li id="menuItemAnalisisFrescura"><button class="dropdown-item" type="button" onclick="cambiarSeccion('analisis-frescura')"> 🧠 Análisis Frescura </button></li> <li id="menuItemCircuitoCamiones"><button class="dropdown-item" type="button" onclick="cambiarSeccion('circuito-camiones')"> 📊 Reporte Circuito de Camiones </button></li><li id="menuItemFrentesEstiba"><button class="dropdown-item" type="button" onclick="cambiarSeccion('frentes-estiba')"> 🧱 Frentes de Estiba </button></li><li id="menuItemAuditoria"><button class="dropdown-item" type="button" onclick="cambiarSeccion('auditoria')"> 🧾 Registro de actividad </button></li><li id="menuItemVelocidad" style="display:none"><button class="dropdown-item" type="button" onclick="cambiarSeccion('velocidad')"> ⏱️ Velocidad y límites </button></li><li id="menuItemConfig"><button class="dropdown-item" type="button" onclick="cambiarSeccion('config')"> ⚙️ Configuraciones </button></li><li id="menuItemLayoutAdmin"><button class="dropdown-item" type="button" onclick="cambiarSeccion('layout-admin')"> 🗺️ Layout </button></li><li><hr class="dropdown-divider"></li><li id="menuItemEnviarHistoricos"><button class="dropdown-item" type="button" onclick="ejecutarEnvioManual()"> 📤 Enviar históricos </button></li><li><button class="dropdown-item text-danger" type="button" onclick="cerrarSesionPerfil()"> 🚪 Cambiar usuario </button></li></ul></div></div></div></nav><div id="sec-analisis-frescura" class="seccion"><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><div><h4 class="fw-bold mb-1">🧠 Análisis de Frescura</h4><p class="text-muted small mb-0"> Compara la frescura cargada contra el stock SAP. No modifica reportes ni mails. </p></div><button class="btn btn-outline-secondary btn-sm" type="button" onclick="t24VolverNavegacion_()"> ⬅ Volver </button></div><hr><div class="border rounded p-2 mb-3 bg-light"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2"><div class="fw-bold small"> ⚙️ Acciones de Frescura Ajustada </div><div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-secondary btn-sm fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#panelFiltrosAnalisisFrescura"> 🔎 Filtros </button><button class="btn btn-outline-info btn-sm fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#ayudaAnalisisFrescuraBotones"> ℹ️ Ayuda </button></div></div><div id="ayudaAnalisisFrescuraBotones" class="collapse mb-2"><div class="alert alert-info small py-2 mb-0"><b>Actualizar análisis</b> recalcula sin mandar mails. <b>Generar sin enviar</b> arma reportes sin enviar. <b>Enviar prueba</b> usa <b>REPORTE_FRESCURA</b> y <b>REPORTE_CRITICOS</b>. <b>Revisión</b> usa <b>REVISION_FRESCURA</b> y <b>REVISION_CRITICOS</b>. <b>Reiniciar base ajustada</b> borra ajustes anteriores. </div></div><div id="panelFiltrosAnalisisFrescura" class="collapse mb-2"><div class="row g-2"><div class="col-12 col-md-3"><label class="form-label small fw-bold">Estado</label><select id="afFiltroEstado" class="form-select form-select-sm" onchange="cargarAnalisisFrescuraIndex()"><option value="TODOS">Todos</option><option value="OK">OK</option><option value="SOBRA EN FRESCURA">Sobra en frescura</option><option value="FALTA EN FRESCURA">Falta en frescura</option><option value="SAP SIN FRESCURA">SAP sin frescura</option></select></div><div class="col-12 col-md-3"><label class="form-label small fw-bold">Código</label><input id="afFiltroCodigo" type="text" class="form-control form-control-sm" placeholder="Buscar código y Enter..." onkeydown="if(event.key === 'Enter'){ event.preventDefault(); cargarAnalisisFrescuraIndex(); }"></div><div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-dark btn-sm fw-bold w-100" type="button" onclick="cargarAnalisisFrescuraIndex()"> 🔎 Buscar </button></div></div></div><div class="d-flex gap-2 flex-wrap mb-2"><button id="btnReiniciarAnalisisFrescura" class="btn btn-outline-danger btn-sm fw-bold" type="button" title="Borra ajustes, pendientes, exclusiones y borradores; luego genera un análisis limpio." onclick="reiniciarFrescuraAjustadaIndex()"> ♻️ Nuevo análisis / Reset total </button><button id="btnActualizarStockLayoutAnalisisFrescura" class="btn btn-primary btn-sm fw-bold" type="button" title="Actualiza desde el layout y conserva las correcciones manuales guardadas." onclick="actualizarStockLayoutAnalisisFrescuraIndex()"> 🔄 Actualizar según layout </button><button id="btnGenerarReportesSinEnviar" class="btn btn-outline-primary btn-sm fw-bold" type="button" onclick="generarReportesSinEnviarIndex()"> ⚙️ Generar sin enviar </button><button class="btn btn-success btn-sm fw-bold" type="button" onclick="togglePanelPruebaFrescuraCriticos()"> 📤 Enviar prueba </button><button class="btn btn-outline-secondary btn-sm fw-bold" type="button" onclick="togglePanelRevisionFrescuraCriticos()"> 🧪 Revisión </button></div><div id="barraAccionAnalisisFrescura" class="mt-2 d-none"><div class="small fw-bold mb-1" id="txtBarraAccionAnalisisFrescura"> Preparando... </div><div class="progress" style="height:18px;"><div id="progresoAccionAnalisisFrescura" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%;"> 0% </div></div></div><div id="barraGenerarReportesSinEnviar" class="mt-2 d-none"><div class="small fw-bold mb-1" id="txtGenerarReportesSinEnviar"> Preparando... </div><div class="progress" style="height:18px;"><div id="progresoGenerarReportesSinEnviar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"> 0% </div></div></div><div id="panelPruebaFrescuraCriticos" class="border rounded p-2 mt-2 bg-white d-none"><div class="small text-muted mb-2"> Envío de prueba usando la configuración: <b>REPORTE_FRESCURA</b> y <b>REPORTE_CRITICOS</b>. </div><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="chkConfirmarPruebaFrescuraCriticos" onchange="actualizarBotonPruebaFrescuraCriticos()"><label class="form-check-label small fw-bold" for="chkConfirmarPruebaFrescuraCriticos"> Confirmo enviar prueba </label></div><button id="btnEnviarPruebaFrescuraCriticos" class="btn btn-success btn-sm fw-bold w-100" type="button" disabled onclick="prepararYEnviarPruebaFrescuraCriticosIndex()"> 📤 Enviar prueba Frescura + Críticos </button><div id="barraPruebaFrescuraCriticos" class="mt-3 d-none"><div class="small fw-bold mb-1" id="txtBarraPruebaFrescuraCriticos"> Preparando... </div><div class="progress" style="height: 18px;"><div id="progresoPruebaFrescuraCriticos" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"> 0% </div></div></div></div><div id="panelRevisionFrescuraCriticos" class="border rounded p-2 mt-2 bg-white d-none"><div class="small text-muted mb-2"> Envío de revisión usando la configuración: <b>REVISION_FRESCURA</b> y <b>REVISION_CRITICOS</b>. </div><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="chkConfirmarRevisionFrescuraCriticos" onchange="actualizarBotonRevisionFrescuraCriticos()"><label class="form-check-label small fw-bold" for="chkConfirmarRevisionFrescuraCriticos"> Confirmo enviar revisión </label></div><button id="btnEnviarRevisionFrescuraCriticos" class="btn btn-warning btn-sm fw-bold w-100" type="button" disabled onclick="prepararYEnviarRevisionFrescuraCriticosIndex()"> 🧪 Enviar revisión Frescura + Críticos </button><div id="barraRevisionFrescuraCriticos" class="mt-3 d-none"><div class="small fw-bold mb-1" id="txtBarraRevisionFrescuraCriticos"> Preparando... </div><div class="progress" style="height: 18px;"><div id="progresoRevisionFrescuraCriticos" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"> 0% </div></div></div></div></div><div id="estadoAnalisisFrescura" class="alert alert-light border small d-none"></div><div id="resumenAnalisisFrescura" class="row g-2 mb-3"></div><div id="contenedorAnalisisFrescura"></div><div class="modal fade" id="modalAjusteFrescura" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content border-0 shadow"><div class="modal-header bg-dark text-white"><div><h5 class="modal-title fw-bold mb-0">👁️ Ajuste de Frescura</h5><div class="small text-white-50" id="afModalSubtitulo"> Código seleccionado </div></div><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="afModalEstado" class="alert alert-light border small d-none"></div><div class="row g-2 mb-3"><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Depósito </label><input type="text" id="afModalDeposito" class="form-control form-control-sm bg-light" readonly></div><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Código </label><input type="text" id="afModalCodigo" class="form-control form-control-sm bg-light fw-bold" readonly></div><div class="col-12 col-md-6"><label class="form-label small fw-bold"> Descripción </label><input type="text" id="afModalDescripcion" class="form-control form-control-sm bg-light" readonly></div></div><div class="border rounded p-2 bg-light mb-3"><div class="fw-bold small mb-2"> ➕ Agregar vencimiento </div><div class="row g-2 align-items-end"><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Vencimiento </label><input type="text" id="afNuevoVencimiento" class="form-control form-control-sm" inputmode="numeric" maxlength="8" placeholder="DD/MM/AA" oninput="afFormatearFechaModalFrescuraIndex_(this)"></div><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Total bultos </label><input type="number" id="afNuevoTotalBultos" class="form-control form-control-sm" min="0" step="1" placeholder="0"></div><div class="col-12 col-md-3"><button type="button" class="btn btn-success btn-sm fw-bold w-100" onclick="afAgregarVencimientoAjusteFrescuraIndex()"> ➕ Agregar </button></div></div></div><div id="afModalResumenDiferencia" class="mb-3"></div><div id="afModalDetalleVencimientos"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal"> Cerrar </button></div></div></div></div></div></div></div> <?!= include('frescura-layout-ocultar-navegacion-en-ajuste'); ?>
+<div id="sec-inicio" class="seccion activa"><div class="t24-home-stage"><picture class="t24-home-picture"><source media="(max-width:991.98px), (min-width:768px) and (max-width:1366px) and (hover:none) and (pointer:coarse)" srcset="<?!= inicioMovilT24DataUri ?>"><img src="<?!= inicioPcT24DataUri ?>" alt="Inicio Stock T24"></picture><button class="t24-home-hotspot hs-frescura" type="button" data-permiso-inicio="REPORTE_FRESCURA" onclick="cambiarSeccion('reporte-frescura')" aria-label="Reporte Frescura"></button><button class="t24-home-hotspot hs-ingresos" type="button" data-permiso-inicio="INGRESOS_EGRESOS" onclick="cambiarSeccion('ingresos')" aria-label="Ingresos y Egresos"></button><button class="t24-home-hotspot hs-roturas" type="button" data-permiso-inicio="HISTORICO_ROTURAS" onclick="cambiarSeccion('historico-roturas')" aria-label="Histórico de roturas"></button><button class="t24-home-hotspot hs-mas" type="button" onclick="t24InicioAbrirMenu_()" aria-label="Ver todas mis herramientas"></button></div></div><div class="container-fluid my-2"><div id="sec-dashboard" class="seccion"><div class="card shadow-sm mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-center gap-2"><div><h6 class="fw-bold mb-0">📦 Pendientes offline</h6><small class="text-muted"> Cambios guardados localmente sin sincronizar </small></div><span class="badge bg-warning text-dark"> Pendientes: <span id="contadorPendientesOffline">0</span></span></div><div class="d-flex gap-2 mt-3"><button class="btn btn-sm btn-outline-primary" type="button" onclick="abrirModalPendientesOffline()"> 👁️ Ver pendientes </button><button class="btn btn-sm btn-success" type="button" onclick="sincronizarPendientes()"> ☁️ Sincronizar </button></div></div></div><div class="modal fade" id="modalPendientesOffline" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5 class="modal-title">📦 Pendientes offline</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="alert alert-warning small mb-3"><b>Importante:</b> antes de sincronizar muchos pendientes, hacé un rescate. El rescate no borra nada: solo descarga o guarda una copia de la cola offline de este dispositivo. </div><input type="file" id="inputImportarRescateOffline" class="d-none" accept=".json,application/json,text/plain" onchange="importarRescateOfflineDesdeArchivo(this)"><div id="listaPendientesOffline"></div></div><div class="modal-footer d-flex justify-content-between flex-wrap gap-2"><div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-danger" type="button" onclick="resetearPendientesOfflineLocal()"> 🧹 Reset pendientes </button></div><div class="d-flex gap-2 flex-wrap justify-content-end"><button class="btn btn-outline-primary" type="button" onclick="descargarRescateOfflineLocal()"> 🧯 Descargar rescate </button><button class="btn btn-outline-info" type="button" onclick="guardarRescateOfflineEnDriveDesdeDispositivo()"> 🧯 Rescate Drive </button><button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('inputImportarRescateOffline').click()"> 📥 Importar rescate </button><button class="btn btn-outline-warning" type="button" onclick="reintentarErroresPendientesOffline()"> 🔁 Reintentar errores </button><button class="btn btn-success" type="button" onclick="sincronizarPendientes()"> ☁️ Sincronizar </button><button class="btn btn-secondary" type="button" data-bs-dismiss="modal"> Cerrar </button></div></div></div></div></div><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-3 gap-2 flex-wrap"><div><h5 class="fw-bold mb-1">🏠 Dashboard operativo</h5><div class="text-muted small">Resumen del depósito activo.</div></div><div class="d-flex align-items-center gap-2"><span id="dashDeposito" class="badge bg-dark">DEPÓSITO</span><button id="btnActualizarDashboard" class="btn btn-success btn-sm fw-bold" type="button" onclick="actualizarDashboardInicial(true)">🔄 Actualizar dashboard</button></div></div><div class="row g-2"><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Pallets totales</div><div id="dashPallets" class="fs-4 fw-bold">0</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Capacidad pallets</div><div id="dashCapacidadPallets" class="fs-4 fw-bold">0</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Índice ocupación</div><div id="dashIndiceOcupacion" class="fs-4 fw-bold text-primary">0,00%</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Posiciones ocupadas</div><div id="dashPosOcupadas" class="fs-4 fw-bold">0</div></div></div></div></div><div class="row g-2 mt-1"><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Posiciones libres</div><div id="dashPosLibres" class="fs-4 fw-bold text-success">0</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">SKU distintos</div><div id="dashSku" class="fs-4 fw-bold">0</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Pendientes sync</div><div id="dashPendientes" class="fs-4 fw-bold">0</div></div></div></div><div class="col-6 col-md-3"><div class="card border-0 bg-light h-100"><div class="card-body p-3"><div class="text-muted small">Bloqueados</div><div id="dashBloqueados" class="fs-4 fw-bold text-danger">0</div></div></div></div></div></div></div><div class="card shadow-sm border-0 mb-3"><div class="card-body"><h6 class="fw-bold mb-2">📦 Top 3 categorías por pallets</h6><div id="dashCategorias" class="small text-muted"></div></div></div><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="fw-bold text-danger mb-0">🚨 Críticos Frescura</h5><div class="text-muted small">Resumen del depósito activo.</div></div></div><div class="row g-2"><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Códigos críticos</div><div class="fs-4 fw-bold text-danger" id="dashCritCodigos">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Códigos vencidos</div><div class="fs-4 fw-bold text-dark" id="dashCritVencidos">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Necesitan waiver</div><div class="fs-4 fw-bold text-warning" id="dashCritWaiver">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Bloqueados CD</div><div class="fs-4 fw-bold text-danger" id="dashCritBloqCD">0</div></div></div><div class="col-12 col-md-4"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Registros críticos</div><div class="fs-4 fw-bold text-primary" id="dashCritRegistros">0</div></div></div></div><div id="estadoDashCriticos" class="d-none"></div></div></div></div><div id="sec-frescura" class="seccion"><?!= include('frescura-layout'); ?></div><div id="sec-busqueda-stock" class="seccion"><?!= include('busqueda-stock'); ?></div><div id="sec-frentes-estiba" class="seccion"><?!= include('frentes-estiba'); ?></div><div id="sec-ingresos" class="seccion"><?!= include('ingresos-egresos'); ?></div><div id="sec-velocidad" class="seccion"><?!= include('velocidad-panel'); ?></div><div id="sec-preparar" class="seccion"><?!= include('autoelevadoristas-viajes'); ?></div><div id="sec-despacho-ingreso" class="seccion"><?!= include('despachos'); ?></div><div id="sec-movimientos" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><div><h5 class="fw-bold mb-1"> 📦 Movimientos de producto </h5><div class="text-muted small"> Consulta movimientos por códigos, categoría, usuario, depósito y rango de fechas. </div></div><span class="badge bg-dark"><span id="movDepositoVisual">DEPÓSITO ACTIVO</span></span></div><div class="border rounded bg-light p-3 mb-3"><div class="fw-bold small mb-2"> 🔎 Filtros de búsqueda </div><div class="row g-2"><div class="col-12 col-md-6"><label class="form-label small fw-bold"> Código o códigos </label><textarea id="movFiltroSku" class="form-control" rows="2" inputmode="numeric" placeholder="Ejemplo: 40517, 46649, 24968" oninput="this.value=this.value.replace(/[^\d,;\s]/g,'')"></textarea><div class="form-text"> Podés separar códigos con coma, punto y coma, espacio o salto de línea. </div></div><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Categoría </label><select id="movFiltroCategoria" class="form-select" onfocus="cargarOpcionesFiltrosMovimientosWeb()"><option value="TODAS"> Todas las categorías </option></select></div><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Usuario </label><select id="movFiltroUsuario" class="form-select" onfocus="cargarOpcionesFiltrosMovimientosWeb()"><option value="TODOS"> Todos los usuarios </option></select></div><div class="col-12 col-md-4"><label class="form-label small fw-bold"> Filtro especial </label><select id="movFiltroEspecial" class="form-select"><option value=""> Sin filtro especial </option><option value="INGRESOS_RED_BULL"> 🐂 Ingresos Red Bull </option></select><div class="form-text"> Red Bull + cantidad positiva + referencia que contiene R. </div></div><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Desde </label><input type="date" id="movFiltroDesde" class="form-control"></div><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Hasta </label><input type="date" id="movFiltroHasta" class="form-control"></div><div class="col-6 col-md-1 d-flex align-items-end"><button id="btnBuscarMovimientosProducto" class="btn btn-primary fw-bold w-100" type="button" onclick="buscarMovimientosProducto()"> 🔍 </button></div><div class="col-6 col-md-1 d-flex align-items-end"><button id="btnLimpiarMovimientosProducto" class="btn btn-outline-secondary fw-bold w-100" type="button" title="Limpiar filtros" onclick="limpiarFiltrosMovimientosProducto()"> 🧹 </button></div></div></div><div class="row g-2 mb-3"><div class="col-12 col-md-6"><button id="btnActualizarMovimientosWeb" class="btn btn-outline-primary fw-bold w-100" type="button" onclick="actualizarMovimientosProductoWeb()"> 🔄 Actualizar movimientos SAP </button></div><div id="accionesMailMovimientos" class="col-12 col-md-6" style="display:none;"><button id="btnEnviarMailMovimientosWeb" class="btn btn-success fw-bold w-100" type="button" onclick="enviarMailMovimientosProductoWeb()"> 📧 Enviar movimientos por mail </button></div></div><details class="border rounded bg-light p-2 mb-3"><summary class="small fw-bold" style="cursor:pointer;"> 📊 Histórico stock </summary><div class="row g-2 mt-2"><div class="col-4 col-md-2"><label class="form-label small fw-bold"> Año </label><input id="movHistStockAnio" type="number" min="2026" class="form-control" value="2026"></div><div class="col-4 col-md-3"><label class="form-label small fw-bold"> Mes </label><select id="movHistStockMes" class="form-select"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div><div class="col-4 col-md-3"><label class="form-label small fw-bold"> Depósito </label><select id="movHistStockDeposito" class="form-select"><option value="CAMPANA"> Campana </option><option value="ESCOBAR 2"> Escobar 2 </option></select></div><div class="col-12 col-md-4 d-flex align-items-end"><button id="btnMovHistStock" type="button" class="btn btn-outline-success fw-bold w-100" onclick="descargarHistoricoStockMovimientos()"> ⬇️ Bajar Excel </button></div></div><div id="movHistStockEstado" class="small text-muted mt-2"></div></details> <?!= include('stock-historico-mensual'); ?>
+ <div id="estadoMovimientosProducto" class="alert alert-light border small d-none"></div><div id="movResumenCoincidencias" class="small text-muted mb-2 d-none"></div><div class="row g-2 mb-3"><div class="col-6 col-md-3"><div class="border rounded p-2 text-center bg-light h-100"><div class="small text-muted"> Registros </div><div class="fs-4 fw-bold" id="movKpiRegistros"> 0 </div></div></div><div class="col-6 col-md-3"><div class="border rounded p-2 text-center bg-light h-100"><div class="small text-muted"> SKU distintos </div><div class="fs-4 fw-bold text-dark" id="movKpiSku"> 0 </div></div></div><div class="col-6 col-md-3"><div class="border rounded p-2 text-center bg-light h-100"><div class="small text-muted"> Cantidad / Bultos </div><div class="fs-4 fw-bold text-primary" id="movKpiCantidad"> 0 </div></div></div><div class="col-6 col-md-3"><div class="border rounded p-2 text-center bg-light h-100"><div class="small text-muted"> Pallets </div><div class="fs-4 fw-bold text-success" id="movKpiPallets"> 0 </div></div></div></div><div id="contenedorMovimientosProducto"><div class="alert alert-info small mb-0"> Podés buscar por: <div class="mt-1"> • Uno o varios códigos.<br> • Categoría.<br> • Usuario.<br> • Ingresos Red Bull.<br> • Rango de fechas. </div></div></div></div></div></div><div id="sec-reporte-frescura" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2 gap-2 flex-wrap"><div class="flex-shrink-0"><h5 class="fw-bold mb-1">📊 Reporte Frescura</h5><div class="text-muted small"> Reporte del depósito: <strong id="repFresDepositoActivo">-</strong></div></div><div id="accionesReporteFrescuraAdmin" class="d-flex gap-2 flex-wrap justify-content-end"><button id="btnEnviarMailReporteFrescura" class="btn btn-success btn-sm fw-bold" type="button" title="Prepara el Excel con el Reporte Frescura actual y lo envía a los destinatarios registrados." onclick="enviarMailReporteFrescuraActualWeb()"> 📧 Enviar mail </button><button class="btn btn-outline-dark btn-sm fw-bold" type="button" title="Solo muestra la hoja REPORTE FRESCURA actual. No recalcula nada." onclick="buscarReporteFrescuraWeb(false)"> 👁️ Ver actual </button><button id="btnActualizarReporteFrescura" class="btn btn-primary btn-sm fw-bold" type="button" title="Recalcula FRESCURA_PROCESADA desde layout/base y genera REPORTE FRESCURA normal." onclick="actualizarReporteFrescuraDesdeWeb()"> 🔄 Generar normal </button><button id="btnActualizarReporteFrescuraAjustada" class="btn btn-warning btn-sm fw-bold" type="button" title="Usa FRESCURA_AJUSTADA para generar REPORTE FRESCURA." onclick="actualizarReporteFrescuraDesdeAjustadaWeb()"> 🧠 Generar ajustado </button><button id="btnReiniciarReporteFrescura" class="btn btn-outline-danger btn-sm fw-bold" type="button" title="Recalcula normal y reinicia FRESCURA_AJUSTADA." onclick="reiniciarReporteFrescuraLimpioWeb()"> ♻️ Reset ajustada </button><button class="btn btn-outline-info btn-sm fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#ayudaReporteFrescuraBotones"> ℹ️ Ayuda </button></div><div id="accionesReporteFrescuraSupervisor" class="d-none gap-2 flex-wrap justify-content-end"><button id="btnActualizarReporteFrescuraSupervisor" class="btn btn-primary btn-sm fw-bold" type="button" onclick="actualizarReporteFrescuraSupervisor()"> Actualizar </button><button id="btnDescargarReporteFrescuraSupervisor" class="btn btn-success btn-sm fw-bold" type="button" onclick="descargarReporteFrescuraSupervisor()"> Descargar </button></div></div><div id="ayudaReporteFrescuraBotones" class="collapse mb-2"><div class="alert alert-info small py-2 mb-0"><b>Ver actual</b> solo muestra. <b>Generar normal</b> no usa ajustes. <b>Generar ajustado</b> usa FRESCURA_AJUSTADA. <b>Reset ajustada</b> borra ajustes y vuelve la base ajustada a cero. </div></div><div class="border rounded bg-light p-2 mb-2"><div class="row g-1 align-items-center"><div class="col-12 col-md-2 fw-bold small"> 🔎 Chequeo IP/CD </div><div class="col-5 col-md-2"><input id="repFresTestCodigo" type="text" class="form-control form-control-sm" placeholder="Código" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();consultarBloqueoSkuVtoReporteFrescuraWeb();}"></div><div class="col-5 col-md-2"><input id="repFresTestVto" type="text" class="form-control form-control-sm" placeholder="Vto DD/MM/AA" maxlength="10" inputmode="numeric" oninput="repFresFormatearVtoMini_(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();consultarBloqueoSkuVtoReporteFrescuraWeb();}"></div><div class="col-2 col-md-1"><button id="btnRepFresTest" type="button" class="btn btn-dark btn-sm w-100" onclick="consultarBloqueoSkuVtoReporteFrescuraWeb()"> OK </button></div><div class="col-12"><div id="resultadoRepFresTest" class="small text-muted w-100" style="white-space:normal;overflow:visible;overflow-wrap:anywhere;"></div></div></div></div><div id="barraActualizarReporteFrescura" class="mt-2 d-none"><div class="small fw-bold mb-1" id="txtActualizarReporteFrescura"> Preparando... </div><div class="progress" style="height:18px;"><div id="progresoActualizarReporteFrescura" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%;"> 0% </div></div></div><div class="row g-2 mb-3"><div class="col-6 col-md-2"><label class="form-label small fw-bold">Código</label><input type="text" id="repFresFiltroCodigo" class="form-control" inputmode="numeric" pattern="[0-9]*" placeholder="SKU" oninput="this.value=this.value.replace(/\D/g,'')"></div><div class="col-6 col-md-2"><label class="form-label small fw-bold">Negocio</label><input type="text" id="repFresFiltroNegocio" class="form-control text-uppercase" placeholder="Ej: CERVEZAS"></div><div class="col-6 col-md-3"><label class="form-label small fw-bold">Detalle</label><select id="repFresFiltroDetalle" class="form-select"><option value="">TODOS</option><option value="VENCIDO">VENCIDO</option><option value="BLOQUEADO CD">BLOQUEADO CD</option><option value="BLOQUEA 0-15 DIAS">BLOQUEA 0-15 DIAS</option><option value="BLOQUEA 16-20 DIAS">BLOQUEA 16-20 DIAS</option><option value="VENCE 0-30 DIAS">VENCE 0-30 DIAS</option></select></div><div class="col-6 col-md-3"><label class="form-label small fw-bold">Waiver</label><select id="repFresFiltroWaiver" class="form-select"><option value="">TODOS</option><option value="WAIVER VIGENTE">WAIVER VIGENTE</option><option value="WAIVER VENCIDO">WAIVER VENCIDO</option><option value="NECESITA WAIVER">NECESITA WAIVER</option></select></div><div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100 fw-bold" type="button" onclick="buscarReporteFrescuraWeb(true)"> 🔎 Buscar </button></div></div><div id="estadoReporteFrescura" class="alert alert-light border small d-none"></div><div class="row g-2 mb-3"><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Registros</div><div class="fs-4 fw-bold" id="repFresKpiTotal">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">SKU / Vtos</div><div class="fs-4 fw-bold text-dark" id="repFresKpiCriticos">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Vencidos</div><div class="fs-4 fw-bold text-dark" id="repFresKpiVencidos">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Waiver</div><div class="fs-4 fw-bold text-warning" id="repFresKpiWaiver">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Bloq. CD</div><div class="fs-4 fw-bold text-danger" id="repFresKpiBloqCD">0</div></div></div><div class="col-6 col-md-2"><div class="border rounded p-2 text-center bg-light"><div class="small text-muted">Pallets</div><div class="fs-4 fw-bold text-primary" id="repFresKpiPallets">0</div></div></div></div><div id="contenedorReporteFrescura"></div></div></div></div><div id="sec-kpis" class="seccion">
+
+  <div class="card shadow-sm border-0 mb-3">
+
+    <div class="card-body">
+
+      <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3">
+
+        <div>
+
+          <h4 class="fw-bold mb-1">
+            📈 KPI's
+          </h4>
+
+          <div class="text-muted small">
+            Solo lectura. Usa datos ya procesados de KXMIL,
+            Confiabilidad, Circuito de Camiones y Proyección / Conciliación.
+          </div>
+
+        </div>
+
+        <button
+          class="btn btn-outline-secondary btn-sm"
+          type="button"
+          onclick="t24VolverNavegacion_()">
+          ⬅ Volver
+        </button>
+
+      </div>
+
+
+      <div class="border rounded bg-light p-3 mb-3">
+
+        <div class="row g-2 align-items-end">
+
+
+          <div class="col-12 col-md-3">
+
+            <label class="form-label small fw-bold">
+              Depósito
+            </label>
+
+            <select
+              id="kpisDeposito"
+              class="form-select form-select-sm">
+
+              <option value="CAMPANA">
+                CAMPANA
+              </option>
+
+              <option value="ESCOBAR 2">
+                ESCOBAR 2
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <div class="col-6 col-md-2">
+
+            <label class="form-label small fw-bold">
+              Año KPI
+            </label>
+
+            <input
+              id="kpisAnio"
+              type="number"
+              min="2023"
+              max="2100"
+              class="form-control form-control-sm">
+
+          </div>
+
+
+          <div class="col-6 col-md-2">
+
+            <label class="form-label small fw-bold">
+              Comparar
+            </label>
+
+            <select
+              id="kpisCantidadAnios"
+              class="form-select form-select-sm">
+
+              <option value="2">
+                2 años
+              </option>
+
+              <option value="3">
+                3 años
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <div class="col-6 col-md-2">
+
+            <label class="form-label small fw-bold">
+              Período
+            </label>
+
+            <select
+              id="kpisTipoPeriodo"
+              class="form-select form-select-sm">
+
+              <option value="SEMANA">
+                Semana
+              </option>
+
+              <option value="QUINCENA">
+                Quincena
+              </option>
+
+              <option
+                value="MES"
+                selected>
+                Mes
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <div class="col-6 col-md-3">
+
+            <label class="form-label small fw-bold">
+              Fecha referencia
+            </label>
+
+            <input
+              id="kpisFechaReferencia"
+              type="date"
+              class="form-control form-control-sm">
+
+          </div>
+
+
+          <div class="col-12 col-md-3">
+
+            <label class="form-label small fw-bold">
+              Proyección / Fidelidad
+            </label>
+
+            <select
+              id="kpisTipoMovimiento"
+              class="form-select form-select-sm"
+              onchange="kpisRenderConciliacion_()">
+
+              <option value="AMBOS">
+                Entradas + salidas
+              </option>
+
+              <option value="INGRESO">
+                Entradas
+              </option>
+
+              <option value="EGRESO">
+                Salidas
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <div class="col-6 col-md-2">
+
+            <button
+              id="btnKpisConsultar"
+              class="btn btn-primary w-100 fw-bold"
+              type="button"
+              onclick="kpisCargarIndex_()">
+              Consultar
+            </button>
+
+          </div>
+
+
+          <div class="col-6 col-md-3">
+
+<button
+  class="btn btn-success w-100 fw-bold"
+  type="button"
+  onclick="kpisDescargarInformePdf_()">
+  📄 Descargar informe PDF
+</button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div
+        id="kpisEstado"
+        class="alert alert-light border small d-none">
+      </div>
+
+
+      <div
+        id="kpisPeriodoInfo"
+        class="small text-muted mb-3">
+      </div>
+
+
+      <?!= include('estilos-kpis'); ?>
+
+
+      <div class="row g-3">
+
+
+        <div class="col-12 col-xl-6">
+
+          <div class="card border h-100">
+
+            <div class="card-body">
+
+              <h6 class="fw-bold">
+                KXMIL · CMQ
+              </h6>
+
+              <div class="kpis-chart">
+
+                <canvas id="kpisChartKxmil"></canvas>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="col-12 col-xl-6">
+
+          <div class="card border h-100">
+
+            <div class="card-body">
+
+              <h6 class="fw-bold">
+                Confiabilidad
+              </h6>
+
+              <div class="kpis-chart">
+
+                <canvas id="kpisChartConfiabilidad"></canvas>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="col-12 col-xl-6">
+
+          <div class="card border h-100">
+
+            <div class="card-body">
+
+              <h6 class="fw-bold">
+                Proyección vs real
+              </h6>
+
+              <div class="kpis-chart">
+
+                <canvas id="kpisChartProyeccion"></canvas>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="col-12 col-xl-6">
+
+          <div class="card border h-100">
+
+            <div class="card-body">
+
+              <h6 class="fw-bold">
+                Fidelidad SAP / Circuito
+              </h6>
+
+              <div class="kpis-chart">
+
+                <canvas id="kpisChartFidelidad"></canvas>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="col-12 col-xl-6">
+
+          <div class="card border h-100">
+
+            <div class="card-body">
+
+              <h6 class="fw-bold">
+                Circuito de Camiones · diario
+              </h6>
+
+              <div class="kpis-chart">
+
+                <canvas id="kpisChartCircuitoDiario"></canvas>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+<div class="col-12 col-xl-6"><div class="card border h-100"><div class="card-body"><h6 class="fw-bold">Circuito de Camiones · por hora</h6><div class="kpis-chart"><canvas id="kpisChartCircuitoHora"></canvas></div></div></div></div><div class="col-12"><div class="card border shadow-sm"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 flex-wrap"><div><h5 class="fw-bold mb-1">📦 KPI Roturas · Operativa / Estiba</h5><div class="text-muted small">Bultos registrados e incidencia sobre las salidas de cada período.</div></div></div><div id="kpisRoturasResumen" class="border rounded bg-light p-3 mt-3 mb-1 small"></div></div></div></div><div class="col-12 col-xl-8 mx-auto"><div class="card border h-100"><div class="card-body"><h6 class="fw-bold text-center">Roturas · Bultos</h6><div class="kpis-chart"><canvas id="kpisChartRoturasBultos"></canvas></div></div></div></div></div>
+    </div>
+
+  </div>
+
+</div>
+
+
+<div id="sec-kxmil" class="seccion">
+  <?!= include('kpi-kxmil-operativo'); ?>
+</div><div id="sec-kpi-confiabilidad" class="seccion"><?!= include('kpi-confiabilidad'); ?></div><div id="sec-red-bull" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><div class="
+d-flex
+justify-content-between
+align-items-start
+mb-3
+gap-2
+flex-wrap
+"><div><h5 class="fw-bold mb-1"> 🐂 Frescura Red Bull </h5><div class="text-muted small"> Visual de RED_BULL_PROCESADA por SKU, vencimiento, lote, stock y roturas. El reporte corresponde a Campana. </div></div><div class="
+d-flex
+gap-2
+flex-wrap
+justify-content-end
+"><button class="btn btn-danger btn-sm fw-bold" type="button" onclick="cargarVistaRedBull(true,true)"> 🔄 Actualizar </button><button id="btnDescargarExcelRedBullWeb" class="btn btn-outline-primary btn-sm fw-bold" type="button" onclick="descargarExcelRedBullWeb()"> ⬇️ Descargar Excel </button><button id="btnEnviarMailRedBullWeb" class="btn btn-success btn-sm fw-bold" type="button" title="Envía Frescura Red Bull a los destinatarios registrados." onclick="enviarMailRedBullWeb()"> 📧 Enviar mail </button><button id="btnEnviarArchivoRedBullWeb" class="btn btn-outline-success btn-sm fw-bold" type="button" title="Envía el archivo fuente original de Red Bull." onclick="enviarArchivoFuenteRedBullWeb()"> 📎 Enviar archivo </button></div></div><div class="row g-2 mb-3"><div class="col-8 col-md-4"><label class="form-label small fw-bold"> Buscar SKU </label><input type="text" id="rbFiltroCodigo" class="form-control" inputmode="numeric" pattern="[0-9]*" placeholder="Código" oninput="this.value=this.value.replace(/\D/g,'')"></div><div class="
+col-4
+col-md-2
+d-flex
+align-items-end
+"><button class="btn btn-dark w-100" type="button" onclick="cargarVistaRedBull(true)"> 🔎 Buscar </button></div></div><div class="border rounded bg-light p-2 mb-3"><div class="row g-2 align-items-end"><div class="col-12 col-md-4"><label class="form-label small fw-bold">Último envío de rotura</label><input id="rbFechaCorteRotura" type="date" class="form-control form-control-sm" onfocus="rbCargarFechaCorteRotura_(false)"><div id="rbFechaCorteRoturaInfo" class="form-text">Esta fecha define el corte de roturas Red Bull.</div></div><div class="col-12 col-md-3"><button id="btnRbGuardarFechaCorte" type="button" class="btn btn-warning btn-sm fw-bold w-100" onclick="rbGuardarFechaCorteRotura_()">💾 Guardar fecha</button></div></div></div><div id="estadoRedBull" class="alert alert-light border small d-none"></div><div id="contenedorRedBull"></div></div></div></div><div id="sec-rb-historico" class="seccion"><?!= include('redbull-historico'); ?></div><div id="sec-criticos" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><h5 class="fw-bold mb-1">🚨 Críticos Frescura</h5><div class="text-muted small mb-3"> Productos críticos del depósito activo. </div><div id="estadoCriticos" class="alert alert-light border small d-none"></div><div id="contenedorCriticos"></div></div></div></div><div id="sec-diferencias-inventario" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><h5 class="fw-bold mb-1">🔍 Diferencias Inventario</h5><div class="text-muted small mb-3"> Análisis entre stock teórico SAP, stock físico Frescura y posibles cruces. </div><div class="row g-2 mb-3"><div class="col-6"><select id="filtroDifTipo" class="form-select"><option value="MAYOR_1_PALLET">Mayores a 1 pallet</option><option value="MENOR_1_PALLET">Menores a 1 pallet</option><option value="CRUCES">Posibles cruces</option><option value="TODAS">Todas</option></select></div><div class="col-6"><button class="btn btn-primary w-100" type="button"> 🔎 Buscar </button></div></div><div id="contenedorDiferenciasInventario"></div></div></div></div><div id="sec-envios-reportes" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><h5 class="fw-bold mb-1">📧 Envío de reportes</h5><div class="text-muted small mb-3"> Enviar reportes generados localmente. No recalcula datos salvo que se indique. </div><div class="d-grid gap-2"><button id="btnActualizarTodosReportes" class="btn btn-primary fw-bold" type="button" onclick="actualizarTodosLosReportesIndex()"> 🔄 Actualizar todos los reportes </button><button class="btn btn-outline-primary fw-bold" type="button" onclick="enviarReporteManualApp('FRESCURA')"> 📊 Enviar reporte Frescura </button><button class="btn btn-outline-danger fw-bold" type="button" onclick="enviarReporteManualApp('CRITICOS')"> 🚨 Enviar reporte Críticos </button><button class="btn btn-outline-warning fw-bold" type="button" onclick="enviarReporteManualApp('REDBULL')"> 🐂 Enviar Frescura Red Bull </button><button class="btn btn-outline-secondary fw-bold" type="button" onclick="enviarReporteManualApp('MOVIMIENTOS')"> 📦 Enviar movimientos </button><button class="btn btn-outline-dark fw-bold" type="button" onclick="enviarReporteManualApp('INVENTARIO')"> 📋 Enviar inventario </button><button class="btn btn-dark fw-bold" type="button" onclick="enviarReporteManualApp('TODOS')"> 📧 Enviar todos los reportes </button></div><div id="estadoEnviosReportes" class="alert alert-light border small mt-3 d-none"></div></div></div></div><div id="sec-fefo" class="seccion"><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><div><h5 class="fw-bold mb-1">📆 FEFO semanal</h5><div class="text-muted small"> Cierre semanal desde Frescura Ajustada, análisis FEFO y generación de CSV para mail. </div></div><button class="btn btn-outline-secondary btn-sm" type="button" onclick="t24VolverNavegacion_()"> ⬅ Volver </button></div><hr><div class="alert alert-info small mb-3"><b>Depósito activo:</b><span id="fefoDepositoActivo">-</span><br> El cierre toma la última <b>FRESCURA_AJUSTADA</b>, agrupa por código/vencimiento para la hoja <b>FEFO</b> y guarda detalle por posición para generar el CSV. </div><div class="row g-2 mb-3"><div class="col-12 col-md-4"><button id="btnFefoCerrarSemana" class="btn btn-primary w-100 fw-bold" type="button" onclick="fefoCerrarSemanaIndex()"> 📥 Cerrar semana desde Frescura Ajustada </button></div><div class="col-6 col-md-2"><label class="form-label small fw-bold">Comparar</label><select id="fefoFiltroSemanas" class="form-select form-select-sm"><option value="2">Últimas 2 semanas</option><option value="3">Últimas 3 semanas</option></select></div><div class="col-6 col-md-2"><label class="form-label small fw-bold">Estado</label><select id="fefoFiltroEstado" class="form-select form-select-sm"><option value="TODOS">Todos</option><option value="NO">FEFO roto</option><option value="SI">FEFO OK</option><option value="AJUSTADO">Ajustado</option></select></div><div class="col-12 col-md-2"><label class="form-label small fw-bold">Código</label><input id="fefoFiltroCodigo" type="text" class="form-control form-control-sm" placeholder="Código..." onkeydown="if(event.key === 'Enter'){ event.preventDefault(); fefoCargarAnalisisIndex(); }"></div><div class="col-12 col-md-2 d-flex align-items-end"><button id="btnFefoAnalizar" class="btn btn-dark w-100 fw-bold" type="button" onclick="fefoCargarAnalisisIndex()"> 🔎 Analizar </button></div></div><div class="d-flex gap-2 flex-wrap mb-3"><button id="btnFefoGuardarAjustes" class="btn btn-outline-success btn-sm fw-bold" type="button" onclick="fefoGuardarAjustesIndex()"> 💾 Guardar ajustes </button><button id="btnFefoGenerarCsv" class="btn btn-outline-primary btn-sm fw-bold" type="button" onclick="fefoGenerarCsvIndex()"> ⚙️ Generar CSV </button><button id="btnFefoDescargarCsv" class="btn btn-outline-secondary btn-sm fw-bold" type="button" onclick="fefoDescargarCsvIndex()"> ⬇️ Descargar CSV </button><button id="btnFefoEnviarMail" class="btn btn-success btn-sm fw-bold" type="button" onclick="fefoEnviarMailIndex()"> 📤 Enviar FEFO por mail </button></div><div id="estadoFefo" class="alert alert-light border small d-none"></div><div id="progresoFefoBox" class="d-none mt-2 mb-2"><div class="progress" style="height: 18px;"><div id="progresoFefoBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"> 0% </div></div><div id="progresoFefoTexto" class="small text-muted mt-1"> Preparando... </div></div><div id="resumenFefo" class="small text-muted mb-2"></div><div id="contenedorFefoAnalisis" class="table-responsive"><div class="text-muted small"> Sin análisis cargado. </div></div></div></div></div><div id="sec-actualizar-base" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><h5 class="fw-bold mb-1">🔄 Actualizar base operativa</h5><div class="text-muted small mb-3"> Este proceso trae información externa, procesa stock, movimientos, frescura, Red Bull, críticos y reportes. </div><div id="estadoActualizacionBase" class="alert alert-info small"> Presioná actualizar solo cuando sea necesario. No se ejecuta automáticamente. </div><div class="d-flex justify-content-end mb-2"><button id="btnActualizarTaco" class="btn btn-outline-success btn-sm fw-bold" type="button" onclick="ejecutarActualizacionTaco()"> 🧾 Actualizar TACO </button></div><div id="estadoActualizacionTaco" class="alert alert-light border small d-none"></div><button id="btnActualizarBaseOperativa" class="btn btn-primary w-100 py-3 fw-bold" type="button" onclick="ejecutarActualizacionBaseOperativa()"> 🔄 ACTUALIZAR BASE OPERATIVA </button><div class="mt-3"><div class="d-flex justify-content-between small mb-1"><span id="lblPasoActualizacion">Esperando inicio...</span><span id="lblTiempoActualizacion">00:00</span></div><div class="progress" style="height: 22px;"><div id="barraActualizacionBase" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"> 0% </div></div><div id="detalleActualizacionBase" class="small text-muted mt-2"> Sin proceso activo. </div></div></div></div></div><div id="sec-roturas" class="seccion"><?!= include('roturas-informe'); ?></div><div id="sec-historico-roturas" class="seccion"><?!= include('roturas-historico'); ?></div><div id="sec-retiros" class="seccion"><?!= include('retiros-manuales'); ?></div><div id="sec-stock-menu" class="seccion"><?!= include('stock'); ?></div><div id="sec-historico-stock" class="seccion"><div id="stockGrupoHistoricoContenido"><div class="alert alert-light border small"> Cargando Histórico de Stock... </div></div></div><div id="sec-trazabilidad" class="seccion"><?!= include('trazabilidad'); ?><?!= include('trazabilidad-control'); ?></div><div id="sec-inventarios" class="seccion"><?!= include('inventarios'); ?></div><div id="sec-pendientes-baja" class="seccion"><?!= include('pendientes-generales'); ?><?!= include('roturas-pendientes-baja'); ?></div><div id="sec-revisiones-inventario" class="seccion"><div id="invRevisionModulo"></div></div><div id="sec-pendientes" class="seccion"><?!= include('reportes-semanales-chep'); ?></div><div id="sec-derrame" class="seccion"><?!= include('roturas-derrame'); ?></div><div id="sec-circuito-camiones" class="seccion"><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 flex-wrap"><div><h5 class="fw-bold mb-1"> 📊 Reporte Circuito de Camiones </h5><div class="text-muted small"> Circuito de Camiones, Proyección / Conciliación y Tiempos de permanencia usan la misma base: cargá el CSV o actualizá desde acá. </div></div><button id="btnCcReporteActualizarGeneral" class="btn btn-outline-primary btn-sm fw-bold" type="button" onclick="ccReporteActualizarBaseGeneralIndex_()"> 🔄 Actualizar base general </button></div><div class="d-flex gap-2 flex-wrap mt-3"><button id="btnCcReporteVistaCircuito" class="btn btn-primary fw-bold" type="button" onclick="ccReporteCambiarVista_('CIRCUITO')"> 🚛 Circuito de Camiones </button><button id="btnCcReporteVistaConciliacion" class="btn btn-outline-primary fw-bold" type="button" onclick="ccReporteCambiarVista_('CONCILIACION')"> 📈 Proyección y Conciliación </button><button id="btnCcReporteVistaPermanencia" class="btn btn-outline-primary fw-bold" type="button" onclick="ccReporteCambiarVista_('PERMANENCIA')"> ⏱️ Tiempos de permanencia </button></div><div id="ccReporteEstadoGeneral" class="alert alert-light border small mt-3 mb-0 d-none"></div></div></div><div class="card shadow-sm border-0 mb-3"><div class="card-body"><div class="alert alert-light border small mb-3">📧 Los destinatarios se toman automáticamente de <b>Configuraciones → Circuito de Camiones</b>. No es necesario escribir ningún correo.</div><div class="row g-2"><div class="col-12 col-md-4"><button id="btnCcReporteEnviarAmbos" class="btn btn-success fw-bold w-100" type="button" onclick="ccReporteEnviarIndex_('AMBOS')">📧 Campana + Escobar 2</button></div><div class="col-6 col-md-4"><button id="btnCcReporteEnviarCampana" class="btn btn-outline-success fw-bold w-100" type="button" onclick="ccReporteEnviarIndex_('CAMPANA')">📧 Campana</button></div><div class="col-6 col-md-4"><button id="btnCcReporteEnviarEscobar" class="btn btn-outline-success fw-bold w-100" type="button" onclick="ccReporteEnviarIndex_('ESCOBAR 2')">📧 Escobar 2</button></div></div><div class="form-text mt-2">Campana + Escobar 2 genera dos envíos separados usando la configuración de cada depósito.</div></div></div><div id="ccReporteVistaCircuito"><?!= include('circuito-camiones-informe'); ?></div><div id="ccReporteVistaConciliacion" class="d-none"><?!= include('circuito-camiones-proyeccion-conciliacion'); ?></div><div id="ccReporteVistaPermanencia" class="d-none"><?!= include('circuito-camiones-permanencia'); ?></div></div> <?!= include('circuito-camiones-menu'); ?><?!= include('menu-revisiones-visibilidad'); ?><?!= include('roturas-evidencia'); ?><?!= include('app-cache-respuestas'); ?>
+ <div id="sec-portal-empleados" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-3"><div><h4 class="fw-bold mb-1"> 👤 Portal de Empleados </h4><div class="text-muted small"> Gestión de Personal T24 </div></div><button type="button" class="btn btn-outline-secondary btn-sm" onclick="GP_recargarPortalStock_()"> 🔄 Recargar </button></div><div id="gpPortalEstadoStock" class="alert alert-light border py-2 small"> Conectando con Gestión de Personal... </div><iframe id="gpPortalFrameStock" title="Portal de Empleados" style="
+width:100%;
+height:calc(100vh - 170px);
+min-height:620px;
+border:0;
+border-radius:14px;
+background:#f5f7f6;
+"></iframe></div></div></div> <?!= include('stock-portal-empleados'); ?>
+ <?!= include('control-operativo'); ?><?!= include('control-operativo-checklist-excel'); ?><?!= include('layout-rotulo-cola'); ?><div id="sec-auditoria" class="seccion"><?!= include('registro-actividad'); ?></div><div id="sec-config" class="seccion"><?!= include('configuraciones'); ?><?!= include('retiros-configuracion'); ?></div><div id="sec-layout-admin" class="seccion"><?!= include('layout-administrar'); ?></div></div></div></div> <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> <?!= include('app-trabajo-sin-conexion'); ?><?!= include('app-borradores-compartidos'); ?><?!= include('configuraciones-control-dispositivos-equipo'); ?> <?!= include('app-arranque-y-precarga'); ?>
+<?!= include('app-login-y-perfil-usuario'); ?>
+<?!= include('app-navegacion-entre-menus'); ?>
+<?!= include('analisis-frescura-guardar-cambios'); ?>
+<?!= include('analisis-frescura'); ?>
+<?!= include('app-sincronizacion-global'); ?>
+<?!= include('app-vistas-futurista'); ?>
+<?!= include('reporte-frescura'); ?>
+<?!= include('reporte-frescura-csv-fefo'); ?>
+<?!= include('app-diagnostico-y-salud'); ?>
+<?!= include('ingresos-egresos-historico-del-dia'); ?>
+<?!= include('app-sincronizacion-global-reposo'); ?>
+<?!= include('envio-reportes'); ?>
+<?!= include('dashboard'); ?>
+<?!= include('base-operativa-actualizar'); ?>
+<?!= include('criticos-frescura'); ?>
+<?!= include('redbull-frescura'); ?>
+<?!= include('movimientos-producto'); ?>
+<?!= include('movimientos-producto-descargar-excel'); ?>
+<?!= include('movimientos-pallets-movidos'); ?>
+<?!= include('analisis-frescura-como-debio-quedar'); ?>
+<?!= include('analisis-frescura-ajustes-vencimientos'); ?>
+<?!= include('reporte-frescura-supervisor'); ?>
+<?!= include('app-asistente-ia'); ?>
+<?!= include('reporte-frescura-fefo'); ?>
+<?!= include('app-arranque-al-abrir'); ?>
+ <button id="iaBtnFlotante" class="ia-btn-flotante" style="display:none;" onclick="iaTogglePanel()" title="Asistente IA"> ⭐ </button><div id="iaPanel" class="ia-panel ia-oculto"><div class="ia-header"><div><div class="ia-title">Asistente T24</div><div id="iaSubtitulo" class="ia-subtitle">Listo para ayudarte</div></div><button class="ia-close" onclick="iaTogglePanel()">×</button></div><div id="iaMensajes" class="ia-mensajes"><div class="ia-msg ia-msg-bot"> Hola Oscar. Puedo consultar códigos, posiciones, vencimientos, vida útil y críticos. Por ahora funciono en modo de solo lectura. </div></div><div class="ia-sugerencias"><button type="button" onclick="iaUsarSugerencia('Buscar código 111508 en CAMPANA')"> Buscar código </button><button type="button" onclick="iaUsarSugerencia('Qué hay en A001 en CAMPANA')"> Consultar posición </button><button type="button" onclick="iaUsarSugerencia('Mostrame los críticos de CAMPANA')"> Ver críticos </button></div><div class="ia-input-wrap"><textarea id="iaInput" class="ia-input" placeholder="Escribí qué necesitás..." rows="2" onkeydown="iaDetectarEnter(event)"></textarea><button class="ia-send" onclick="iaEnviarPedido()"> Enviar </button></div></div><?!= include('analisis-frescura-foto-sellada'); ?>
+<?!= include('analisis-frescura-reset-diario'); ?>
+<?!= include('analisis-frescura-sincronizacion'); ?>
+
+<?!= include('app-sincronizacion-global-inventarios'); ?>
+
+<?!= include('kpis'); ?>
+<?!= include('kpi-resultados-notificaciones'); ?>
+<?!= include('kpi-kxmil-cmq'); ?>
+<?!= include('retiros-manuales-funciones'); ?> <?!= include('inventarios-pendientes-chips'); ?> <?!= include('control-operativo-precarga-completa'); ?><?!= include('aviso-direccion-nueva'); ?>
+
+
+</body></html>

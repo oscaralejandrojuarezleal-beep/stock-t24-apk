@@ -7,7 +7,7 @@ const versiones = readdirSync(dir).filter((n) => /^v-.+\.json$/.test(n))
   .map((n) => ({ n, v: JSON.parse(readFileSync(join(dir, n), "utf8")) }))
   .sort((a, b) => String(b.v.armado).localeCompare(String(a.v.armado)));
 const vivas = new Set();
-versiones.slice(0, GUARDAR).forEach(({ n, v }) => { vivas.add(n); vivas.add(v.app.replace(/^a\//, "")); v.partes.forEach((p) => vivas.add(p.replace(/^a\//, ""))); });
+versiones.slice(0, GUARDAR).forEach(({ n, v }) => { vivas.add(n); vivas.add(v.app.replace(/^a\//, "")); vivas.add(`completa-${v.build}.html`); v.partes.forEach((p) => vivas.add(p.replace(/^a\//, ""))); });
 let borradas = 0;
 for (const n of readdirSync(dir)) if (!vivas.has(n)) { unlinkSync(join(dir, n)); borradas++; }
 console.log(`Versiones guardadas: ${Math.min(versiones.length, GUARDAR)} · archivos viejos borrados: ${borradas}`);

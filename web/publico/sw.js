@@ -6,7 +6,7 @@
  * - a/: partes de la app armada en GitHub (cada nombre es único y no cambia nunca): se guardan la primera vez.
  * Los pedidos al servidor (Apps Script) NUNCA se guardan: siempre van directo.
  */
-var VERSION = 'v6';
+var VERSION = 'v7';
 var CASCARA = 't24-cascara-' + VERSION;
 var EXTERNOS = 't24-externos';
 var CONTENIDO = 't24-contenido';
@@ -36,6 +36,9 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (esServidor(url)) return;
+
+  // Qué versión hay publicada: siempre directo a internet, nunca lo guardado.
+  if (url.origin === location.origin && /\/version\.json$/.test(url.pathname)) return;
 
   // La app guardada.
   if (url.origin === location.origin && /\/app\.html$/.test(url.pathname)) {
