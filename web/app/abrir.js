@@ -18,7 +18,6 @@
   var apk = !!window.T24Android || window.T24_NUEVA_MARCO;
   if (!apk) { if (BASE.indexOf(location.origin + '/') === 0) location.href = BASE; else window.open(BASE, '_blank'); return; }
   if (document.getElementById('t24NuevaMarco')) return;
-  if (!navigator.onLine) return avisar('Sin conexión: la app nueva se abre cuando tengas señal.');
   // Lo que en la APK hace Android: descargar, compartir e imprimir
   function puente(w) {
     w.history.pushState = function (a, b, h) { window.history.pushState({ t24n: h }, ''); };
@@ -35,8 +34,18 @@
       });
     };
   }
-  fetch(BASE + '?a=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
-    if (h.indexOf('guarda.js') < 0) throw 0;
+  // La app queda guardada en el equipo: se pregunta el número de versión (10 letras) y solo si cambió se baja de nuevo
+  var LL = 'https://t24.nueva/app', CA = window.caches ? caches.open('t24-app-nueva').catch(function () { return null; }) : Promise.resolve(null);
+  function tarde(p, ms) { return new Promise(function (a, b) { var t = setTimeout(function () { b(0); }, ms); p.then(function (x) { clearTimeout(t); a(x); }, function (e) { clearTimeout(t); b(e); }); }); }
+  function texto(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+  function bajar(c) { return texto(BASE + '?a=' + Date.now()).then(function (h) { if (h.indexOf('T24_REAL=1') < 0) throw 0; if (c) c.put(LL, new Response(h)).catch(function () {}); return h; }); }
+  CA.then(function (c) {
+    return (c ? c.match(LL).then(function (r) { return r ? r.text() : ''; }).catch(function () { return ''; }) : Promise.resolve('')).then(function (g) {
+      if (!g) return bajar(c);
+      var v = (g.match(/window\.MV="([^"]*)"/) || [])[1];
+      return tarde(texto(BASE + 'version.txt?a=' + Date.now()), 2500).then(function (n) { return n.trim() === v ? g : tarde(bajar(c), 9000); }).catch(function () { return g; });
+    });
+  }).then(function (h) {
     h = h.replace(/(src|href)="([\w-]+\.(?:js|css|woff2|png|svg)[^"]*)"/g, '$1="' + BASE + '$2"').replace(/url\(([\w-]+\.woff2)\)/g, 'url(' + BASE + '$1)')
       .replace(/window\.MV="[^"]*"/, 'window.MV="";window.T24_EN_APP=1;parent.T24_NUEVA_PUENTE(window)')
       .replace(/window\.T24_PRUEBA_BASE=location[^<]*?(?=<\/script>)/, 'window.T24_PRUEBA_BASE=' + JSON.stringify(BASE.replace(/app\/$/, '')));

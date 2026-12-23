@@ -91,5 +91,8 @@ cpSync(join(PRU, "..", "muestra"), join(SAL, "muestra"), { recursive: true }); {
   const n = hash(readdirSync(M).sort().map((f) => readFileSync(join(M, f)).toString("base64")).join("|")).slice(0, 10), i = join(M, "index.html");
   const h = readFileSync(i, "utf8").replace('<script src="arranque.js"></script>', '<script src="arranque.js"></script><script src="real.js"></script><script src="guarda.js"></script>').replace("<title>Muestra · Stock T24</title>", "<title>Stock T24 · nueva</title>");
   if (!h.includes('src="real.js"')) throw new Error("La app conectada perdió real.js");
-  writeFileSync(i, h.replace(/(src|href)="([\w]+\.(js|css))"/g, `$1="$2?v=${n}"`).replace("<head>", () => `<head><script>window.MV="${n}";window.T24_REAL=1;window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\\/[^/]*$/,'')</script><script src="prueba.js?v=${n}"></script>`)); writeFileSync(join(M, "version.txt"), n);
+  writeFileSync(i, h.replace(/(src|href)="([\w]+\.(js|css))"/g, `$1="$2?v=${n}"`).replace("<head>", () => `<head><script>window.MV="${n}";window.T24_REAL=1;window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\\/[^/]*$/,'')</script><script src="prueba.js?v=${n}"></script>`)
+    // Todo en un solo archivo: antes eran 25 pedidos cada vez que se abría
+    .replace(/<script src="([\w-]+\.js)\?v=[^"]*"><\/script>/g, (_, a) => `<script>${readFileSync(join(M, a), "utf8").replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}\n</script>`)
+    .replace(/<link rel="stylesheet" href="([\w-]+\.css)\?v=[^"]*">/g, (_, a) => `<style>${readFileSync(join(M, a), "utf8")}</style>`)); writeFileSync(join(M, "version.txt"), n);
 } // Muestra de diseño: datos de ejemplo, sin servidor
