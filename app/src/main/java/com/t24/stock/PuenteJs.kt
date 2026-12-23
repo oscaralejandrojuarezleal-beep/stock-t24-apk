@@ -90,6 +90,18 @@ class PuenteJs(private val act: MainActivity) {
     @JavascriptInterface
     fun notificacionesPermitidas(): Boolean = Notificaciones.permitido(act)
 
+    /** Aviso que abrió la app (una sola vez), o vacío. */
+    @JavascriptInterface
+    fun avisoTocado(): String {
+        val a = MainActivity.avisoTocado ?: return ""
+        MainActivity.avisoTocado = null
+        return a
+    }
+
+    /** Identificador del equipo para los avisos al instante. Vacío: todavía no está (volver a pedir en unos segundos). */
+    @JavascriptInterface
+    fun avisosToken(): String = AvisosFirebase.token(act.applicationContext)
+
     /** Avisos con la app cerrada: la web pasa la sesión del dispositivo y el depósito activo. */
     @JavascriptInterface
     fun avisosRegistrar(datosJson: String?) {
