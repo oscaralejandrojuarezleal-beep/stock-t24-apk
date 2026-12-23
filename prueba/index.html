@@ -711,6 +711,8 @@ html[data-t24-dispositivo="TABLET"] button[onclick*="cambiarSeccion('inicio')"]{
     </div>
   </div>
 
+  <div id="bsTotalesUbicacion" class="mb-3"></div>
+
   <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
     <div>
       <div class="fw-bold">Resultados por código</div>
@@ -725,7 +727,7 @@ html[data-t24-dispositivo="TABLET"] button[onclick*="cambiarSeccion('inicio')"]{
 
 </div>
 
-<script src="p/6c654d733758efc3.js"></script>
+<script src="p/804674822f2db935.js"></script>
 
 </div><div id="sec-frentes-estiba" class="seccion"><!-- frentes-estiba: pantalla (estructura visual + código que se ejecuta al abrirla). Origen: FrentesEstiba -->
 <div class="fe-wrap">
@@ -1488,13 +1490,13 @@ html[data-t24-dispositivo="TABLET"] button[onclick*="cambiarSeccion('inicio')"]{
   </div>
 </div>
 
-<script src="p/1d90a3180f485ecf.js"></script>
+<script src="p/dd2035b731938285.js"></script>
 
-<script src="p/da975372c8fdd184.js"></script>
+<script src="p/babbc435085fb41b.js"></script>
 
 <script src="p/1a104106fa2d7fd9.js"></script>
 
-<script src="p/14e770823fa87c20.js"></script>
+<script src="p/f21ff00b9448967a.js"></script>
 
 </div><div id="sec-movimientos" class="seccion"><div class="card shadow-sm border-0"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><div><h5 class="fw-bold mb-1"> 📦 Movimientos de producto </h5><div class="text-muted small"> Consulta movimientos por códigos, categoría, usuario, depósito y rango de fechas. </div></div><span class="badge bg-dark"><span id="movDepositoVisual">DEPÓSITO ACTIVO</span></span></div><div class="border rounded bg-light p-3 mb-3"><div class="fw-bold small mb-2"> 🔎 Filtros de búsqueda </div><div class="row g-2"><div class="col-12 col-md-6"><label class="form-label small fw-bold"> Código o códigos </label><textarea id="movFiltroSku" class="form-control" rows="2" inputmode="numeric" placeholder="Ejemplo: 40517, 46649, 24968" oninput="this.value=this.value.replace(/[^\d,;\s]/g,'')"></textarea><div class="form-text"> Podés separar códigos con coma, punto y coma, espacio o salto de línea. </div></div><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Categoría </label><select id="movFiltroCategoria" class="form-select" onfocus="cargarOpcionesFiltrosMovimientosWeb()"><option value="TODAS"> Todas las categorías </option></select></div><div class="col-12 col-md-3"><label class="form-label small fw-bold"> Usuario </label><select id="movFiltroUsuario" class="form-select" onfocus="cargarOpcionesFiltrosMovimientosWeb()"><option value="TODOS"> Todos los usuarios </option></select></div><div class="col-12 col-md-4"><label class="form-label small fw-bold"> Filtro especial </label><select id="movFiltroEspecial" class="form-select"><option value=""> Sin filtro especial </option><option value="INGRESOS_RED_BULL"> 🐂 Ingresos Red Bull </option></select><div class="form-text"> Red Bull + cantidad positiva + referencia que contiene R. </div></div><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Desde </label><input type="date" id="movFiltroDesde" class="form-control"></div><div class="col-6 col-md-3"><label class="form-label small fw-bold"> Hasta </label><input type="date" id="movFiltroHasta" class="form-control"></div><div class="col-6 col-md-1 d-flex align-items-end"><button id="btnBuscarMovimientosProducto" class="btn btn-primary fw-bold w-100" type="button" onclick="buscarMovimientosProducto()"> 🔍 </button></div><div class="col-6 col-md-1 d-flex align-items-end"><button id="btnLimpiarMovimientosProducto" class="btn btn-outline-secondary fw-bold w-100" type="button" title="Limpiar filtros" onclick="limpiarFiltrosMovimientosProducto()"> 🧹 </button></div></div></div><div class="row g-2 mb-3"><div class="col-12 col-md-6"><button id="btnActualizarMovimientosWeb" class="btn btn-outline-primary fw-bold w-100" type="button" onclick="actualizarMovimientosProductoWeb()"> 🔄 Actualizar movimientos SAP </button></div><div id="accionesMailMovimientos" class="col-12 col-md-6" style="display:none;"><button id="btnEnviarMailMovimientosWeb" class="btn btn-success fw-bold w-100" type="button" onclick="enviarMailMovimientosProductoWeb()"> 📧 Enviar movimientos por mail </button></div></div><details class="border rounded bg-light p-2 mb-3"><summary class="small fw-bold" style="cursor:pointer;"> 📊 Histórico stock </summary><div class="row g-2 mt-2"><div class="col-4 col-md-2"><label class="form-label small fw-bold"> Año </label><input id="movHistStockAnio" type="number" min="2026" class="form-control" value="2026"></div><div class="col-4 col-md-3"><label class="form-label small fw-bold"> Mes </label><select id="movHistStockMes" class="form-select"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div><div class="col-4 col-md-3"><label class="form-label small fw-bold"> Depósito </label><select id="movHistStockDeposito" class="form-select"><option value="CAMPANA"> Campana </option><option value="ESCOBAR 2"> Escobar 2 </option></select></div><div class="col-12 col-md-4 d-flex align-items-end"><button id="btnMovHistStock" type="button" class="btn btn-outline-success fw-bold w-100" onclick="descargarHistoricoStockMovimientos()"> ⬇️ Bajar Excel </button></div></div><div id="movHistStockEstado" class="small text-muted mt-2"></div></details> <script src="p/66e73138c71adb6f.js"></script>
 <script src="p/9103186ce65325f5.js"></script>
@@ -8250,4 +8252,4 @@ html[data-t24-vista] #t24Dlg .caja.t-ok{--d-cab:linear-gradient(135deg,color-mix
 
 </body></html>
 
-<script>window.T24_PRUEBA_BUILD="5b4cdaaa4b1abe4f";if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(r){navigator.serviceWorker.ready.then(function(q){setTimeout(function(){q.active.postMessage("revisar")},5000)});setInterval(function(){if(!document.hidden&&r.active)r.active.postMessage("revisar")},180000)}).catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.t24!=="nueva"||document.getElementById("t24PruNueva"))return;var b=document.createElement("button");b.id="t24PruNueva";b.textContent="Hay una versión nueva · Actualizar";b.style.cssText="position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:2147483001;border:0;border-radius:999px;background:#003d32;color:#fff;font:800 14px system-ui,sans-serif;padding:12px 18px";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>
+<script>window.T24_PRUEBA_BUILD="3276980e9de15a9f";if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(r){navigator.serviceWorker.ready.then(function(q){setTimeout(function(){q.active.postMessage("revisar")},5000)});setInterval(function(){if(!document.hidden&&r.active)r.active.postMessage("revisar")},180000)}).catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.t24!=="nueva"||document.getElementById("t24PruNueva"))return;var b=document.createElement("button");b.id="t24PruNueva";b.textContent="Hay una versión nueva · Actualizar";b.style.cssText="position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:2147483001;border:0;border-radius:999px;background:#003d32;color:#fff;font:800 14px system-ui,sans-serif;padding:12px 18px";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>

@@ -597,6 +597,10 @@ function diObtenerCambios_() {
             vencimientoClave:
               posicion.vencimientoClave,
 
+            // 23/12/2026: hay productos que se cargan por lote y no por fecha
+            lote:
+              posicion.lote || "",
+
             totalOriginal:
               original,
 

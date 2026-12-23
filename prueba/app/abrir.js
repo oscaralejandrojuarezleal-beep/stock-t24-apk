@@ -43,11 +43,14 @@
     return (c ? c.match(LL).then(function (r) { return r ? r.text() : ''; }).catch(function () { return ''; }) : Promise.resolve('')).then(function (g) {
       if (!g) return bajar(c);
       var v = (g.match(/window\.MV="([^"]*)"/) || [])[1];
-      return tarde(texto(BASE + 'version.txt?a=' + Date.now()), 2500).then(function (n) { return n.trim() === v ? g : tarde(bajar(c), 9000); }).catch(function () { return g; });
+      // Si la señal es lenta se abre la guardada, pero la revisión sigue: cuando llega la nueva queda guardada y se ofrece actualizar.
+      var pide = texto(BASE + 'version.txt?a=' + Date.now()).then(function (n) { return n.trim() === v ? g : bajar(c); }), yaVieja = 0;
+      pide.then(function (h) { if (yaVieja && h !== g) window.T24_NUEVA_OTRA = (h.match(/window\.MV="([^"]*)"/) || [])[1]; }).catch(function () {});
+      return tarde(pide, 3500).catch(function () { yaVieja = 1; return g; });
     });
   }).then(function (h) {
     h = h.replace(/(src|href)="([\w-]+\.(?:js|css|woff2|png|svg)[^"]*)"/g, '$1="' + BASE + '$2"').replace(/url\(([\w-]+\.woff2)\)/g, 'url(' + BASE + '$1)')
-      .replace(/window\.MV="[^"]*"/, 'window.MV="";window.T24_EN_APP=1;parent.T24_NUEVA_PUENTE(window)')
+      .replace(/window\.MV="[^"]*"/, 'window.MV="";window.MVV="' + ((h.match(/window\.MV="([^"]*)"/) || [])[1] || '') + '";window.T24_EN_APP=1;parent.T24_NUEVA_PUENTE(window)')
       .replace(/window\.T24_PRUEBA_BASE=location[^<]*?(?=<\/script>)/, 'window.T24_PRUEBA_BASE=' + JSON.stringify(BASE.replace(/app\/$/, '')));
     var m = document.createElement('iframe'), so = document.body.style.overflow; m.id = 't24NuevaMarco'; m.title = 'Stock T24, app nueva'; m.allow = 'clipboard-write; web-share; fullscreen';
     m.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#06120d';
@@ -63,6 +66,7 @@
     var ps = window.history.pushState; window.history.pushState = function (s) { if (s && s.t24n) { act = s.t24n; s.t24s = sid; } return ps.apply(this, arguments); };
     window.history.pushState({ t24n: '#inicio' }, '');
     window.T24_NUEVA_CERRAR = function () { window.removeEventListener('popstate', atras, true); delete window.history.pushState; document.body.style.overflow = so; m.remove(); };
+    window.T24_NUEVA_REABRIR = function () { window.T24_NUEVA_CERRAR(); var x = document.createElement('script'); x.src = BASE + 'abrir.js?a=' + Date.now(); x.setAttribute('data-tema', tema); document.head.appendChild(x); };
     document.body.appendChild(m); document.body.style.overflow = 'hidden';
     var d = m.contentDocument; d.open(); d.write(h); d.close();
   }).catch(function () { avisar('No se pudo abrir la app nueva. Revisá la señal y probá de nuevo.'); });
