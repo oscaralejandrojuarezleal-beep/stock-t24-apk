@@ -554,7 +554,7 @@ function t24GlobalConsultarObservacion_(forzada){if(T24_GLOBAL_REPOSO_===true&&!
 
 function t24GlobalObservacionIniciarV0_(){T24_GLOBAL_HABILITADA_=true;t24GlobalCanalIniciar_();t24GlobalLiderHeartbeatIniciar_();if(!T24_GLOBAL_EVENTOS_INSTALADOS_){T24_GLOBAL_EVENTOS_INSTALADOS_=true;document.addEventListener("visibilitychange",function(){if(document.hidden){t24GlobalLiberarLider_();if(t24GlobalIEPendientes_())setTimeout(t24GlobalForzar_,0);return;}setTimeout(t24GlobalForzar_,250);});window.addEventListener("online",function(){setTimeout(t24GlobalForzar_,400);});window.addEventListener("pagehide",function(){t24GlobalLiberarLider_();});}if(T24_GLOBAL_OBS_TIMER_||T24_GLOBAL_OBS_EN_CURSO_)return;t24GlobalConsultarObservacion_(false);}
 
-function t24GlobalObservacionIniciar_(){if(typeof aeSoloPreparar_==="function"&&aeSoloPreparar_())return;t24GlobalInstalarActividad_();return t24GlobalObservacionIniciarV0_();}
+function t24GlobalObservacionIniciar_(){t24GlobalInstalarActividad_();return t24GlobalObservacionIniciarV0_();}
 
 var T24_GLOBAL_INACTIVIDAD_MS_=60000,T24_GLOBAL_REPOSO_=false,T24_GLOBAL_REPOSO_DESDE_=0,T24_GLOBAL_REPOSO_INTERVALO_MS_=5000,T24_GLOBAL_ULTIMA_ACTIVIDAD_=Date.now(),T24_GLOBAL_ACTIVIDAD_TIMER_=null,T24_GLOBAL_ACTIVIDAD_ULTIMO_EVENTO_=0,T24_GLOBAL_REANUDACION_PENDIENTE_=false,T24_GLOBAL_REANUDACION_DESDE_=0,T24_GLOBAL_REANUDACION_MOTIVO_="",T24_GLOBAL_REANUDACION_ERROR_TIMER_=null,T24_GLOBAL_ACTIVIDAD_INSTALADA_=false;
 
