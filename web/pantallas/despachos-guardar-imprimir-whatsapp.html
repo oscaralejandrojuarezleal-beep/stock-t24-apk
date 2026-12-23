@@ -69,6 +69,12 @@ function diConstruirUnidadesDespacho_(item){
   });
 }
 
+// 23/12/2026: cartel con el lote. Algunos productos se cargan por lote y no por fecha; si no hay lote cargado no muestra nada.
+function diLoteCartel_(unidad){
+  var vistos={},lotes=[];
+  (unidad&&unidad.miembros||[]).forEach(function(p){var l=String(p&&p.lote||"").trim();if(l&&!vistos[l]){vistos[l]=true;lotes.push(l);}});
+  return lotes.length?'<div class="mt-1"><span class="badge bg-warning text-dark" style="font-size:.9rem;white-space:normal;text-align:left">Lote: '+diEsc_(lotes.join(" / "))+'</span></div>':"";
+}
 // Dentro de cada mes: primero el vencimiento más corto (1/6 antes que 16/6), después nave, pasillo y posición.
 // Las posiciones bloqueadas no llegan acá (se descartan al buscar). Cada estiba se muestra una sola vez, sin elegir grupos.
 function diHtmlUnidadesEscobar4_(item,unidades){
@@ -114,6 +120,7 @@ function diHtmlUnidadDespacho_(item,unidad){
           '<div class="small mt-1">Vto: <b>'+
             diEsc_(unidad.vencimiento||"SIN FECHA")+
           '</b></div>'+
+          diLoteCartel_(unidad)+
           (
             unidad.esDoble
               ?'<span class="badge bg-primary mt-1">ESTIBA DOBLE · TOTAL AGRUPADO</span>'
@@ -315,7 +322,7 @@ function diAgruparPorSector_(cambios){
     if(!sec.codigos[codigo]){sec.codigos[codigo]={codigo:codigo,descripcion:String(c.descripcion||"").trim(),bpp:bpp,totalBultos:0,posiciones:[]};sec.ordenCodigos.push(codigo);}
     var g=sec.codigos[codigo];if(g.bpp<=0&&bpp>0)g.bpp=bpp;
     g.totalBultos+=mov;
-    g.posiciones.push({nave:String(c.nave||"-").trim()||"-",pasillo:String(c.pasillo||"-").trim()||"-",posicion:String(c.posicion||"-").trim()||"-",vencimiento:String(c.vencimiento||"SIN FECHA").trim()||"SIN FECHA",movimiento:mov});
+    g.posiciones.push({nave:String(c.nave||"-").trim()||"-",pasillo:String(c.pasillo||"-").trim()||"-",posicion:String(c.posicion||"-").trim()||"-",vencimiento:String(c.vencimiento||"SIN FECHA").trim()||"SIN FECHA",lote:String(c.lote||"").trim(),movimiento:mov});
   });
   orden.sort(function(a,b){var x=sectores[a].sector,y=sectores[b].sector;return diCompararNaturalLocal_(x.nave,y.nave)||diCompararNaturalLocal_(x.porton,y.porton);});
   return orden.map(function(k){var sec=sectores[k];return{sector:sec.sector,codigos:sec.ordenCodigos.map(function(cod){return sec.codigos[cod];})};});
@@ -382,6 +389,7 @@ function diConstruirDetalleTexto_(cambios,cabeceraOverride){
       grupo.posiciones.forEach(function(pos,i){
         lineas.push("  📍 "+(grupo.posiciones.length>1?(i+1)+". ":"")+"Nave "+pos.nave+" | Pasillo "+pos.pasillo+" | Posición "+pos.posicion);
         lineas.push("     Vto: "+pos.vencimiento);
+        if(pos.lote)lineas.push("     *LOTE: "+pos.lote+"*");
         lineas.push("     Retirar: "+diCantidadTexto_(pos.movimiento,grupo.bpp));
       });
       lineas.push("");
@@ -486,6 +494,7 @@ function diConstruirHtmlImpresion_(cambios){
     sec.codigos.forEach(function(grupo){
       numero++;
       let filas="";
+      const conLote=grupo.posiciones.some(function(p){return !!p.lote;});
       grupo.posiciones.forEach(function(pos){
         filas+="<tr>"+
           "<td class='check'>☐</td>"+
@@ -493,12 +502,13 @@ function diConstruirHtmlImpresion_(cambios){
           "<td>"+diEsc_(pos.pasillo)+"</td>"+
           "<td>"+diEsc_(pos.posicion)+"</td>"+
           "<td>"+diEsc_(pos.vencimiento)+"</td>"+
+          (conLote?"<td><b>"+diEsc_(pos.lote||"-")+"</b></td>":"")+
           "<td class='cantidad'>"+diEsc_(diCantidadTexto_(pos.movimiento,grupo.bpp))+"</td>"+
         "</tr>";
       });
       contenido+="<section class='producto'>"+
         "<h3>"+numero+". "+diEsc_(grupo.codigo)+" — "+diEsc_(grupo.descripcion)+"</h3>"+
-        "<table><thead><tr><th>OK</th><th>Nave</th><th>Pasillo</th><th>Posición</th><th>Vencimiento</th><th>"+accion+"</th></tr></thead>"+
+        "<table><thead><tr><th>OK</th><th>Nave</th><th>Pasillo</th><th>Posición</th><th>Vencimiento</th>"+(conLote?"<th>Lote</th>":"")+"<th>"+accion+"</th></tr></thead>"+
         "<tbody>"+filas+"</tbody></table>"+
       "</section>";
     });
