@@ -84,7 +84,7 @@ let KLV='';ENVI.cambiarClavePropiaApp=()=>{const c=KLV;KLV='';if(!c)NOENV('Volv�
 // Viajes: datos y stock en una sola llamada, con la misma identidad que usa la clásica para no aplicar dos veces
 const VACC={PRE_DESPACHO:'DESPACHO'};
 ENVI.VIAJE_GUARDAR=async(p,o)=>{const id=o.viaje.viajeId,dep=DN0[o.d],vk='IE_'+o.oid,nue=id.startsWith('VJ_LOCAL_');let rev=0,ac=VACC[o.accion]||o.accion;if(ac==='FALTANTE')ac=o.stock?(o.stock.tipo==='INGRESO'?'INGRESO':'DESPACHO'):'EDICION';
- try{const r=await leS('viajesObtenerDetalleApp',{deposito:dep,viajeId:id,ctx:cxT()}),v=r&&(r.viaje||r);rev=Number(v&&(v.revisionViaje??v.revision))||0}catch(e){if(!nue)throw e}
+ /* un viaje recién creado no está en la base: no hace falta preguntar */if(!(nue&&/^(INGRESO|EGRESO|PRE_DESPACHO)$/.test(o.accion)))try{const r=await leS('viajesObtenerDetalleApp',{deposito:dep,viajeId:id,ctx:cxT()}),v=r&&(r.viaje||r);rev=Number(v&&(v.revisionViaje??v.revision))||0}catch(e){if(!nue)throw e}
  return{fn:'obtenerEstadoGlobalT24App',args:[{deposito:dep,viajesCtx:cxT(),viajesCambiosLocales:[{operacionId:vk,idsAgrupados:[vk],viajeId:id,accion:ac,revisionBase:rev,dt:o.viaje.dt,viaje:{...o.viaje,usuarioUltimo:usN()},stock:o.stock||null,stockEnGrupo:o.stock?[{operacionId:vk,accion:ac,stock:o.stock,stockListo:true}]:[]}]}]}};
 const vB=o=>VIA[o.d].find(v=>ide(v)===o.viajeId);
 ENVI.VIAJE_BORRAR=(p,o)=>({fn:'solicitarEliminarHistoricoDtApp',args:[{ctx:cxT(),deposito:DN0[o.d],viajeId:o.viajeId,dt:o.dt,patente:(vB(o)||{}).pat,tipo:(vB(o)||{}).t==='Ingreso'?'INGRESO':'EGRESO',resolverFilasDesdeJSON:true,usuario:usN()}]});
