@@ -12,7 +12,7 @@ const con=(F,g)=>F.split(' ').forEach(f=>ENVI[f]=g);
 con('activarDesactivarUsuarioApp ccPermDecidirApp csaTomarFotoApp kpiFefoComentarioSemanaApp kpiFefoGuardarDetalleApp kpiFefoGuardarSemanaApp kpiFefoImportarApp kxmilCmqGuardarApp limpiezaArchivosViejosApp pgnEstadoApp pgnGuardarApp rbjArranqueApp rbjMarcarApp rcoListaGuardarApp rdsEditarSalidaApp rdsRegistrarSalidaDerrameApp rdsSalidasApp rdsCorregirEnvioApp aprobarEliminacionHistoricoAdminApp t24DelAnularDtApp movExcelDescargarApp descargarIngresosEgresosExcelApp vpsDescargarArchivoApp t24bDescargarArchivoApp restablecerPinUsuarioApp usuariosConfigGuardarApp vpsCargarApp vpsEliminarApp vpsResolverAnulacionApp vpsSolicitarAnulacionApp actualizarAliasDispositivoAdminApp',p=>[cC(p)]);
 con('layoutAdminCambiarHabilitadaApp layoutAdminCrearDepositoApp layoutAdminCrearIntervaloApp layoutAdminCrearNaveApp layoutAdminCrearPosicionApp layoutAdminEliminarPosicionApp layoutAdminMoverPosicionApp layoutAdminMoverUnPasoApp layoutAdminNaveHabilitadaApp layoutAdminRenombrarPosicionApp froCapGuardarNaveApp',p=>[sC(p)]);
 con('CO_editarRegistroApp coAutoBorrarDemoApp',p=>[p,US0()]);
-con('enviarHistoricosManual enviarMailArchivoFuenteRedBull procesarConfiabilidadKpi actualizarKpiOperativosWeb actualizarMovimientosDesdeWebApp actualizarTodosLosReportesWebApp ccActualizarSoloComparacionesApp actualizarBaseOperativaApp enviarMailMovimientosTodosDepositos prepararYEnviarMailFrescuraActualApp prepararYEnviarRevisionFrescuraCriticosApp',()=>[]);
+con('enviarHistoricosManual enviarMailArchivoFuenteRedBull procesarConfiabilidadKpi actualizarKpiOperativosWeb actualizarMovimientosDesdeWebApp actualizarTodosLosReportesWebApp ccActualizarSoloComparacionesApp actualizarBaseOperativaApp enviarMailMovimientosTodosDepositos prepararYEnviarMailFrescuraActualApp',()=>[]);
 con('guardarPaletasSemanaApp guardarYEnviarReportePaletasApp',p=>[{...p,usuario:usN(),nombre:usN(),clave:'ADMIN',perfil:'ADMIN',rol:'ADMIN'}]);
 con('guardarFechaCorteRoturaRedBullApp eliminarFechaCorteRoturaRedBullApp',p=>[p.fecha]);con('trazabilidadSincronizarDepositoApp enviarMailMovimientosProcesados',p=>[p.deposito]);
 con('pendOpEjecutarLoteManualApp pendOpReintentarLoteApp pendOpDescartarLoteApp pendOpDescartarApp generarDerrameApp guardarYEnviarDerrameApp marcarDerrameFisicoEnviadoApp reactivarDerrameApp',p=>[{usuario:usN(),...p}]);
@@ -65,7 +65,10 @@ const invPrep=async(p,d,fin)=>{if(RE)await trae('inv',d);const cat=p.categorias|
 ENVI.enviarInventarioPorMailApp=(p,o)=>invPrep(p,o.d,f=>['enviarInventarioPorMailApp',[f]]);ENVI.obtenerInventarioPreparadoDescargaApp=(p,o)=>invPrep(p,o.d,f=>['obtenerInventarioPreparadoDescargaApp',[{deposito:f.deposito}]]);
 ENVI.enviarRecuentoInventarioPorMailApp=p=>[{idRecuento:p.idRecuento,usuario:usN(),lineas:[]}];
 // ---------- Reportes ----------
-ENVI.generarReporteFrescuraPreparadoApp=()=>({varios:[['prepararBaseAjustadaReportesApp',[]],['generarReporteFrescuraPreparadoApp',[]],['generarCriticosPreparadoApp',[]]]});
+// Igual que la clásica: primero se guarda «Cómo debió quedar» y recién después se genera o se manda
+const conDeb=async P=>{if(RE){await Promise.all([trae('ana',0,1),trae('bor',0,1),trae('bor',1,1)]);const e=EST0['ana'];if(!e||e.er)NOENV('No se pudo leer el Análisis de Frescura: '+((e||{}).er||'sin respuesta')+'. No se generó ni se mandó nada.')}const c=camFr();return{varios:[...(c.length?[['guardarCambiosVisiblesFrescuraAjustadaApp',[{cambios:c}]]]:[]),...P]}};
+ENVI.prepararYEnviarRevisionFrescuraCriticosApp=()=>conDeb([['prepararYEnviarRevisionFrescuraCriticosApp',[]]]);ENVI.prepararYEnviarPruebaFrescuraCriticosApp=()=>conDeb([['prepararYEnviarPruebaFrescuraCriticosApp',[]]]);
+ENVI.generarReporteFrescuraPreparadoApp=()=>conDeb([['prepararBaseAjustadaReportesApp',[]],['generarReporteFrescuraPreparadoApp',[]],['generarCriticosPreparadoApp',[]]]);
 ENVI.enviarMailCriticos=()=>({varios:[['generarCriticosPreparadoApp',[]],['enviarMailCriticos',[]]]});
 ENVI.fefoEnviarMailApp=p=>({varios:[['fefoGenerarCsvApp',[{deposito:p.deposito}]],['fefoEnviarMailApp',[{deposito:p.deposito}]]]});
 ENVI.fefoGenerarAnalisisApp=p=>[{deposito:p.deposito,semanas:12,estado:'TODOS',codigo:''}];
@@ -112,6 +115,7 @@ async function arma(o){const f=o.fn||o.t;const g=ENVI[f]||(o.t==='FN'?p=>[p]:nul
 con('viajesColgadoResolverApp viajesCerrarPrecargasPendientesApp rdsHistoricoExcelApp movPalletsMovidosExcelApp csaSapVsAppExcelApp fefoCorreccionesExcelApp kpiFefoExcelApp kpiFefoComentarioApp t24bCorregirDtApp diagDescargarRangoApp',p=>[cC(p)]);
 con('layoutDescargarAhoraApp invResumenLayoutMovimientosApp frescuraCsvFefoApp generarPdfFrentesEstiba',p=>[p]);
 con('modificarPendienteApp pendOpAplicarSolucionApp',p=>[{usuario:usN(),...p}]);
-con('actualizarReporteFrescuraWebApp enviarTodosLosReportesProgramados prepararYEnviarPruebaFrescuraCriticosApp',()=>[]);
+con('actualizarReporteFrescuraWebApp enviarTodosLosReportesProgramados',()=>[]);
 ENVI.busquedaStockDescargarLayoutCompletoApp=p=>[{deposito:p.deposito,rol:'ADMIN',depositoUsuario:'',puedeCambiarDeposito:true}];
 con('CO_guardarLimpiezaDepositoPublicoApp',p=>[p]);
+con('actualizarStockLayoutAnalisisFrescuraSeguroApp',p=>[p]);
