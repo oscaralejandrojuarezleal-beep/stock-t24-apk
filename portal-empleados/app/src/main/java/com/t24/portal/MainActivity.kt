@@ -151,9 +151,13 @@ class MainActivity : ComponentActivity() {
         Avisos.programar(this)
     }
 
+    /** Si GitHub no contesta se prueba una vez con la pantalla del servidor. */
+    private var probadoServidor = false
+
     /** Hosts de Google que forman parte del portal: se quedan dentro de la app. */
     private fun esDelPortal(u: Uri): Boolean {
         val h = (u.host ?: "").lowercase()
+        if (u.scheme == "https" && h == Config.HOST_PORTAL && (u.path ?: "").startsWith("/stock-t24-apk/portal/")) return true
         return u.scheme == "https" && (h == "script.google.com" || h.endsWith(".googleusercontent.com") ||
             h == "accounts.google.com" || h.endsWith(".gstatic.com") || h.endsWith(".googleapis.com"))
     }
@@ -198,7 +202,14 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) mostrarSinConexion()
+                if (!request.isForMainFrame) return
+                if (!probadoServidor && request.url.host == Config.HOST_PORTAL) {
+                    probadoServidor = true
+                    view.post { view.loadUrl(Config.URL_SERVIDOR) }
+                } else {
+                    probadoServidor = false
+                    mostrarSinConexion()
+                }
             }
         }
 
