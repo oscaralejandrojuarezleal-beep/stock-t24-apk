@@ -48,3 +48,6 @@ Object.assign(AX,{
  'actividad|Qué pasó':o=>RE?diagP(o):ventana('Qué pasó',`<p>${esH(o.r.m)}</p>${bots(cieB)}`),
  'config|Excel del diagnóstico':o=>bajaS('diagDescargarRangoApp','Excel del diagnóstico',peri(o)),
  'config|Ver lista Red Bull':()=>listaRB()});
+
+// Los mismos botones que tiene la clásica en Análisis de Frescura
+Object.assign(AX,{'analisis|Generar sin enviar':o=>AX['envios|Generar sin enviar'](o),'analisis|Prueba de Frescura y Críticos':o=>AX['envios|Prueba de Frescura y Críticos'](o)});
