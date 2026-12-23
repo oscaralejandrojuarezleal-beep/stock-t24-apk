@@ -42,7 +42,7 @@
     var u = String((url && url.url) || url || '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return f0.apply(this, arguments);
     var q = null; try { q = JSON.parse(String((op && op.body) || '')); } catch (e) {}
-    var fn = q && String(q.fn || ''), real = fn === 'portalRpc' ? String((q.args || [])[0] || '') : fn;
+    var fn = q && String(q.fn || ''), real = fn === 'portalRpc' ? String((q.args || [])[0] || '') : fn === 't24BajarDiferenciasApp' ? String(((q.args || [])[0] || {}).fn || '') : fn;
     // La app nueva puede guardar lo que figura en su lista (web/app/guarda.js). Ninguna otra pantalla de prueba la tiene.
     var guarda = !!(q && q.guarda === 1 && window.T24_GUARDA && window.T24_GUARDA[fn]);
     if (!guarda && (!fn || !LEER[real])) {
