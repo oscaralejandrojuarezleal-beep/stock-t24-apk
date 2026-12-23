@@ -44,7 +44,10 @@
   var form = String(q.get('form') || '').toLowerCase();
   var dep = String(q.get('dep') || '').toUpperCase().trim();
   var tipo = String(q.get('tipo') || '').toUpperCase().replace(/[^A-Z0-9_]/g, '');
+  // Versión de cada formulario publicada en GitHub: la completa armar-formularios.mjs al publicar. Vacío = se pide a Apps Script.
+  var VERSIONES = /*VERSIONES*/{};
   var clave = 'formulario-' + form + (tipo ? '-' + tipo : '') + (dep ? '-' + dep.replace(/\s+/g, '_') : '');
+  var archivo = form === 'novedad' ? 'control' : form, version = VERSIONES[archivo] || '';
   var nombres = { roturas: 'Roturas', retiros: 'Solicitud de retiros', contenedor: 'Rotura de contenedores', control: 'Control operativo', novedad: 'Novedades' };
   document.getElementById('titulo').textContent = (nombres[form] || 'Formulario') + (dep ? ' · ' + dep : '');
 
@@ -55,6 +58,44 @@
   }
   document.getElementById('reintentar').onclick = function () { location.reload(); };
 
+  // ---------- Desde GitHub ----------
+  var CON_FOTO = 'AUTOELEVADORES EXTINTORES LIMPIEZA_DEPOSITO LIMPIEZA_OFICINA ROTURAS TEMPERATURA PLAGAS CONFIGURACION_CARGA FRESCURA BPM CINCO_S CHOFERES PRE_INVENTARIO'.split(' ');
+  function deposito() {
+    var d = dep.normalize ? dep.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : dep;
+    if (archivo === 'control') return String(q.get('dep') || 'CAMPANA').trim().slice(0, 30);
+    return /^(ESCOBAR[ _]?2|F708)$/.test(d) || (form === 'retiros' && d === 'ESCOBAR') ? 'ESCOBAR 2' : 'CAMPANA';
+  }
+  function completar(h) {
+    var base = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '');
+    var v = { dep: deposito(), coModo: form === 'novedad' ? 'NOVEDAD' : 'CONTROL', coTipo: tipo, coFoto: (form === 'control' && CON_FOTO.indexOf(tipo) >= 0 ? tipo : 'NOVEDADES').toLowerCase() };
+    return h.replace(/%%js:(\w+)%%/g, function (_, k) { return JSON.stringify(String(v[k] || '')).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ''); })
+      .replace(/%%(dep|coFoto)%%/g, function (_, k) { return v[k]; }).replace(/%%BASE%%/g, function () { return base; });
+  }
+  function entero(h) { return typeof h === 'string' && h.indexOf('T24_ENTORNO') > 0 && /<\/(html|script)>\s*$/i.test(h); }
+  function deGithub() {
+    var ruta = 'f/' + archivo + '-' + version + '.html', prefijo = new RegExp('/f/' + archivo + '-[^/]+\\.html$');
+    var caja = window.caches ? caches.open(CACHE).catch(function () { return null; }) : Promise.resolve(null);
+    return caja.then(function (c) {
+      function anterior() { // sin señal: la última que quedó guardada en este equipo
+        if (!c) return null;
+        return c.keys().then(function (l) { l = l.filter(function (r) { return prefijo.test(new URL(r.url).pathname); }); return l.length ? c.match(l[l.length - 1]).then(function (r) { return r.text(); }) : null; });
+      }
+      return (c ? c.match(ruta) : Promise.resolve(null)).then(function (r) {
+        if (r) return r.text();
+        mostrar('Abriendo formulario…', false);
+        return fetch(ruta).then(function (r) { if (!r.ok) throw new Error('GitHub respondió ' + r.status); return r.text(); }).then(function (h) {
+          if (!entero(h)) throw new Error('El formulario llegó incompleto');
+          if (!c) return h;
+          return c.put(ruta, new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).then(function () { return c.keys(); }).then(function (l) {
+            // Se borran las versiones viejas de este formulario y las copias grandes de antes.
+            return Promise.all(l.map(function (r) { var p = new URL(r.url).pathname; if (/\/formulario-[^/]+$/.test(p) || (prefijo.test(p) && p.slice(-ruta.length) !== ruta)) return c.delete(r); }));
+          }).catch(function () {}).then(function () { return h; });
+        }).catch(function (e) { return Promise.resolve(anterior()).catch(function () { return null; }).then(function (h) { if (h) return h; throw e; }); });
+      });
+    });
+  }
+
+  // ---------- Desde Apps Script: solo si GitHub no lo entrega ----------
   function bajar() {
     var params = { form: form };
     if (dep) params.dep = dep;
@@ -87,19 +128,23 @@
 
   if (!/^[a-z]{3,20}$/.test(form)) { mostrar('Link incompleto. Pedí el link correcto del formulario.', false); document.getElementById('rueda').classList.add('oculto'); return; }
 
-  leerGuardado().then(function (guardado) {
-    if (guardado) {
-      // Abre al instante con lo guardado; cada 6 horas deja lista la versión nueva para la próxima vez
-      // (el formulario pesa varios MB: no se baja en cada apertura).
-      var marca = 'T24_FORM_' + clave, ult = 0;
-      try { ult = Number(localStorage.getItem(marca) || 0); } catch (e) {}
-      if (Date.now() - ult > 6 * 3600 * 1000) bajar().then(function (h) { try { localStorage.setItem(marca, String(Date.now())); } catch (e) {} return guardar(h); }).catch(function () {});
-      escribir(guardado);
-      return;
-    }
-    mostrar('Descargando el formulario… (sólo la primera vez)', false);
-    return bajar().then(function (html) { try { localStorage.setItem('T24_FORM_' + clave, String(Date.now())); } catch (e) {} return guardar(html).then(function () { escribir(html); }); });
-  }).catch(function (e) {
+  function deAppsScript() {
+    return leerGuardado().then(function (guardado) {
+      if (guardado) {
+        // Abre al instante con lo guardado; cada 6 horas deja lista la versión nueva para la próxima vez
+        // (el formulario pesa varios MB: no se baja en cada apertura).
+        var marca = 'T24_FORM_' + clave, ult = 0;
+        try { ult = Number(localStorage.getItem(marca) || 0); } catch (e) {}
+        if (Date.now() - ult > 6 * 3600 * 1000) bajar().then(function (h) { try { localStorage.setItem(marca, String(Date.now())); } catch (e) {} return guardar(h); }).catch(function () {});
+        escribir(guardado);
+        return;
+      }
+      mostrar('Descargando el formulario… (sólo la primera vez)', false);
+      return bajar().then(function (html) { try { localStorage.setItem('T24_FORM_' + clave, String(Date.now())); } catch (e) {} return guardar(html).then(function () { escribir(html); }); });
+    });
+  }
+
+  (version ? deGithub().then(function (h) { escribir(completar(h)); }, deAppsScript) : deAppsScript()).catch(function (e) {
     mostrar('No se pudo abrir el formulario: ' + (e && e.message ? e.message : e), true);
   });
 })();

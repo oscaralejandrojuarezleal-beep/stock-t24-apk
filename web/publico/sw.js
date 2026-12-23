@@ -78,6 +78,9 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
+  // Formularios públicos (f/...): los guarda la misma página, versión por versión.
+  if (url.origin === location.origin && /\/f\/[^/]+$/.test(url.pathname)) return;
+
   // Archivos de esta página: lo guardado primero, y se refresca por detrás.
   if (url.origin === location.origin) {
     e.respondWith(

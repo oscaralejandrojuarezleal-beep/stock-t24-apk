@@ -53,6 +53,7 @@ jobs:
       - name: Armar la app
         run: |
           node fuente/web/herramientas/armar-real.mjs "$RUNNER_TEMP/app"
+          node fuente/web/herramientas/armar-formularios.mjs "$RUNNER_TEMP/formularios"
           echo "H=$(cat "$RUNNER_TEMP/app/huella.txt")" >> "$GITHUB_ENV"
 
       - name: Guardar en main lo que vino de Drive
@@ -74,6 +75,7 @@ jobs:
           for i in 1 2 3 4 5; do
             git fetch -q origin gh-pages && git reset -q --hard origin/gh-pages
             cp -a ../fuente/web/publico/. .
+            cp -a "$RUNNER_TEMP/formularios/." . && node ../fuente/web/herramientas/podar-formularios.mjs .
             if ! grep -q "\"build\":\"$H\"" version.json; then
               cp "$RUNNER_TEMP/app/completa.html" "a/completa-$H.html"
               node ../fuente/web/herramientas/armar.mjs "$RUNNER_TEMP/app/completa.html" . "$H"
