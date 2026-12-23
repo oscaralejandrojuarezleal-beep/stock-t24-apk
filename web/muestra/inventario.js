@@ -14,7 +14,7 @@ filInv=function(d,sinD){const s=S(),k=s.x,C=k.ic||(k.ic=new Set),r=k.rec&&recu(d
  if(sinD)return{L,r};const F0=Object.entries(s.f);if(F0.length)return{L:L.filter(x=>F0.every(([a,b])=>x[a]===b)),r};
  return{L:gruI(L).filter(g=>pasaD(g,k.fd)).flatMap(g=>g.L),r}};
 // Lo que se escribe en la lista queda como borrador en el equipo hasta tocar «Guardar cambios»
-const kBor=d=>'T24_INV_BOR|'+d,borI=d=>{const k=S().x;if(!k.bo||k.bod!==d){k.bod=d;k.bo={};try{k.bo=JSON.parse(localStorage.getItem(kBor(d))||'{}')||{}}catch(e){}}return k.bo},guaBor=d=>{try{localStorage.setItem(kBor(d),JSON.stringify(S().x.bo||{}))}catch(e){}},
+const kBor=d=>'T24_INV_BOR|'+d+usB(),borI=d=>{const k=S().x;if(!k.bo||k.bod!==d){k.bod=d;k.bo={};try{k.bo=JSON.parse(localStorage.getItem(kBor(d))||'{}')||{}}catch(e){}}return k.bo},guaBor=d=>{try{localStorage.setItem(kBor(d),JSON.stringify(S().x.bo||{}))}catch(e){}},
  nuI=v=>{const t=String(v??'').trim().replace(/\./g,'').replace(',','.');return t===''||t==='-'?null:Number(t)},
  orgI=x=>({s:x.st!==x.o.st?String(x.st):'',p:x.pe?String(x.pe):'',c:x.cm||''}),
  valI=(d,x)=>({...orgI(x),...(borI(d)[x.c]||{})}),
