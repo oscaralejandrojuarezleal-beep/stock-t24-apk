@@ -1,4 +1,4 @@
-// Arma los formularios públicos desde web/pantallas. Hace lo mismo que doGet(?form=…) + T24_apiFormPublico() en Apps Script,
+// Arma los formularios públicos y el Portal de Empleados desde web/pantallas. Hace lo mismo que doGet(?form=…) + T24_apiFormPublico() en Apps Script,
 // con las fotos aparte (web/publico/img) en vez de metidas adentro: pesan 10 veces menos.
 // Deja <salida>/formulario.html (con la versión de cada uno) y <salida>/f/<formulario>-<versión>.html. Si falta algo, corta y no se publica.
 // Uso: node armar-formularios.mjs <carpeta de salida>
@@ -9,12 +9,14 @@ import { fileURLToPath } from "node:url";
 import { Script } from "node:vm";
 const WEB = join(dirname(fileURLToPath(import.meta.url)), ".."), ORI = join(WEB, "pantallas"), SAL = process.argv[2];
 if (!SAL) { console.error("Falta la carpeta de salida"); process.exit(1); }
+const PV = JSON.parse(readFileSync(join(WEB, "datos", "portal.json"), "utf8")).version; // GP_CFG.VERSION de portal-servidor
 const foto = "%%BASE%%img/form-", J = (k) => `JSON.stringify(typeof ${k} !== 'undefined' ? ${k} : '')`;
 const FORMS = {
   roturas: ["roturas-formulario-publico", { depositoQR: "%%dep%%", "(typeof roturasSplashImageDataUri !== 'undefined' ? roturasSplashImageDataUri : '')": foto + "roturas.webp" }],
   retiros: ["retiros-formulario-publico", { retDeposito: "%%dep%%", retImagenDataUri: foto + "retiros.webp" }],
   contenedor: ["roturas-contenedor-formulario-publico", { rcoDeposito: "%%dep%%", rcoImagenDataUri: foto + "contenedor.webp" }],
   control: ["control-operativo-formulario-publico", { "(typeof coSplashImageDataUri !== 'undefined' ? coSplashImageDataUri : '')": foto + "%%coFoto%%.webp", [J("coModo")]: "%%js:coModo%%", [J("coTipo")]: "%%js:coTipo%%", [J("coDeposito")]: "%%js:dep%%" }],
+  portal: ["portal-index", { appVersion: PV, "JSON.stringify(appVersion)": JSON.stringify(PV), "JSON.stringify(publicMode)": "%%js:publicMode%%", "JSON.stringify(publicType)": "%%js:publicType%%", "JSON.stringify(publicId)": "%%js:publicId%%", "JSON.stringify(ssoToken)": "%%js:ssoToken%%" }],
 };
 function armar(nombre, vars, pila = []) {
   if (pila.includes(nombre)) throw new Error("Inclusión en círculo: " + [...pila, nombre].join(" > "));
@@ -41,5 +43,7 @@ for (const [n, [arch, vars]] of Object.entries(FORMS)) {
   writeFileSync(join(SAL, "f", `${n}-${V[n]}.html`), h); console.log(`${n}: ${Math.round(h.length / 1024)} KB · ${V[n]}`);
 }
 const c = readFileSync(join(WEB, "publico", "formulario.html"), "utf8"), marca = "/*VERSIONES*/{}"; if (c.split(marca).length !== 2) throw new Error("formulario.html perdió la marca de versiones");
-writeFileSync(join(SAL, "formulario.html"), c.replace(marca, () => JSON.stringify(V)));
+const { portal: VP, ...VF } = V; writeFileSync(join(SAL, "formulario.html"), c.replace(marca, () => JSON.stringify(VF)));
+const cp = readFileSync(join(WEB, "publico", "portal", "index.html"), "utf8"), mp = "/*VERSION*/''"; if (cp.split(mp).length !== 2) throw new Error("portal/index.html perdió la marca de versión");
+mkdirSync(join(SAL, "portal"), { recursive: true }); writeFileSync(join(SAL, "portal", "index.html"), cp.replace(mp, () => JSON.stringify(VP)));
 writeFileSync(join(SAL, "f", "versiones.json"), JSON.stringify(V));

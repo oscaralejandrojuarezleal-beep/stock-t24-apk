@@ -65,8 +65,8 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // Formularios públicos: siempre la versión nueva (si no hay internet, la guardada).
-  if (url.origin === location.origin && /\/formulario\.html$/.test(url.pathname)) {
+  // Formularios públicos y Portal: siempre la versión nueva (si no hay internet, la guardada).
+  if (url.origin === location.origin && /\/(formulario\.html|portal\/(index\.html)?)$/.test(url.pathname)) {
     e.respondWith(
       caches.open(CASCARA).then(function (c) {
         return fetch(req, { cache: 'no-store' }).then(function (res) {
