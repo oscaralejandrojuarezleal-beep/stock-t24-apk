@@ -147,11 +147,14 @@
       if (control) control.abort();
     }, TIEMPO_MAXIMO_MS);
 
+    var med = window.T24_MED, idMed = med ? med.ini(fn) : 0, medido = { ok: false };
+    var cuerpo = JSON.stringify(idLlamada ? { fn: fn, args: args, id: idLlamada } : { fn: fn, args: args });
+    medido.env = cuerpo.length;
     return fetch(url, {
       method: 'POST',
       // text/plain evita el "preflight" CORS que Apps Script no responde.
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(idLlamada ? { fn: fn, args: args, id: idLlamada } : { fn: fn, args: args }),
+      body: cuerpo,
       redirect: 'follow',
       signal: control ? control.signal : undefined
     })
@@ -161,12 +164,15 @@
       })
       .then(function (texto) {
         var data;
+        medido.rec = texto.length; medido.txt = texto;
         try {
           data = JSON.parse(texto);
         } catch (e) {
           throw new Error('Respuesta inválida del servidor.');
         }
+        if (data && data.ms >= 0) medido.srv = data.ms;
         if (!data || data.ok !== true) throw new Error((data && data.error) || 'Error del servidor.');
+        medido.ok = true;
         return data.r;
       })
       .catch(function (err) {
@@ -176,10 +182,12 @@
       .then(
         function (r) {
           clearTimeout(reloj);
+          if (med) med.fin(idMed, medido);
           return r;
         },
         function (e) {
           clearTimeout(reloj);
+          if (med) med.fin(idMed, medido);
           throw e;
         }
       );

@@ -142,6 +142,7 @@
             var clave = PREF + prop + "|" + limpiarArgs(args);
             var forzar = Date.now() - ultimoClickActualizar < 1500;
             leer(clave).then(function (c) {
+              if (window.T24_MED) window.T24_MED.cache(prop, !!(c && !forzar && fresco(c, grupo)));
               if (c && !forzar && fresco(c, grupo)) { if (s) try { s(c.v, u); } catch (e) { console.warn("Caché " + prop + ":", e); } return; }
               traer(prop, args, clave, grupo).then(function (v) { if (s) s(v, u); }, function (err) {
                 if (c && s) { try { s(c.v, u); } catch (e) {} return; }   // sin conexión: lo último guardado
