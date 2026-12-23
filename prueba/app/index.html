@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.MV="8f265b7a1c";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
+<html lang="es"><head><script>window.MV="f59a5be7eb";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
  * 1) Guardado aparte: la prueba comparte dirección (github.io) con la app real, así que todo lo que guarda en el equipo
  *    lleva otro nombre. Nada de lo que se toque acá puede pasar a la app real, ni al revés.
  * 2) Solo lectura: al servidor pasan únicamente las consultas de la lista LEER. Todo lo demás se frena acá.
@@ -2653,7 +2653,7 @@ const mesI=()=>iso(new Date(AN,HOY.getMonth(),1)),hoyI=()=>iso(HOY),atI=n=>iso(f
 const IGUAL={};// el servidor contestó que no hay nada nuevo
 const FU={maestro:[720,()=>srv('obtenerBaseDatosCompleta'),1],meta:[1440,d=>srv('obtenerDatosIngresoRapidoEstructura',DN[d]).then(r=>({capacidades:r.capacidades,catalogo:r.catalogo}))],layout:[2,trLay],viajes:[1,trGlo],
 crit:[15,d=>srv('obtenerDashboardCriticosPrincipal',{deposito:DN[d]})],inv:[10,d=>srv('obtenerInventarioFiltradoApp',{deposito:DN[d],categorias:[],filtroDiferencia:'TODAS',filtroRecuento:'TODOS',soloPendientesSemana:false,soloLeerFoto:true})],rot:[20,()=>srv('rmConsultarRoturasMenu',{deposito:'TODOS',tipo:'TODOS',codigo:'',desde:'',hasta:''}),1],
-kpi:[60,async()=>{const P=await Promise.all([0,1].flatMap(d=>[srv('consultarKxmilInternasWebHtml',{deposito:DN[d],anio:AN}),srv('consultarPanelConfiabilidadWeb',{deposito:DN[d],anio:AN,cantidadAnios:2})]));return[0,1].map(d=>({int:P[d*2].data,conf:P[d*2+1],lim:N((P[d*2].data.find(x=>N(x.limiteValor))||{}).limiteValor)*100}))},1],circ:[1440,d=>srv('ccPermDatosApp',{deposito:DN[d],desde:AN+'-01-01',hasta:hoyI()}).then(resC)],fefo:[240,()=>srv('kpiFefoPanelApp',{ctx:ctx(),anio:AN,deposito:DN[0]}),1],sal:[1440,async()=>{const Y=ANS(),V=(await Promise.all(DN.map(d=>srv('ccPermDatosApp',{deposito:d,desde:Y+'-01-01',hasta:Y<AN?Y+'-12-31':hoyI()})))).flatMap(r=>r.viajes),D={},C=V.filter(v=>v.cuenta&&N(v.minutos));V.forEach(v=>{D[v.fecha]=(D[v.fecha]||0)+1});const r=Object.entries(D).sort((a,b)=>b[1]-a[1])[0];return{Y,via:V.length,per:C.length?suma(C,v=>N(v.minutos))/C.length:null,rec:r?[r[1],r[0]]:null}},1],
+kpi:[360,async()=>{const P=await Promise.all([0,1].flatMap(d=>[srv('consultarKxmilInternasWebHtml',{deposito:DN[d],anio:AN}),srv('consultarPanelConfiabilidadWeb',{deposito:DN[d],anio:AN,cantidadAnios:2})]));return[0,1].map(d=>({int:P[d*2].data,conf:P[d*2+1],lim:N((P[d*2].data.find(x=>N(x.limiteValor))||{}).limiteValor)*100}))},1],circ:[1440,d=>srv('ccPermDatosApp',{deposito:DN[d],desde:AN+'-01-01',hasta:hoyI()}).then(resC)],fefo:[240,()=>srv('kpiFefoPanelApp',{ctx:ctx(),anio:AN,deposito:DN[0]}),1],sal:[1440,async()=>{const Y=ANS(),V=(await Promise.all(DN.map(d=>srv('ccPermDatosApp',{deposito:d,desde:Y+'-01-01',hasta:Y<AN?Y+'-12-31':hoyI()})))).flatMap(r=>r.viajes),D={},C=V.filter(v=>v.cuenta&&N(v.minutos));V.forEach(v=>{D[v.fecha]=(D[v.fecha]||0)+1});const r=Object.entries(D).sort((a,b)=>b[1]-a[1])[0];return{Y,via:V.length,per:C.length?suma(C,v=>N(v.minutos))/C.length:null,rec:r?[r[1],r[0]]:null}},1],
 // Pallets del año: el servidor los calcula mes por mes. Los meses cerrados quedan guardados en el equipo y no se vuelven a pedir.
 pmv:[1440,async()=>{const Y=ANS(),n=Y<AN?12:HOY.getMonth()+1;let t=0;for(let m=1;m<=n;m++){const k='pmv'+Y+D2(m),cerrado=Y<AN||m<n-(HOY.getDate()<8?1:0);let v=await leeK(k);if(v==null||!cerrado){const r=await srv('movPalletsMovidosApp',{ctx:ctx(),mes:Y+'-'+D2(m),deposito:'TODOS'});v=suma(r.resumen.filter(x=>DN.includes(x.deposito)),x=>N(x.entradas)+N(x.salidas));if(cerrado)ponK(k,v)}t+=v;RE.pm=m+' de '+n}return{Y,t}},1],cmq:[720,d=>srv('kxmilCmqPanelApp',{ctx:ctx(),deposito:DN[d],anio:AN,cantidadAnios:2})],
 rec:[10,d=>srv('listarRecuentosInventarioApp',{deposito:DN[d],estado:'ABIERTOS'})],pgr:[20,d=>srv('pgnResumenInventarioApp',{ctx:ctx(),deposito:DN[d]})],
@@ -2676,7 +2676,9 @@ const RV=[],DEPE={maestro:'mr',layout:'ly',crit:'ly fr rf mr',inv:'ly fi di mr',
  DUE={rot:'roturas histrot trazabilidad kxmil',kpi:'kpis resumen kxmil confiabilidad feforot',rbj:'pendientes histrot roturas',fefo:'feforot',circ:'circuito'};
 const firma=(f,d)=>{const r=RV[FU[f][2]?dep:d];return DEPE[f]&&r?DEPE[f].split(' ').map(k=>r[k]??'').join('.'):null},
  huella=v=>{const t=(JSON.stringify(v)||'').replace(/"(generado|momentoVer|consultado|horaServidor)":"[^"]*"/g,'');/* la hora en que se armó no es un cambio */let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return t.length+'.'+h};
-const vence=(f,d,e)=>{const m=(Date.now()-e.ts)/6e4;if(f==='viajes')return m>=FU[f][0]||!RV[d];if(DEPE[f]){if(m>=TOPE[f]||e.dia&&e.dia!==hoyI()&&/^(crit|inv|cum|coh|nov|ret|vps)$/.test(f))return true;const s=firma(f,d);if(s!=null&&e.rv==null)e.rv=s;if(s==null)return m>=FU[f][0];if(s===e.rv)return false;/* si solo se movió el layout, alcanza con el plazo de siempre */return/^(crit|inv)$/.test(f)&&s.slice(s.indexOf('.'))===String(e.rv).slice(String(e.rv).indexOf('.'))?m>=FU[f][0]:true}return m>=(DUE[f]&&!DUE[f].split(' ').includes(vista)?Math.max(360,FU[f][0]):FU[f][0])};
+// Críticos e inventario los recalcula el servidor: si solo se movió el layout, se piden de nuevo seguido nada más que en sus menús
+const SOLO={crit:/^(criticos|revcrit|repfrescura|analisis)$/,inv:/^(inventarios|revisiones)$/},soloLy=(f,d,e)=>{const s=firma(f,d);return SOLO[f]&&s!=null&&s!==e.rv&&s.slice(s.indexOf('.'))===String(e.rv).slice(String(e.rv).indexOf('.'))};
+const vence=(f,d,e)=>{const m=(Date.now()-e.ts)/6e4;if(soloLy(f,d,e)&&!SOLO[f].test(vista)&&e.dia===hoyI())return m>=TOPE[f];if(f==='viajes')return m>=FU[f][0]||!RV[d];if(DEPE[f]){if(m>=TOPE[f]||e.dia&&e.dia!==hoyI()&&/^(crit|inv|cum|coh|nov|ret|vps)$/.test(f))return true;const s=firma(f,d);if(s!=null&&e.rv==null)e.rv=s;if(s==null)return m>=FU[f][0];if(s===e.rv)return false;/* si solo se movió el layout, alcanza con el plazo de siempre */return/^(crit|inv)$/.test(f)&&s.slice(s.indexOf('.'))===String(e.rv).slice(String(e.rv).indexOf('.'))?m>=FU[f][0]:true}return m>=(DUE[f]&&!DUE[f].split(' ').includes(vista)?Math.max(360,FU[f][0]):FU[f][0])};
 async function trGlo(d,f1){const e=EST0['viajes|'+d]||{},rv=!f1&&e.v&&e.dia===hoyI()&&+e.rv||0,r=await srv('obtenerEstadoGlobalT24App',{deposito:DN[d],viajesRevisionLocal:rv,viajesFotoLocal:!!rv,incidenciasRevisionLocal:null,extendido:true});
  RV[d]={ly:r.layoutRevision,vj:r.viajesRevision,fr:r.analisisFrescuraRevision,rf:r.reporteFrescuraRevision,fi:r.inventarioFotoRevision,di:r.inventarioDatosRevision,pe:r.pendientesRevision,vp:r.vpsRev,mr:r.maestroRev,rt:(r.retiros||{}).rev,co:r.controlRevision};
  if(Array.isArray(r.viajesColgados))RE.vc[d]=r.viajesColgados;if(!Array.isArray(r.viajes)){if(rv)return IGUAL;throw new Error(r.viajesError||'El servidor no mandó los viajes.')}return{viajes:r.viajes,viajes7Dias:r.viajes7Dias}}
@@ -2690,7 +2692,7 @@ function copiaL(f,d,otra){const k=kF(f,d),e=EST0[k]||(EST0[k]={});if(otra)e.c=nu
 const cqR=(c,b)=>!c?'Falta cargar':b?'Cargada':'En cero';
 function cruzaB(d){const A=RE.rjA[d];if(!A||!ROT[d].length)return;const M=new Map,k=(ip,c,f)=>(ip?'I':'O')+c+'|'+f;RE.rj[d].forEach(z=>{const q=k(z.ip,z.c,z.fe);(M.get(q)||M.set(q,[]).get(q)).push(z)});
  [...ROT[d]].reverse().forEach(r=>{if(!r.bc||!r.b0){r.e='';return}const g=fd(r.fc)||r.f,L=M.get(k(r.ip,r.c,ff(g)))||[];let i=L.findIndex(z=>z.b===r.b0);const z=i<0?null:L.splice(i,1)[0];r.e=z?z.e:iso(g)<A?'Antes del último inventario':dq(g)>-2||L.length?'Sin baja':'Con baja'})}
-function trae(f,d,forzar){const k=kF(f,d),e=EST0[k]||(EST0[k]={});if(e.p&&!forzar)return e.p;if(e.er&&!forzar&&Date.now()-e.et<6e4)return Promise.resolve();/* si falló, se vuelve a probar al minuto y no sin parar */if(e.v&&!forzar&&!vence(f,d,e))return Promise.resolve();
+function trae(f,d,forzar){const k=kF(f,d),e=EST0[k]||(EST0[k]={});if(e.p&&!forzar)return e.p;if(e.er&&!forzar&&Date.now()-e.et<6e4*(e.v?[1,5,15,30][Math.min(e.nf||1,4)-1]:1))return Promise.resolve();/* si falla seguido, se espera cada vez más; si falta para ver la pantalla, un minuto */if(e.v&&!forzar&&!vence(f,d,e))return Promise.resolve();
  const antes=async()=>{if(f!=='layout')return;if(!EST0['maestro']?.v)await trae('maestro',d);if(!EST0['meta|'+d]?.v)await trae('meta',d)};
  return e.p=(async()=>{await copiaL(f,d);
   // Si otra pestaña ya lo bajó o lo revisó, se usa eso en vez de pedirlo de nuevo
@@ -2698,11 +2700,11 @@ function trae(f,d,forzar){const k=kF(f,d),e=EST0[k]||(EST0[k]={});if(e.p&&!forza
   // Primero se pregunta qué cambió; mientras tanto ya se ve lo guardado
   if(f!=='viajes'&&DEPE[f]&&!RV[FU[f][2]?dep:d]&&!forzar&&e.v)await trae('viajes',FU[f][2]?dep:d);
   if(e.v&&!forzar&&!vence(f,d,e))return;
-  const rv0=firma(f,d),v=await FU[f][1](d,forzar);e.er='';e.ts=Date.now();e.dia=hoyI();e.rv=f==='viajes'?RV[d].vj:rv0??firma(f,d);
+  const rv0=firma(f,d),v=await FU[f][1](d,forzar);e.er='';e.nf=0;e.ts=Date.now();e.dia=hoyI();e.rv=f==='viajes'?RV[d].vj:rv0??firma(f,d);
   const h=v===IGUAL?e.h:huella(v);if(e.v&&(v===IGUAL||h===e.h)){ponK(AN+k+'|ok',{ts:e.ts,rv:e.rv,dia:e.dia});linea();return}
   e.h=h;e.hs=v&&v.hasta;await ponK(AN+k,{ts:e.ts,v,rv:e.rv,h,dia:e.dia});ponK(AN+k+'|ok',{ts:e.ts,rv:e.rv,dia:e.dia});await antes();AP[f](d,v);e.v=1;
   if(f==='maestro')for(const x of [0,1])if(EST0['layout|'+x]?.v){const g=await leeK(AN+'layout|'+x);if(g)AP.layout(x,g.v)}
-  pide(f,d)})().catch(x=>{e.er=x.message;e.et=Date.now();console.warn(f,x);pide()}).finally(()=>e.p=null)}
+  pide(f,d)})().catch(x=>{e.er=x.message;e.nf=(e.nf||0)+1;e.et=Date.now();console.warn(f,x);pide()}).finally(()=>e.p=null)}
 // Que el navegador no borre lo guardado cuando le falta lugar
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(s=>s||navigator.storage.persist()).catch(()=>{});
 const lista0=(v,d)=>{const[a,b='']=(NEC[v]??'').split('+'),D=v==='resumen'?[0,1]:[d],w=s=>s.split(' ').filter(Boolean);return{a:[...BASE.slice(0,4),...w(a)].flatMap(f=>D.map(e=>[f,FU[f][2]?0:e])),b:w(b).flatMap(f=>D.map(e=>[f,FU[f][2]?0:e]))}};
@@ -2717,8 +2719,10 @@ function pide(f,d){if(f&&!$('#carga')){const l=lista0(vista,dep);if(![...l.a,...
 // Lo que está al día no se vuelve a pedir. Con «desde» (después de un reset o de actualizar la base) se revisa todo.
 const SINF=/^(saludo|portal|froturas|fretiros|fcontenedor)$/;let fonP=0,fonT=0;
 function fondo(desde){if(!USU)return;if(fonP){if(desde)fonT=desde;return}fonP=1;const u=()=>fondo1(desde).catch(e=>console.warn('fondo',e));return(navigator.locks?navigator.locks.request('t24-fondo',u):u()).finally(()=>{fonP=0;window.__fin=(window.__fin||0)+1;if(pdO){pdO=0;pide()}const t=fonT;fonT=0;if(t)fondo(t)})}
+// De fondo se pide solo lo que no está en el equipo o lo que el servidor avisa que cambió. Lo que apenas tiene su tiempo cumplido se repasa al entrar a su menú.
+const sirve=(f,d,e)=>{if(!e.v||f==='viajes'||Date.now()-e.ts>864e5)return true;/* más de un día sin revisar: también */const s=firma(f,d);return DEPE[f]&&s!=null&&e.rv!=null&&s!==e.rv&&!soloLy(f,d,e)};
 async function fondo1(desde){const V=[vista,...Object.keys(NEC)].filter(v=>!SINF.test(v)),L=new Map;for(const d of [dep,1-dep])for(const v of V){const l=lista0(v,d);for(const z of [...l.a,...l.b])if(!L.has(kF(...z)))L.set(kF(...z),z)}
- const T0=Date.now(),k0=MED.kb,n0=MED.n,nada=!(await leeK(AN+'maestro')),una=async([f,d])=>{while(!navigator.onLine)await new Promise(r=>setTimeout(r,2000));const e=EST0[kF(f,d)]||{};await trae(f,d,desde&&!(e.ts>=desde)?1:0)},
+ const T0=Date.now(),k0=MED.kb,n0=MED.n,nada=!(await leeK(AN+'maestro')),una=async([f,d])=>{while(!navigator.onLine)await new Promise(r=>setTimeout(r,2000));const e=EST0[kF(f,d)]||(EST0[kF(f,d)]={});await copiaL(f,d);if(!desde&&!sirve(f,d,e))return;await trae(f,d,desde&&!(e.ts>=desde)?1:0)},
  tanda=async Q=>{await Promise.all([0,1,2,3].map(async()=>{for(let z;z=Q.shift();)await una(z)}))};
  await tanda([...L.values()]);const M=[...L.values()].filter(z=>EST0[kF(...z)]?.er);
  if(MED.n>n0)try{localStorage.setItem('T24_BAJADA',JSON.stringify({ts:Date.now(),s:Math.round((Date.now()-T0)/1000),kb:Math.round(MED.kb-k0),n:MED.n-n0,t:nada?'Primera vez, todo':desde?'Todo, después del reset':'Lo que faltaba',mal:M.length}))}catch(e){}
@@ -2771,8 +2775,6 @@ setInterval(()=>{if(USU&&!document.hidden&&navigator.onLine){carga();linea()}},3
 
 // Con los datos del menú en pantalla, sigue de fondo con los demás
 setInterval(()=>{if(USU&&!$('#carga')&&!$('#ent')&&!window.__fon&&!falta(vista).length){window.__fon=1;setTimeout(fondo,400)}},700);
-// El navegador queda abierto todo el día: cada hora se repasa lo que venció aunque no se entre a ese menú
-setInterval(()=>{if(USU&&!document.hidden&&navigator.onLine)fondo()},36e5);
 {const l=$('#linea');l.style.cursor='pointer';l.title='Ver qué hay guardado en este equipo';l.tabIndex=0;l.setAttribute('role','button');l.onclick=()=>USU&&verGua();l.onkeydown=e=>{if(e.key==='Enter')l.click()}}
 
 </script><script>// GUARDADO REAL. Todo lo que se confirma en la app nueva va a la base con las mismas funciones que usa la clásica.
