@@ -7,7 +7,7 @@ var rsPaletasModuloInicializado = false;
 
 var rsMenuReportesPreparado_ = false;
 
-function rsPrepararMenuReportesSemanales(){rsMenuReportesPreparado_=true;if(!rsPaletasModuloInicializado)rsInicializarReportesSemanales();}
+function rsPrepararMenuReportesSemanales(){if(typeof rsReIniciar_==="function")rsReIniciar_();rsMenuReportesPreparado_=true;if(!rsPaletasModuloInicializado)rsInicializarReportesSemanales();}
 
 // =========================================================
 // INICIALIZACIÓN
