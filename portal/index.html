@@ -18,12 +18,49 @@
 </head>
 <body>
 <div id="cargando"><div class="rueda"></div><div>Abriendo Portal de Empleados T24…</div></div>
-<iframe id="portal" title="Portal de Empleados T24" allow="camera; clipboard-write; fullscreen"
-  onload="document.getElementById('cargando').style.display='none'"></iframe>
 <script>
-  var URL_PORTAL = 'https://script.google.com/macros/s/AKfycbwnkiG0jiSNtf0wFopT0LEdfR4ZfaKJZZHomVSiTz-m3bxtRzk2o9z7qI9V-Jz2--Ha/exec';
-  // Pasa los parámetros (por ejemplo ?public=he o ?sso=...) a la app.
-  document.getElementById('portal').src = URL_PORTAL + location.search;
+// Portal de Empleados: la pantalla sale de GitHub y los datos del proyecto de Stock (el Portal vive ahí desde el 29/11/2026).
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec', CACHE = 't24-formularios';
+  var VERSION = "mep6U6v9qnN4JIpT"; // la completa armar-formularios.mjs al publicar
+  var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  // El pase de Stock viene después del # (no viaja a ningún servidor) y se saca de la dirección apenas se lee.
+  var sso = h.get('sso') || q.get('sso') || '';
+  if (sso) try { q.delete('sso'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '')); } catch (e) {}
+  var V = { publicMode: q.get('public') || '', publicType: q.get('type') || '', publicId: q.get('id') || '', ssoToken: sso };
+
+  function deAppsScript() { // solo si GitHub no lo entrega
+    var f = document.createElement('iframe'), p = new URLSearchParams({ app: 'portal' });
+    if (V.publicMode) p.set('public', V.publicMode); if (V.publicType) p.set('type', V.publicType); if (V.publicId) p.set('id', V.publicId); if (sso) p.set('sso', sso);
+    f.id = 'portal'; f.title = 'Portal de Empleados T24'; f.allow = 'camera; clipboard-write; fullscreen'; f.onload = function () { document.getElementById('cargando').style.display = 'none'; };
+    document.body.appendChild(f); f.src = API + '?' + p;
+  }
+  function completar(t) {
+    var api = '<script>window.T24_API_URL=' + JSON.stringify(API) + ';<\/script>';
+    return t.replace(/%%js:(\w+)%%/g, function (_, k) { return JSON.stringify(String(V[k] || '')).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ''); })
+      .replace(/<head[^>]*>/i, function (m) { return m + api + '<title>T24 · Gestión de Personal</title>'; });
+  }
+  function traer() {
+    var ruta = '../f/portal-' + VERSION + '.html', mio = /\/f\/portal-[^/]+\.html$/;
+    return (window.caches ? caches.open(CACHE).catch(function () { return null; }) : Promise.resolve(null)).then(function (c) {
+      return (c ? c.match(ruta) : Promise.resolve(null)).then(function (r) {
+        if (r) return r.text();
+        return fetch(ruta).then(function (r) { if (!r.ok) throw new Error('GitHub respondió ' + r.status); return r.text(); }).then(function (t) {
+          if (t.indexOf('T24_ENTORNO') < 0 || !/<\/(html|script)>\s*$/i.test(t)) throw new Error('incompleto');
+          if (!c) return t;
+          return c.put(ruta, new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).then(function () { return c.keys(); }).then(function (l) {
+            return Promise.all(l.map(function (r) { if (mio.test(r.url) && r.url.indexOf(VERSION) < 0) return c.delete(r); }));
+          }).catch(function () {}).then(function () { return t; });
+        }).catch(function (e) { // sin señal: la última guardada
+          if (!c) throw e;
+          return c.keys().then(function (l) { l = l.filter(function (r) { return mio.test(r.url); }); if (!l.length) throw e; return c.match(l[l.length - 1]).then(function (r) { return r.text(); }); });
+        });
+      });
+    });
+  }
+  if (!VERSION) return deAppsScript();
+  traer().then(function (t) { document.open(); document.write(completar(t)); document.close(); }, deAppsScript);
+})();
 </script>
 </body>
 </html>
