@@ -2,6 +2,8 @@
 // arma(op) devuelve [{fn,args}] con la forma exacta que usa la clásica. No manda nada: solo prepara.
 // Las configuraciones que el servidor REEMPLAZA enteras se leen antes y se les suma el cambio, para no borrar lo que ya estaba.
 var ARCH=new Map,ENVI={},US0=()=>(typeof USU!=='undefined'&&USU)||{clave:'ADMIN',nombre:'Admin',rol:'ADMIN',_deviceId:'X',_deviceSessionToken:'X'},usN=()=>String(US0().nombre||US0().clave||'ADMIN'),cxT=()=>typeof USU!=='undefined'&&USU?ctx():{usuario:'ADMIN',deviceId:'X',sessionToken:'X'},nuE=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// Lo escrito y sin guardar es de cada usuario (el de ADMIN conserva su nombre de siempre)
+const usB=()=>{const u=String(US0().clave||'').toUpperCase();return!u||u==='ADMIN'?'':'|'+u};
 const NOENV=t=>{throw{av:t}},leS=(fn,...a)=>window.T24_LEE?T24_LEE(fn,...a):srv(fn,...a);
 const cC=p=>({usuario:usN(),...p,ctx:cxT()}),sC=p=>({...p,sesion:cxT()}),
  aB64=async n=>{const f=ARCH.get(n);if(!f)NOENV('Volvé a elegir el archivo '+n+'.');return new Promise((a,b)=>{const r=new FileReader;r.onload=()=>a(r.result);r.onerror=()=>b(new Error('No se pudo leer '+n));r.readAsDataURL(f)})},
@@ -84,7 +86,7 @@ let KLV='';ENVI.cambiarClavePropiaApp=()=>{const c=KLV;KLV='';if(!c)NOENV('Volv�
 // Viajes: datos y stock en una sola llamada, con la misma identidad que usa la clásica para no aplicar dos veces
 const VACC={PRE_DESPACHO:'DESPACHO'};
 ENVI.VIAJE_GUARDAR=async(p,o)=>{const id=o.viaje.viajeId,dep=DN0[o.d],vk='IE_'+o.oid,nue=id.startsWith('VJ_LOCAL_');let rev=0,ac=VACC[o.accion]||o.accion;if(ac==='FALTANTE')ac=o.stock?(o.stock.tipo==='INGRESO'?'INGRESO':'DESPACHO'):'EDICION';
- /* un viaje recién creado no está en la base: no hace falta preguntar */if(!(nue&&/^(INGRESO|EGRESO|PRE_DESPACHO)$/.test(o.accion)))try{const r=await leS('viajesObtenerDetalleApp',{deposito:dep,viajeId:id,ctx:cxT()}),v=r&&(r.viaje||r);rev=Number(v&&(v.revisionViaje??v.revision))||0}catch(e){if(!nue)throw e}
+ /* un viaje recién creado no está en la base: no hace falta preguntar */const rl=typeof RE!=='undefined'&&RE&&RE.vrv&&RE.vrv[id];/* la revisión ya viene con los viajes: solo se pregunta si no está o si la base dijo que no coincide */if(rl!=null&&typeof detV!=='undefined'&&!detV.has(o.oid))rev=rl;else if(!(nue&&/^(INGRESO|EGRESO|PRE_DESPACHO)$/.test(o.accion)))try{const r=await leS('viajesObtenerDetalleApp',{deposito:dep,viajeId:id,ctx:cxT()}),v=r&&(r.viaje||r);rev=Number(v&&(v.revisionViaje??v.revision))||0}catch(e){if(!nue)throw e}
  return{fn:'obtenerEstadoGlobalT24App',args:[{deposito:dep,viajesCtx:cxT(),viajesCambiosLocales:[{operacionId:vk,idsAgrupados:[vk],viajeId:id,accion:ac,revisionBase:rev,dt:o.viaje.dt,viaje:{...o.viaje,usuarioUltimo:usN()},stock:o.stock||null,stockEnGrupo:o.stock?[{operacionId:vk,accion:ac,stock:o.stock,stockListo:true}]:[]}]}]}};
 const vB=o=>VIA[o.d].find(v=>ide(v)===o.viajeId);
 ENVI.VIAJE_BORRAR=(p,o)=>({fn:'solicitarEliminarHistoricoDtApp',args:[{ctx:cxT(),deposito:DN0[o.d],viajeId:o.viajeId,dt:o.dt,patente:(vB(o)||{}).pat,tipo:(vB(o)||{}).t==='Ingreso'?'INGRESO':'EGRESO',resolverFilasDesdeJSON:true,usuario:usN()}]});

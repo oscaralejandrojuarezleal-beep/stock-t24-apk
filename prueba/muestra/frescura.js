@@ -1,7 +1,7 @@
 // ANÁLISIS DE FRESCURA: un recuadro por código con todos sus vencimientos. Se corrige ahí mismo y se guarda todo junto, como en la clásica.
 const CHA=[['dif','Con diferencia',g=>g.df],['Falta','Falta',g=>g.e==='Falta'],['Sobra','Sobra',g=>g.e==='Sobra'],['SAP sin frescura','SAP sin frescura',g=>g.e==='SAP sin frescura'],['OK','Iguales',g=>g.e==='OK'],['co','Corregidos',(g,d)=>g.L.some(y=>y.co!=null||y.r.m||borA(d)[y.c+'|'+y.v])],['rb','Red Bull',g=>/RED ?BULL/i.test(g.neg||'')||g.gr||g.ref.length],['no','No están en el maestro',g=>g.nom],['','Todos',()=>1]],
  ORDA=[['ab','mayor diferencia'],['q','vence antes'],['c','código'],['d','descripción']],
- kBoA=d=>'T24_ANA_BOR|'+d,borA=d=>{const k=S().x;if(!k.ba||k.bad!==d){k.bad=d;k.ba={};try{k.ba=JSON.parse(localStorage.getItem(kBoA(d))||'{}')||{}}catch(e){}}return k.ba},guaBA=d=>{try{localStorage.setItem(kBoA(d),JSON.stringify(borA(d)))}catch(e){}},
+ kBoA=d=>'T24_ANA_BOR|'+d+usB(),borA=d=>{const k=S().x;if(!k.ba||k.bad!==d){k.bad=d;k.ba={};try{k.ba=JSON.parse(localStorage.getItem(kBoA(d))||'{}')||{}}catch(e){}}return k.ba},guaBA=d=>{try{localStorage.setItem(kBoA(d),JSON.stringify(borA(d)))}catch(e){}},
  orgA=y=>{const m=y.r.m||{};return{co:m.total!==''&&m.total!=null?String(m.total):'',de:m.debio!==''&&m.debio!=null?String(m.debio):'',nc:!!y.nc,el:!!m.eliminar}},valA=(d,y)=>({...orgA(y),...(borA(d)[y.c+'|'+y.v]||{})}),
  nuA=v=>{const t=String(v??'').trim().replace(/\./g,'').replace(',','.');return t===''?null:Number(t)},
  totA=(d,g)=>suma(g.L,y=>{const v=valA(d,y);return v.el?0:nuA(v.co)??(Number(y.r.afNetoRedBull??y.b)||0)}),
