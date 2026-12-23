@@ -216,7 +216,7 @@ const parte=(k,r)=>({kx:[['Operativa',r.op||0,C.m],['Estiba',r.es||0,C.a],['Dife
 const PT={kx:['De qué se compone el KXMIL','BULTOS'],ro:['De dónde sale la rotura','BULTOS'],co:['Diferencias del inventario','BULTOS'],fe:['Semanas del período','SEMANAS'],ci:['Cuánto tarda cada camión','VIAJES']};
 const cmp=(k,a,b)=>{if(b==null)return'—';const x=k.v(a)-k.v(b);if(!isFinite(x))return'—';const bien=(x>=0)===!!k.mejor;return`<span class="${Math.abs(x)<10**-k.d/2?'':bien?'me':'ro'}">${x>0?'+':x<0?'−':''}${F(Math.abs(x),k.d)}${k.u?' pp':''}</span>`};
 const tools=()=>`<div class="tools"><div class="seg">${[['mes','Mes'],['anio','Año']].map(([v,t])=>`<button data-mo="${v}" class="${v===modo?'on':''}">${t}</button>`).join('')}</div><div class="paso"><button data-pm="-1" ${modo!=='mes'||!mes?'disabled':''} aria-label="Mes anterior">‹</button><b>${modo==='mes'?txP():'Año 2026, a '+MES[UM].toLowerCase()+'.'}</b><button data-pm="1" ${modo!=='mes'||mes===UM?'disabled':''} aria-label="Mes siguiente">›</button></div><span class="sp"></span><button class="b x" data-rep>Descargar ↓</button></div>`;
-const redib=()=>{const y=scrollY;dibujaVista();scrollTo(0,y)};
+const redib=()=>{const y=scrollY;dibujaVista();if(Math.abs(scrollY-y)>1)scrollTo(0,y)};
 function comunes(){$$('[data-mo]').forEach(b=>b.onclick=()=>{modo=b.dataset.mo;redib()});$$('[data-pm]').forEach(b=>b.onclick=()=>{mes+=+b.dataset.pm;redib()});$$('[data-rep]').forEach(b=>b.onclick=()=>abrir())}
 // ---------- KPI's ----------
 let TJ=[];const OC={},oculta=i=>OC[vista+kp+'-'+i]||(OC[vista+kp+'-'+i]=new Set());
