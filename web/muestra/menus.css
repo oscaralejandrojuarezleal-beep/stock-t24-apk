@@ -104,3 +104,26 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .desp :is(.nov div,.luz::before,.est,.pul){animation-play-state:paused!important}
 #wli .pz,#ali .anc,.fm{content-visibility:auto;contain-intrinsic-size:auto 120px}#wli .pz{contain-intrinsic-size:auto 210px}
 .es{isolation:isolate}/* las tarjetas de la rueda nunca tapan la barra de abajo */
+
+/* Portón de la presentación */
+.pto-pt{position:fixed;inset:0;z-index:90;overflow:hidden;cursor:pointer;color:#f3fbf7;outline:0}
+.pto-ph{position:absolute;inset:0;overflow:hidden;will-change:transform;background:repeating-linear-gradient(180deg,#0c5a46 0,#0a4c3b 3px,#084030 26px,#05291f 41px,#021711 44px,#0c5a46 46px);box-shadow:0 0 90px 30px #000c}
+.pto-ph::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 60% at 30% 38%,#1b8a6a55,transparent 70%),linear-gradient(90deg,#000a 0,transparent 9%,transparent 91%,#000a 100%)}
+.pto-pn24{position:absolute;right:.02em;bottom:-.02em;font:700 min(62vh,54vw)/.86 Grotesk,"Space Grotesk",sans-serif;letter-spacing:-.07em;color:#ffc107;opacity:.13;font-style:normal}
+.pto-ptx{position:absolute;left:max(8vw,26px);right:26px;top:50%;transform:translateY(-54%)}
+.pto-ptx p{font-size:clamp(19px,2.6vw,30px);font-weight:600;color:#bfe9da;margin:0}
+.pto-ptx h1{font:700 clamp(68px,15vw,190px)/.92 Grotesk,"Space Grotesk",sans-serif;letter-spacing:-.045em;color:#fff;margin:.04em 0 .12em -.04em;text-shadow:0 3px 0 #021711}
+.pto-ptx small{font-size:clamp(15px,1.7vw,20px);color:#d5eee5}
+.ptx>*{animation:ptE .55s cubic-bezier(.2,.8,.2,1) both}.pto-ptx h1{animation-delay:.09s}.pto-ptx small{animation-delay:.18s;display:block}
+@keyframes ptE{from{opacity:0;transform:translateY(22px)}}
+.pto-pd{display:flex;flex-wrap:wrap;gap:10px 34px;margin-top:30px;min-height:58px;animation:none!important}.pto-pd div{animation:ptE .4s both}.pto-pd div:nth-child(2){animation-delay:.08s}.pto-pd div:nth-child(3){animation-delay:.16s}
+.pto-pd b{display:block;font:700 clamp(25px,3vw,36px)/1.05 Grotesk,"Space Grotesk",sans-serif;color:#ffc107}.pto-pd span{font-size:14px;color:#d5eee5}
+.pto-pz{position:absolute;left:0;right:0;bottom:0;height:30px;background:repeating-linear-gradient(-55deg,#ffc107 0 26px,#0b1512 26px 52px);border-top:5px solid #021711}
+.pto-ps{position:absolute;top:calc(24px + env(safe-area-inset-top));right:24px;display:grid;gap:9px;padding:10px;border-radius:14px;background:#04100c;box-shadow:0 0 0 2px #ffffff1f}
+.pto-ps i{width:26px;height:26px;border-radius:50%;background:#17352b;transition:background .25s,box-shadow .25s}.pto-ps i:first-child{background:#ff5a4d;box-shadow:0 0 22px #ff5a4d}
+.pto-pt.ok .pto-ps i:first-child{background:#3a1a17;box-shadow:none}.pto-pt.ok .pto-ps i:last-child{background:#3dffb4;box-shadow:0 0 26px #3dffb4}
+.pto-pe{position:absolute;left:max(8vw,26px);bottom:calc(56px + env(safe-area-inset-bottom));margin:0;font-size:15px;font-weight:600;color:#d5eee5}
+.pto-pt.ab{pointer-events:none}.pto-pt.ab .pto-ph{transform:translateY(-104%);transition:transform 1.05s cubic-bezier(.7,0,.25,1)}.pto-pt.ab :is(.pto-ps,.pto-pe){opacity:0;transition:opacity .3s}
+@media(prefers-reduced-motion:reduce){.ptx>*,.pto-pd div{animation:none}.pto-pt.ab{opacity:0;transition:opacity .2s}.pto-pt.ab .pto-ph{transform:none}}
+@media print{.pto-pt{display:none}}
+@media(max-width:480px){.pto-pd{min-height:112px;gap:12px 28px}}
