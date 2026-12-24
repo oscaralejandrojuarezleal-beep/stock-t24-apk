@@ -21,7 +21,7 @@ const VIA=[0,1].map(d=>{const V=[];for(let k=8;k>=0;k--){const f=fq(-k);if(f.get
  V.push({t:ing?'Ingreso':'Egreso',dt:String(88210400+s*3),ol:String(5510300+s*7),pat:'A'+String.fromCharCode(65+s%26)+' '+(100+s*7%899)+' '+String.fromCharCode(65+s*3%26)+'K',o:ing?ORI[s%3]:DES[s%6],ab,ci:ci>HOY?null:ci,k,L,plt:suma(L,'plt'),b:suma(L,'b'),u:GEN[s%3]})}}return V.reverse()});
 const MOV=VIA.map(V=>V.flatMap(v=>v.L.map((l,j)=>({...l,v,f:v.ab,t:v.t,e:v.t==='Ingreso'?'Entrada':'Salida',o:v.o,dt:v.dt,ol:v.ol,pat:v.pat,u:v.u,fe:ff(v.ab),h:fh(v.ab),k:v.k,mv:v.t==='Ingreso'?'101':'601'}))));
 const DIAS=[8,7,6,5,4,3,2,1,0].filter(k=>fq(-k).getDay()),DLB=DIAS.map(k=>['Do','Lu','Ma','Mi','Ju','Vi','Sá'][fq(-k).getDay()]+' '+fq(-k).getDate());
-const porDia=(d,t,f)=>DIAS.map(k=>suma(VIA[d].filter(v=>v.k===k&&(!t||v.t===t)),f||(()=>1)));
+const porDia=(d,t,f)=>DIAS.map(k=>RE&&k>RE.kc[d]?(g=>g?suma(t?[t]:['Ingreso','Egreso'],q=>g[q][f?1:0]):0)(RE.vd[d][isoD(fq(-k))]):suma(VIA[d].filter(v=>v.k===k&&(!t||v.t===t)),f||(()=>1)));
 // Inventario: sistema contra contado
 const INV=[0,1].map(d=>PR.filter(p=>LIN[d].some(l=>l.c===p.c)).map((p,i)=>{const L=LIN[d].filter(l=>l.c===p.c),st=suma(L,'b'),r=az(i+d*40,41),df=r<.62?0:Math.round((az(i+d*40,42)-.55)*90),cm=df&&az(i+d*40,43)<.5?CMT[(i+d)%5]:'';return{c:p.c,d:p.d,cat:p.cat,st,ct:st+df,df,dp:+(df/p.bpp).toFixed(1),cm,plt:suma(L,'plt'),pos:L.length,e:df<0?'Falta':df>0?'Sobra':'Sin diferencia',rec:df&&Math.abs(df)>18?(az(i,44)<.5?'Contado':'Abierto'):''}}));
 // Roturas del mes
