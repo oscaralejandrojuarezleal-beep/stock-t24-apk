@@ -32,3 +32,69 @@
   document.addEventListener("change", function (e) { if (e.target && e.target.id === "cmbDepositoAdmin") setTimeout(function () { revisar(true); }, 300); });
 })();
 </script>
+
+<!-- REVISIONES ASIGNADAS (23/12/2026): se eligen códigos en Inventarios y se mandan a una o más personas del depósito.
+     A cada una le aparece el cartel y el menú "Mis revisiones": corrige las posiciones, marca cada código y confirma; queda en gris.
+     Quien no tiene revisiones no ve nada nuevo. Usa el envío y los avisos de autoelevadoristas-viajes (aePedir_, aeAviso_). -->
+<style>
+.rva-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:20900;background:#0f3d2e;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:94vw;box-shadow:0 8px 28px rgba(0,0,0,.35);font-weight:600}
+.rva-bar .btn-close{flex:none}
+.rva-tar{border:2px solid #198754;border-radius:14px;background:#fff;color:#1c2430;padding:16px;margin-bottom:14px;max-width:900px}
+.rva-tar.fin{border-color:#c9ced6;background:#eceef1;color:#6a7280;filter:grayscale(1)}
+.rva-cod{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid #e3e6ea;padding:10px 0}
+.rva-cod label{flex:1 1 230px;display:flex;gap:10px;align-items:center;min-height:40px;margin:0;cursor:pointer}
+.rva-cod input[type=checkbox]{width:24px;height:24px;flex:none;margin:0}
+.rva-gen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.rva-gen button[aria-pressed=true]{background:#198754;color:#fff;border-color:#198754}
+</style>
+<script>
+var RVA_={k:"",items:[],rev:null,usu:"",puede:false,ult:0,curso:false,visto:{},ver:"m"};
+function rvaK_(){return aeUsu_()+"|"+aeDepAct_();}
+function rvaNom_(n){n=String(n||"").toLowerCase();return n.replace(/(^|\s)\S/g,function(c){return c.toUpperCase();});}
+function rvaMias_(ab){return RVA_.items.filter(function(x){return x.a===RVA_.usu&&x.e>=0&&(!ab||x.e<2);});}
+function rvaTraer_(forzar){
+  if(!window.usuarioActivo||typeof aePedir_!=="function"||document.hidden)return;var k=rvaK_();if(k!==RVA_.k){RVA_.k=k;RVA_.items=[];RVA_.rev=null;RVA_.ult=0;RVA_.curso=false;rvaPintar_();}
+  if(RVA_.curso||!forzar&&Date.now()-RVA_.ult<(aeVisible_("mis-revisiones")?60000:600000))return;RVA_.curso=true;RVA_.ult=Date.now();
+  aePedir_("revListarApp",{deposito:aeDepAct_(),revision:RVA_.rev},function(r){RVA_.curso=false;if(k!==rvaK_())return;RVA_.usu=r.usuario||RVA_.usu;RVA_.puede=r.puede===true||RVA_.puede&&r.igual===true;if(!r.igual){RVA_.rev=r.revision;RVA_.items=r.items||[];rvaPintar_();}},function(){RVA_.curso=false;if(aeVisible_("mis-revisiones")&&!RVA_.items.length)rvaPintar_("No se pudieron traer las revisiones. Probá con Actualizar.");});
+}
+function rvaMontar_(){
+  if(document.getElementById("sec-mis-revisiones"))return;var ref=document.getElementById("sec-revisiones-inventario");if(!ref)return;
+  var s=document.createElement("div");s.id="sec-mis-revisiones";s.className="seccion";s.innerHTML='<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h4 class="fw-bold m-0">📨 Mis revisiones</h4><div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="aeActivarAvisos_()">🔔 Activar avisos</button><button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="rvaTraer_(true)">🔄 Actualizar</button></div></div><div id="rvaTabs"></div><div id="rvaLista"></div>';ref.insertAdjacentElement("afterend",s);
+  document.querySelectorAll('[onclick*="cambiarSeccion(\'revisiones-inventario\')"]').forEach(function(b){var li=b.closest("li"),o=li||b,n=o.cloneNode(true),t=li?n.querySelector("[onclick]"):n;n.removeAttribute("id");if(!li)t.removeAttribute("id");n.classList.add("rva-menu");n.style.cssText="display:none";t.setAttribute("onclick","cambiarSeccion('mis-revisiones')");
+    var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),x,h=false;while(x=w.nextNode())if(/Revisiones/i.test(x.nodeValue)){x.nodeValue=x.nodeValue.replace(/Revisiones/i,"Mis revisiones").replace("🔄","📨");h=true;}if(h)o.insertAdjacentElement("afterend",n);});
+}
+function rvaPintar_(mal){
+  rvaMontar_();var M=rvaMias_(),A=rvaMias_(true),E=RVA_.items.filter(function(x){return x.a!==RVA_.usu&&x.e>=0;}),hay=M.length||E.length;
+  document.querySelectorAll(".rva-menu").forEach(function(m){m.style.setProperty("display",hay?(m.tagName==="LI"?"list-item":"block"):"none","important");});
+  var b=document.getElementById("rvaBar"),N=A.filter(function(x){return!RVA_.visto[x.id];});if(b)b.remove();
+  if(N.length&&!aeVisible_("mis-revisiones")){b=document.createElement("div");b.id="rvaBar";b.className="rva-bar";b.setAttribute("role","status");b.innerHTML="<span>"+aeEsc_(rvaNom_(N[0].por))+" te mandó una revisión · "+N[0].c.length+(N[0].c.length===1?" código":" códigos")+(N.length>1?" (y "+(N.length-1)+" más)":"")+'</span><button type="button" class="btn btn-light btn-sm fw-bold">Abrir</button><button type="button" class="btn-close btn-close-white" aria-label="Más tarde"></button>';b.children[1].onclick=function(){cambiarSeccion("mis-revisiones");};b.children[2].onclick=function(){N.forEach(function(x){RVA_.visto[x.id]=1;});b.remove();};document.body.appendChild(b);}
+  var L=document.getElementById("rvaLista"),T=document.getElementById("rvaTabs");if(!L)return;var e=E.length&&(RVA_.ver==="e"||!M.length);
+  T.innerHTML=E.length&&M.length?'<div class="btn-group mb-3"><button type="button" class="btn btn-sm '+(e?"btn-outline-success":"btn-success")+'" onclick="RVA_.ver=\'m\';rvaPintar_()">Para mí ('+A.length+')</button><button type="button" class="btn btn-sm '+(e?"btn-success":"btn-outline-success")+'" onclick="RVA_.ver=\'e\';rvaPintar_()">Que mandé ('+E.filter(function(x){return x.e<2;}).length+")</button></div>":"";
+  var V=(e?E:M).slice().sort(function(a,c){return(a.e===2)-(c.e===2)||c.ts-a.ts;});
+  L.innerHTML=(mal?'<div class="alert alert-danger">'+aeEsc_(mal)+"</div>":"")+(V.map(function(x){var f=x.e===2,ok=x.c.filter(function(c){return c.ok;}).length;
+    return'<div class="rva-tar '+(f?"fin":"")+'"><div class="d-flex flex-wrap justify-content-between gap-2"><b class="fs-5">'+(x.a===RVA_.usu?aeEsc_(rvaNom_(x.por))+" te mandó esta revisión":"Para "+aeEsc_(rvaNom_(x.an)))+'</b><span class="small">'+aeEsc_(aeHora_(x.ts))+"</span></div>"+(x.nota?'<div class="mt-1">'+aeEsc_(x.nota)+"</div>":"")+'<div class="mt-2">'+x.c.map(function(c){return'<div class="rva-cod"><label><input type="checkbox" '+(c.ok?"checked ":"")+(f?"disabled ":"")+"onchange=\"rvaMarcar_(this,'"+aeEsc_(x.id)+"','"+aeEsc_(c.c)+"')\"><span><b>"+aeEsc_(c.c)+"</b> "+aeEsc_(c.d)+(c.n?'<br><small class="text-muted">'+aeEsc_(c.n)+"</small>":"")+(c.o?'<br><small>Encontró: '+aeEsc_(c.o)+"</small>":"")+"</span></label>"+(f?"":'<button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="rvaPos_(\''+aeEsc_(x.id)+"','"+aeEsc_(c.c)+"')\">📌 Posiciones</button>")+"</div>";}).join("")+"</div>"+
+    (f?'<div class="small mt-2">✔ Confirmada '+aeEsc_(aeHora_(x.fin))+(x.fu?" por "+aeEsc_(rvaNom_(x.fu)):"")+(x.fn?" · "+aeEsc_(x.fn):"")+"</div>":'<div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-success fw-bold" onclick="rvaConfirmar_(\''+aeEsc_(x.id)+'\')">✅ Confirmar ('+ok+" de "+x.c.length+')</button><button type="button" class="btn btn-outline-primary fw-bold" onclick="rvaPos_(\''+aeEsc_(x.id)+'\')">📌 Todas las posiciones</button>'+(x.a!==RVA_.usu||x.pu===RVA_.usu?'<button type="button" class="btn btn-outline-danger" onclick="rvaAnular_(\''+aeEsc_(x.id)+"')\">Anular</button>":"")+"</div>")+"</div>";}).join("")||(mal?"":'<div class="alert alert-light border">No tenés revisiones.</div>'));
+}
+function rvaDe_(id){return RVA_.items.filter(function(x){return x.id===id;})[0];}
+function rvaPos_(id,cod){var x=rvaDe_(id);if(!x)return;invRevisionPosiciones_(aeDepAct_(),cod?[cod]:x.c.map(function(c){return c.c;}),"Revisión de "+rvaNom_(x.por),"Corregí pallets y bultos. Con ＋ agregás o quitás una posición. Tocá <b>Guardar todos</b>, cerrá y marcá el código como revisado.","");}
+function rvaAccion_(req,ok,mal){req.deposito=aeDepAct_();aePedir_("revAccionApp",req,function(r){RVA_.rev=null;if(r.item)RVA_.items=RVA_.items.map(function(x){return x.id===r.item.id?r.item:x;});rvaPintar_();if(ok)ok(r);},function(e){aeAviso_(e,8000);rvaPintar_();if(mal)mal();});}
+function rvaSinGuardar_(){return typeof invRecolectarCambiosPosicionesModal_==="function"&&window.INV_RECUENTO_ACTIVO_&&window.INV_RECUENTO_ACTIVO_.idRecuento===""&&invRecolectarCambiosPosicionesModal_().length>0;}
+function rvaMarcar_(ch,id,c){if(ch.checked&&rvaSinGuardar_()){ch.checked=false;alert("Hay cambios de posiciones sin guardar.\n\nAbrí Posiciones, tocá Guardar todos y después marcá el código.");return;}ch.disabled=true;rvaAccion_({id:id,accion:"MARCAR",codigo:c,ok:ch.checked});}
+async function rvaConfirmar_(id){var x=rvaDe_(id);if(!x)return;if(rvaSinGuardar_()){alert("Hay cambios de posiciones sin guardar.\n\nAbrí Posiciones, tocá Guardar todos y después confirmá.");return;}var f=x.c.filter(function(c){return!c.ok;}).length;
+  if(!(await t24Confirmar((f?"Faltan marcar "+f+" de "+x.c.length+" códigos.\n\n":"")+"¿Confirmar la revisión?")))return;aeAviso_("Confirmando…");rvaAccion_({id:id,accion:"CONFIRMAR"},function(r){window.INV_RECUENTO_ACTIVO_=null;window.INV_RECUENTO_CODIGOS_ACTIVOS_=null;aeAviso_(r.message);});}
+async function rvaAnular_(id){if(!(await t24Confirmar("¿Anular la revisión?\n\nDesaparece de la lista de la persona.")))return;rvaAccion_({id:id,accion:"ANULAR"},function(r){aeAviso_(r.message);});}
+/** Desde Inventarios: los códigos tildados. */
+function rvaMandar_(){
+  var S=invSelLeer_(),d=aeDepAct_(),B={};if(!S.length){alert("Tildá uno o más códigos.");return;}(invLeerBaseLocal_(d)||[]).forEach(function(r){B[String(r.codigo).trim()]=r;});
+  var x=document.createElement("div"),E={};x.className="rva-dlg";x.innerHTML='<div class="rva-caja"><div class="d-flex justify-content-between gap-2"><h5 class="fw-bold">Mandar a revisar · '+S.length+(S.length===1?" código":" códigos")+'</h5><button type="button" class="btn-close" aria-label="Cerrar"></button></div><p class="small text-muted mb-2">'+aeEsc_(d)+" · "+aeEsc_(S.join(", "))+'</p><div class="fw-bold small">A quién</div><div class="rva-gen">Buscando usuarios…</div><p class="small text-muted">🔔 recibe el aviso en el celular. Los demás la ven al abrir la app.</p><label class="form-label fw-bold small">Mensaje (opcional)</label><input class="form-control mb-3" maxlength="300" autocomplete="off"><button type="button" class="btn btn-success fw-bold" data-e disabled>Enviar</button></div>';document.body.appendChild(x);
+  var fin=function(){x.remove();},g=x.querySelector(".rva-gen"),e=x.querySelector("[data-e]");x.querySelector(".btn-close").onclick=fin;x.onclick=function(v){if(v.target===x)fin();};
+  aePedir_("revGenteApp",{deposito:d},function(r){g.innerHTML=(r.lista||[]).map(function(p){return'<button type="button" class="btn btn-outline-secondary btn-sm" aria-pressed="false" data-u="'+aeEsc_(p.u)+'">'+(p.av?"🔔 ":"")+aeEsc_(p.n)+"</button>";}).join("")||"No hay usuarios activos en este depósito.";g.querySelectorAll("button").forEach(function(b){b.onclick=function(){var u=b.dataset.u;if(E[u])delete E[u];else E[u]=1;b.setAttribute("aria-pressed",!!E[u]);e.disabled=!Object.keys(E).length;};});},function(m){g.textContent=m;});
+  var id="CL"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  e.onclick=function(){e.disabled=true;e.textContent="Enviando…";aePedir_("revEnviarApp",{deposito:d,a:Object.keys(E),nota:x.querySelector("input").value.trim(),idEnvio:id,codigos:S.map(function(c){var r=B[c]||{},n=Number(r.diferenciaBultos)||0,p=Number(r.diferenciaPallets)||0;return{c:c,d:r.descripcion||"",n:n?(n<0?"Faltan ":"Sobran ")+Math.abs(n).toLocaleString("es-AR")+" bultos ("+Math.abs(p).toLocaleString("es-AR",{maximumFractionDigits:1})+" pallets)":""};})},function(r){fin();aeAviso_(r.message,6000);rvaTraer_(true);},function(m){e.disabled=false;e.textContent="Enviar";aeAviso_(m,8000);});};
+}
+(function(){
+  var o=window.t24InicializarSeccionDiferida_;if(typeof o==="function")window.t24InicializarSeccionDiferida_=function(s){var r=o.apply(this,arguments);if(s==="mis-revisiones"){rvaPintar_();rvaTraer_(true);}return r;};
+  var a=window.T24_AVISO;window.T24_AVISO=function(d,tocado){if(!d||d.menu!=="revisiones"||!window.usuarioActivo)return a&&a.apply(this,arguments);if(tocado){rvaMontar_();cambiarSeccion("mis-revisiones",{silencioso:true});}else aeAviso_((d.titulo||"")+(d.texto?" · "+d.texto:""),8000);rvaTraer_(true);};
+  setTimeout(function(){rvaTraer_(false);},12000);setInterval(function(){rvaTraer_(false);},15000);
+})();
+</script>
