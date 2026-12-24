@@ -1,5 +1,5 @@
 {
- "version": "|2026-12-24T03:05:19.204Z",
+ "version": "|2026-12-24T03:40:02.360Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -16,7 +16,7 @@
   "app-cache-respuestas": "882eb5376594e75c",
   "app-detectar-tipo-de-dispositivo": "ddb3e7b1679fde81",
   "app-diagnostico-y-salud": "062e5f8102073d66",
-  "app-dialogos-centrados": "ff3ff28a6df0f690",
+  "app-dialogos-centrados": "663a1f6ee76d32d0",
   "app-login-y-perfil-usuario": "1de4603a16916d58",
   "app-navegacion-entre-menus": "b287c626204bb313",
   "app-sincronizacion-global": "fcb274763464811a",
