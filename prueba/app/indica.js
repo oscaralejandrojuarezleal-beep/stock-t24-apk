@@ -1,7 +1,7 @@
 // INDICADORES: KXMIL con el dato de Quilmes, FEFO rotación semana por semana e Informe ejecutivo por período.
 // Un formulario corto dentro de una ventana: campos con la forma de siempre y el botón que guarda
 const formV=(t,F0,b,fn,x='')=>{const d=ventana(t,`${x}<div class="cam">${F0.map(campo).join('')}</div>${bots([[b,()=>{if(!valida(d))return;fn(leeF(d),d)},'x'],['Cancelar',cierra]])}`,'gr2');return d},
- hazA=(fn,tx,p,x)=>corre(()=>a_(fn,tx,p,x),{d:dep,v:{},t:''}),chip2=(id,L,v)=>`<div class="chs" id="${id}">${L.map(([k,t,n])=>`<button data-k="${esH(k)}" class="${String(k)===String(v)?'on':''}">${t}${n==null?'':`<b>${F(n)}</b>`}</button>`).join('')}</div>`,chipP=(id,f)=>$$(`#${id} button`).forEach(b=>b.onclick=()=>{f(b.dataset.k);redib()}),
+ hazA=(fn,tx,p,x)=>corre(()=>a_(fn,tx,p,x),{d:dep,v:{},t:''}),chip2=(id,L,v)=>`<div class="chs" id="${id}">${L.map(([k,t,n])=>`<button data-k="${esH(k)}" class="${String(k)===String(v)?'on':''}">${t}${n==null?'':`<b>${F(n)}</b>`}</button>`).join('')}</div>`,chipP=(id,f)=>{const o=$(`#${id} .on`);if(o&&o.parentNode.scrollWidth>o.parentNode.clientWidth)o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-40;$$(`#${id} button`).forEach(b=>b.onclick=()=>{f(b.dataset.k);redib()})},
  // Tarjeta con número; si tiene filtro, al tocarla muestra su detalle
  num2=(L)=>`<div class="n2">${L.map(([t,v,s,c,k])=>`<${k?`button data-n2="${esH(k)}"`:'div'} class="n2c ${c||''}"><span>${t}</span><b>${v}</b><small>${s||''}${k?' →':''}</small></${k?'button':'div'}>`).join('')}</div>`,num2P=f=>$$('[data-n2]').forEach(b=>b.onclick=()=>f(b.dataset.n2)),
  baraT=(f,h)=>`<div class="tb">${h?`<table><thead><tr>${h.map(x=>`<th class="${x[1]||''}">${x[0]}</th>`).join('')}</tr></thead><tbody>${f}</tbody></table>`:f}</div>`;
