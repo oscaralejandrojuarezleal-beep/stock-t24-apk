@@ -29,26 +29,33 @@
   };
   function abrirPaso1(){
     // 22/12/2026: abrir desde el botón empieza limpio (no trae la DT ni los códigos del despacho anterior). "Volver al paso 1" sí conserva.
-    if(!R.volver){R.dt='';R.nCods='';R.pedido=[];}
+    if(!R.volver){R.dt='';R.pat='';R.nCods='';R.pedido=[];}
+    else{var pv=document.getElementById('diPlanPatente');if(pv)R.pat=/^FALTA/i.test(String(pv.value||'').trim())?'':String(pv.value||'').trim();}
     var tipo=String((document.getElementById('cmbTipoMov')||{}).value||'').trim().toUpperCase();
     if(tipo!=='EGRESO'){if(typeof movT24AvisoIE_==='function')movT24AvisoIE_('El despacho rotor está disponible solamente para EGRESO.');return;}
     cerrarPaso1();
-    var f=document.createElement('div');f.className='t24dr-fondo';f.id='t24drPaso1';
+    // 24/12/2026: al volver, el rotor ya está dentro de su ventana y esa ventana no deja escribir afuera de ella: el paso 1 se abre adentro.
+    var ven=document.getElementById('modalSugerirDespachoLog'),dentro=!!(ven&&ven.classList.contains('show')),edita=!!(R.volver&&R.activo&&dentro);
+    var f=document.createElement('div');f.className='t24dr-fondo';f.id='t24drPaso1';if(edita)f.dataset.edita='1';
     f.innerHTML='<div class="t24dr-caja" role="dialog" aria-modal="true" aria-labelledby="t24drTit"><div class="t24dr-cab"><h3 id="t24drTit">🎯 Despacho rotor · Paso 1</h3><p>Cargá el código y cuánto sale: pallets, bultos o ambos. La app te muestra la descripción para confirmar que es el producto correcto.</p></div>'+
-      '<div class="t24dr-dt"><label for="t24drDt">DT <b>(obligatoria)</b></label><input id="t24drDt" inputmode="numeric" autocomplete="off" placeholder="Número de DT" value="'+E(R.dt||'')+'"><small>Con la DT y los productos alcanza. Patente, OL y destino se pueden completar después desde Viajes pendientes.</small></div>'+
+      '<div class="t24dr-dt"><label for="t24drDt">DT <b>(obligatoria)</b></label><input id="t24drDt" inputmode="numeric" autocomplete="off" placeholder="Número de DT" value="'+E(R.dt||'')+'"><small>Con la DT y los productos alcanza. OL y destino se pueden completar después desde Viajes pendientes.</small></div>'+
+      '<div class="t24dr-dt"><label for="t24drPat">PATENTE (opcional)</label><input id="t24drPat" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" placeholder="Si la sabés" value="'+E(R.pat||'')+'"></div>'+
       '<div class="t24dr-dt"><label for="t24drNCods">CANTIDAD DE CÓDIGOS</label><input id="t24drNCods" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="Ej: 5" value="'+(R.nCods?E(R.nCods):'')+'"><small>Poné cuántos códigos tiene el pedido y se arman las líneas solas. Con ＋ Código o ✕ podés ajustar.</small></div>'+
       '<div class="t24dr-lista" id="t24drLista"></div><div class="t24dr-resumen" id="t24drRes"></div>'+
       '<div class="t24dr-pie"><button type="button" class="t24dr-b-sec" id="t24drMas">＋ Código</button><button type="button" class="t24dr-b-sec" id="t24drCancelar">Cancelar</button><button type="button" class="t24dr-b-pri" id="t24drSeguir">Continuar a la precarga ›</button></div></div>';
-    document.body.appendChild(f);
+    (dentro?ven:document.body).appendChild(f);
+    if(edita)f.querySelector('#t24drSeguir').textContent='Guardar los cambios ›';
     f.querySelector('#t24drMas').onclick=function(){fila();};
     f.querySelector('#t24drDt').addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'');validar();});
-    f.querySelector('#t24drDt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drNCods').focus();}});
+    f.querySelector('#t24drDt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drPat').focus();}});
+    f.querySelector('#t24drPat').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drNCods').focus();}});
     var nIn=f.querySelector('#t24drNCods');
     nIn.addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'').slice(0,2);ajustarFilas(Number(this.value)||0);});
     nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var c=document.querySelector('#t24drLista .t24dr-cod');if(c)c.focus();}});
     f.querySelector('#t24drCancelar').onclick=cerrarPaso1;
     f.querySelector('#t24drSeguir').onclick=continuar;
     (R.pedido.length&&R.volver?R.pedido:[{}]).forEach(function(p){fila(p);});
+    if(edita){R.nCods='';nIn.value='';}
     R.volver=false;validar();
   }
   // 22/12/2026: la cantidad de códigos arma las líneas sola. Agrega las que faltan; si se baja el número, solo saca
@@ -104,12 +111,31 @@
   function continuar(){
     var ped=[];leerFilas().forEach(function(f){if(!f.codigo)return;var a=art(f.codigo);if(!a)return;ped.push({codigo:f.codigo,pal:f.pal,bul:f.bul,bpp:a.bpp,descripcion:a.descripcion,total:Math.round(f.pal*(a.bpp||0)+f.bul)});});
     if(!ped.length)return;
-    var dtv=String((document.getElementById('t24drDt')||{}).value||'').trim();if(!dtv)return;R.dt=dtv;
+    var dtv=String((document.getElementById('t24drDt')||{}).value||'').trim();if(!dtv)return;R.dt=dtv;var patN=String((document.getElementById('t24drPat')||{}).value||'').trim().toUpperCase();
+    var p1=document.getElementById('t24drPaso1');if(p1&&p1.dataset.edita&&R.activo)return editar(ped,patN);
     if(typeof diHayCambios_==='function'&&diHayCambios_()){if(!confirm('Hay una precarga de despacho sin guardar. Si seguís se reemplaza por esta. ¿Continuar?'))return;}
-    cerrarPaso1();R.pedido=ped;R.idx=0;R.activo=true;
+    cerrarPaso1();R.pat=patN;R.pedido=ped;R.idx=0;R.activo=true;
     if(typeof movAbrirSugerirDespacho_!=='function'){alert('No se encontró el menú Despachos.');return;}
     movAbrirSugerirDespacho_();
     setTimeout(cargarEnModulo,250);
+  }
+  // Volver del paso 1 con cambios: lo ya preparado se conserva. Solo se sacan los códigos quitados y se agregan los nuevos.
+  async function editar(ped,patN){
+    var quita=tarjetas().filter(function(t){var c=codigoDe(t);return !ped.some(function(p){return p.codigo===c;});});
+    var conPrep=quita.filter(function(t){return estadoDe(t).prep>0;}).map(codigoDe);
+    if(conPrep.length){var msj='Sacaste '+(conPrep.length>1?'los códigos ':'el código ')+conPrep.join(', ')+', que ya tenía'+(conPrep.length>1?'n':'')+' posiciones preparadas.\n\n¿Quitar igual?';
+      var ok=typeof movT24ConfirmarIE_==='function'?await movT24ConfirmarIE_(msj):confirm(msj);if(!ok)return;}
+    if(!R.activo)return;var act=tarjetas()[R.idx],cAct=act?codigoDe(act):'';
+    cerrarPaso1();R.pat=patN;R.pedido=ped;R.todoOk=false;
+    var cont=document.getElementById('diContenedorItems');
+    quita.forEach(function(t){try{delete DI_ITEMS[t.dataset.diUid];}catch(e){}t.remove();});
+    var hay=tarjetas().map(codigoDe),nuevos=ped.filter(function(p){return hay.indexOf(p.codigo)<0;}),ins=[];
+    nuevos.forEach(function(p){diAgregarItem();var t=cont.lastElementChild,i=t&&t.querySelector('.di-codigo');if(i){i.value=p.codigo;ins.push(i);}if(t)t.dataset.t24drCodigo=p.codigo;});
+    [['diPlanDt',R.dt],['diPlanPatente',R.pat||'']].forEach(function(x){var e=document.getElementById(x[0]);if(e&&e.value!==x[1]){e.value=x[1];try{e.dispatchEvent(new Event('input',{bubbles:true}));}catch(z){}}});
+    try{diControlarEliminar_();diActualizarBotones_();}catch(e){}
+    var ts=tarjetas(),j=nuevos.length?ts.length-nuevos.length:ts.findIndex(function(t){return codigoDe(t)===cAct;});R.idx=Math.max(0,j);R.prev={};refrescar(true,1);
+    if(typeof diBuscarCodigoEnter_==='function')for(var k=0;k<ins.length;k++)try{await diBuscarCodigoEnter_(ins[k]);}catch(e){console.warn('rotor:',e);}
+    if(R.activo)refrescar(true,0);
   }
   function cargarEnModulo(){
     var cont=document.getElementById('diContenedorItems');if(!cont)return;
@@ -119,6 +145,7 @@
     R.pedido.forEach(function(p){diAgregarItem();var t=cont.lastElementChild,i=t&&t.querySelector('.di-codigo');if(i)i.value=p.codigo;if(t)t.dataset.t24drCodigo=p.codigo;});
     montarRotor();
     var pdt=document.getElementById('diPlanDt');if(pdt&&R.dt){pdt.value=R.dt;try{pdt.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
+    var ppa=document.getElementById('diPlanPatente');if(ppa){ppa.value=R.pat||'';try{ppa.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
     if(typeof diBuscarTodos==='function')diBuscarTodos();
   }
 
@@ -238,7 +265,7 @@
     document.body.appendChild(f);
     f.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){f.remove();var id=b.dataset.b;if(!id)return;var o=document.getElementById(id);if(o)o.click();};});
   }
-  function salir(){var m=modulo();R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
+  function salir(){var m=modulo();R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.pat='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
   setInterval(function(){if(R.activo)refrescar(false,0);},700);
   window.addEventListener('resize',function(){if(R.activo)refrescar(false,0);});
   document.addEventListener('hidden.bs.modal',function(e){if(e.target&&e.target.id==='modalSugerirDespachoLog'&&R.activo)salir();},true);
