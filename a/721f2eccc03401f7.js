@@ -1,0 +1,29 @@
+
+(function(){
+  var B='https://oscaralejandrojuarezleal-beep.github.io/stock-t24-apk/prueba/app/';
+  // Preferencias de las vistas viejas: ya no se usan
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('T24_TEMA_')===0)localStorage.removeItem(k);});}catch(e){}
+  window.t24TemaActual_=function(){return 'clasica';};
+  function soloAdmin(){try{var u=window.usuarioActivo||{};return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_()&&String(u.clave||u.usuario||'').trim().toUpperCase()==='ADMIN';}catch(e){return false;}}
+  // Lo que abre la app nueva está en GitHub: web/app/abrir.js
+  var GA='T24_ABRIR_NUEVA';
+  function correrTexto(tx,tema){var s=document.createElement('script');s.setAttribute('data-tema',tema);s.textContent=tx;document.head.appendChild(s);s.remove();}
+  window.t24AbrirNueva_=function(tema){if(!soloAdmin())return;var base=window.T24_NUEVA_BASE||B,ya=0;
+    function guardado(){if(ya)return;ya=1;var g='';try{g=localStorage.getItem(GA)||'';}catch(e){}if(g)return correrTexto(g,tema);alert('No se pudo abrir la app nueva. Revisá la conexión.');}
+    var t=setTimeout(guardado,4000);
+    fetch(base+'abrir.js?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(x){clearTimeout(t);if(x.indexOf('t24NuevaMarco')<0)throw 0;try{localStorage.setItem(GA,x);}catch(e){}if(ya)return;ya=1;correrTexto(x,tema);}).catch(function(){clearTimeout(t);guardado();});};
+  // Arriba, pegado al botón de wifi: el mismo lugar que tiene en la app nueva
+  function pintar(){
+    var si=soloAdmin(),v=document.getElementById('t24VistaArriba'),ref=document.getElementById('btnModoOfflineManual');
+    if(!si){if(v)v.remove();return;}
+    if(v||!ref)return;
+    v=document.createElement('div');v.id='t24VistaArriba';v.className='dropdown';
+    v.innerHTML='<button class="btn btn-outline-light btn-sm btn-icon-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Cambiar la vista" aria-label="Cambiar la vista: clásica, nueva oscura o nueva clara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 4v13"/><path d="M12 4h6.5A2.5 2.5 0 0 1 21 6.500v8a2.500 2.500 0 0 1-2.500 2.500H12z" fill="currentColor"/></svg></button><div class="dropdown-menu dropdown-menu-end"><button type="button" class="dropdown-item active" aria-current="true">Clásica</button><button type="button" class="dropdown-item" data-t="oscuro">Nueva oscura</button><button type="button" class="dropdown-item" data-t="claro">Nueva clara</button></div>';
+    Array.prototype.forEach.call(v.querySelectorAll('[data-t]'),function(b){b.onclick=function(){window.t24AbrirNueva_(b.getAttribute('data-t'));};});
+    ref.parentNode.insertBefore(v,ref);
+  }
+  function envolver(nombre){var f=window[nombre];if(typeof f!=='function'||f.__t24Nueva)return;var n=function(){var r=f.apply(this,arguments);try{pintar();}catch(e){}return r;};n.__t24Nueva=true;window[nombre]=n;}
+  function enganchar(){envolver('aplicarPerfilVisual');envolver('mostrarLogin');try{pintar();}catch(e){}}
+  enganchar();document.addEventListener('DOMContentLoaded',enganchar);setTimeout(enganchar,1500);
+})();
+
