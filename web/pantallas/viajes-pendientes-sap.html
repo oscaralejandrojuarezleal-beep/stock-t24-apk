@@ -102,6 +102,7 @@ function vpsRenderLiviano_(){
  VPS_.renderPend=setTimeout(function(){VPS_.renderPend=0;if(!vpsPanelVisible_())VPS_.ultimoRenderFondo=Date.now();vpsRender_();},abierto?1500:4000);
 }
 function vpsGlobalAplicar_(res,deposito){
+ if(typeof VPS_MENUS_OCULTOS_!=='undefined'&&VPS_MENUS_OCULTOS_['viajes-pendientes'])return;
  if(!res||res.status!=='OK'||!window.usuarioActivo)return;
  var dep=String(res.deposito||deposito||'').toUpperCase();if(!dep||dep!==vpsDepAct_())return;
  if(res.vpsRev!==undefined&&res.vpsRev!==null){VPS_.revGlobal[dep]=Number(res.vpsRev)||0;if(vpsNecesitaTraer_(dep)&&!VPS_.trayendo&&Date.now()-VPS_.ultimoTraer>60000)vpsTraer_(false);}
@@ -116,7 +117,8 @@ function vpsEngancharGlobal_(n){
 }
 /* ------------------------------------------------------------- menú propio y vista */
 // Menús ocultos a pedido (el módulo sigue en el código, solo no se muestra ni se puede abrir).
-var VPS_MENUS_OCULTOS_={'revisiones-inventario':'menuItemRevisionesInventario'};
+// 23/12/2026: 'viajes-pendientes' desactivado para todos, a pedido. Para volver a usarlo, sacarlo de esta lista.
+var VPS_MENUS_OCULTOS_={'revisiones-inventario':'menuItemRevisionesInventario','viajes-pendientes':'menuItemViajesPendientes'};
 function vpsMenuInstalar_(n){
  var ref=document.getElementById('menuItemDespachoIngreso');
  if(!ref||typeof window.cambiarSeccion!=='function'){if((n||0)<120)setTimeout(function(){vpsMenuInstalar_((n||0)+1);},500);return;}
