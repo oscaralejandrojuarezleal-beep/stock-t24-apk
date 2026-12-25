@@ -2,7 +2,7 @@
 // No agrega espera: sube a los 2,3 segundos si los datos están, y a los 3,6 como mucho. Un toque lo abre enseguida. No se repite dentro de los 10 minutos.
 const ptListo=()=>{try{return !window.T24_REAL||!falta(vista).length&&!$('#carga')}catch(e){return true}},ptK='T24_PORTON',
  ptHola=()=>{const h=new Date().getHours();return h>=6&&h<13?'Buen día':h>=13&&h<20?'Buenas tardes':'Buenas noches'},
- ptDato=()=>{try{if(!ptListo())return'';const v=vHoy(dep).length,p=pltT(dep),c=crit().filter(x=>x.e==='v').length;return[[F(v),v===1?'viaje hoy':'viajes hoy'],[F(p),'pallets en piso'],[F(c),c===1?'código vencido':'códigos vencidos']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}catch(e){return''}};
+ ptDato=()=>{try{if(!ptListo())return'';const p=pltT(dep),k=capT(dep),c=new Set(crit().map(x=>x.c)).size;return[...(k?[[pct(p,k),'ocupación']]:[]),[F(p),'pallets'],[F(c),c===1?'SKU crítico':'SKU críticos']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}catch(e){return''}};
 let ptYa=0;
 function portonEntra(){if(ptYa)return;ptYa=1;try{if(navigator.webdriver||Date.now()-sessionStorage.getItem(ptK)<6e5)return}catch(e){}porton()}
 function porton(){
