@@ -13,13 +13,16 @@ function navP(){const n=$('#nav'),L=GRP.flatMap(g=>Object.values(MEN).filter(m=>
  $$('.nvt button',n).forEach(b=>{const o=b.dataset.v===act;b.classList.toggle('on',o);o&&!b.hasAttribute('aria-hidden')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  giNMide();if(giNV!==act){giNV=act;const b=$('.nvt .on',n),w=$('.nvw',n);if(b)giNPone(b.offsetLeft-Math.min(90,w.clientWidth/3))}}
 // La lista va dos veces seguidas: al terminar la primera empieza la segunda y no se nota el salto
-function giNMide(){const t=$('.nvt');if(!t||!t.animate)return;const m=t.scrollWidth/2;if(!m||giNA&&Math.abs(m-giNM)<1)return;const p=giNA?giNPos():0;if(giNA)giNA.cancel();giNM=m;giNA=t.animate([{transform:'translateX(0)'},{transform:`translateX(${-m}px)`}],{duration:m/giNX*1000,iterations:Infinity});giNPone(p);if(giNQ.matches)giNA.pause()}
+function giNMide(){const t=$('.nvt');if(!t||!t.animate)return;const m=t.scrollWidth/2;if(!m||giNA&&Math.abs(m-giNM)<1)return;const p=giNA?giNPos():0;giNM=m;giNHace(t,p);if(giNQ.matches)giNA.pause()}
+// Al retomar se arma de nuevo desde donde estaba, en vez de «reanudar»: en algunos equipos la placa de video deja quieta una animación pausada aunque figure andando
+function giNHace(t,p){if(giNA)giNA.cancel();giNA=t.animate([{transform:'translateX(0)'},{transform:`translateX(${-giNM}px)`}],{duration:giNM/giNX*1000,iterations:Infinity});giNPone(p)}
+function giNSigue(){const t=$('.nvt');if(!giNA||!t||!giNM||giNQ.matches)return;clearTimeout(giNW);giNHace(t,giNPos())}
 const giND=()=>giNM/giNX*1000,giNPos=()=>giNA?(Number(giNA.currentTime||0)%giND())/1000*giNX:0;
 function giNPone(p){if(giNA)giNA.currentTime=((p%giNM+giNM)%giNM)/giNX*1000}
 function giNAnda(d,suave=1){if(!giNA)return;giNF(1);clearTimeout(giNT);const a=giNPos();if(!suave||giNQ.matches){giNPone(a+d)}else{const t0=performance.now(),f=t=>{const x=Math.min(1,(t-t0)/280);giNPone(a+d*(1-(1-x)**3));if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)}if(!giNQ.matches&&!(matchMedia('(hover:hover)').matches&&$('#nav').matches(':hover')))giNF(0)}
-// Frena enseguida; al salir espera un segundo y medio antes de seguir
+// Frena enseguida; al salir espera menos de un segundo antes de seguir
 // Red de seguridad: si por lo que sea no llega el aviso de que el mouse salió, a los 4 segundos sin movimiento encima sigue solo
-function giNG(){clearTimeout(giNW);if(giNQ.matches)return;giNW=setTimeout(()=>{if(!giNA||giNA.playState==='running')return;if(Date.now()-giNU<3900)return giNG();giNA.play()},1000)}
-function giNF(si){if(!giNA)return;clearTimeout(giNT);if(si){giNU=Date.now();giNA.pause();giNG()}else if(!giNQ.matches)giNT=setTimeout(()=>giNA&&giNA.play(),1500)}
+function giNG(){clearTimeout(giNW);if(giNQ.matches)return;giNW=setTimeout(()=>{if(!giNA||giNA.playState==='running')return;if(Date.now()-giNU<3900)return giNG();giNSigue()},1000)}
+function giNF(si){if(!giNA)return;clearTimeout(giNT);if(si){giNU=Date.now();giNA.pause();giNG()}else if(!giNQ.matches)giNT=setTimeout(giNSigue,700)}
 addEventListener('resize',()=>giNMide());if(document.fonts)document.fonts.ready.then(()=>{if($('.nvt'))giNMide()});
 document.head.insertAdjacentHTML('beforeend','<style>#nav{display:flex;align-items:center;gap:4px;overflow:visible;padding:0;-webkit-mask:none;mask:none;min-width:0}.nvw{flex:1;min-width:0;overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-mask:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}.nvt{display:flex;width:max-content;will-change:transform;user-select:none}.nvt button{flex:none}.nvt button:hover{color:var(--m)}.nvw:active{cursor:grabbing}#nav .nvf{flex:none;width:38px;padding:0;font-size:22px;border-radius:10px}#nav .nvf:hover{background:var(--x255_255_255_035)}@media(max-width:1560px){#nav{order:5;flex-basis:100%}}@media(min-width:901px) and (max-width:1560px){#dep{margin-left:auto}}@media print{#nav{display:none}}</style>');
