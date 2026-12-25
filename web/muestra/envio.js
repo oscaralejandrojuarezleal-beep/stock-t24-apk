@@ -72,7 +72,7 @@ const conDeb=async P=>{if(RE){await Promise.all([trae('ana',0,1),trae('bor',0,1)
 ENVI.prepararYEnviarRevisionFrescuraCriticosApp=()=>conDeb([['prepararYEnviarRevisionFrescuraCriticosApp',[]]]);ENVI.prepararYEnviarPruebaFrescuraCriticosApp=()=>conDeb([['prepararYEnviarPruebaFrescuraCriticosApp',[]]]);
 ENVI.generarReporteFrescuraPreparadoApp=()=>conDeb([['prepararBaseAjustadaReportesApp',[]],['generarReporteFrescuraPreparadoApp',[]],['generarCriticosPreparadoApp',[]]]);
 ENVI.enviarMailCriticos=()=>({varios:[['generarCriticosPreparadoApp',[]],['enviarMailCriticos',[]]]});
-ENVI.fefoEnviarMailApp=p=>({varios:[['fefoGenerarCsvApp',[{deposito:p.deposito}]],['fefoEnviarMailApp',[{deposito:p.deposito}]]]});
+/* listo: el archivo se acaba de armar en el paso anterior, no se arma dos veces */ENVI.fefoEnviarMailApp=p=>p.listo?[{deposito:p.deposito}]:({varios:[['fefoGenerarCsvApp',[{deposito:p.deposito}]],['fefoEnviarMailApp',[{deposito:p.deposito}]]]});
 ENVI.fefoGenerarAnalisisApp=p=>[{deposito:p.deposito,semanas:12,estado:'TODOS',codigo:''}];
 ENVI.rmEnviarHistoricoRoturasMail=p=>[{deposito:p.deposito,desde:'01/01/'+HOY.getFullYear(),hasta:'',tipo:'TODOS',codigo:''}];
 ENVI.enviarMailConfiabilidadGraficoWeb=p=>{const{conRoturas,...q}=p,c=['enviarMailConfiabilidadGraficoWeb',[{cantidadAnios:2,...q}]];return{varios:conRoturas?[c,['rmEnviarHistoricoRoturasMail',ENVI.rmEnviarHistoricoRoturasMail(p)]]:[c]}};
