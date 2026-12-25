@@ -14,7 +14,8 @@ const LAY=[0,1].map(d=>{const P=[];NAV[d].forEach((n,ni)=>[...n.pas].forEach((pa
  P.push({n:n.n,pa,i,id:pa+D2(i),cap,rack:n.rack,L})}}));
  CR.forEach((x,i)=>{const n=NAV[d][d?0:i%4],p=P.find(p=>p.n===n.n&&p.pa==='ABCD'[i%4]&&p.i===4+i),q=PP[x.c],b=Math.round(x.b*(d?.7:1));p.L=[{c:x.c,d:x.d,cat:q.cat,neg:q.neg,q:x.q,plt:Math.floor(b/q.bpp),su:b%q.bpp,b,lote:'L'+(3900+i),bl:x.e==='v'||x.e==='c',rot:true,e:x.e}];LUG[d][i]=n.n+' · '+p.id});return P});
 const LIN=LAY.map(P=>P.flatMap(p=>p.L.map(l=>({...l,n:p.n,pa:p.pa,p:p.id,pos:p,vt:ff(fq(l.q))}))));
-const uso=p=>suma(p.L,'plt'),capT=d=>suma(NAV[d],'cap'),pltT=d=>suma(LIN[d],'plt');
+// Pallets que ocupa una línea: sus bultos ÷ paletizado, para arriba, igual que el mail de Frescura. Así cuentan también los sueltos sin armar en pallets.
+const plR=l=>{const b=(PP[l.c]||{}).bpp;return b>1&&l.b>0?Math.ceil(l.b/b-1e-9):(l.plt||0)+(l.su>0?1:0)},uso=p=>suma(p.L,plR),capT=d=>suma(NAV[d],'cap'),pltT=d=>suma(LIN[d],plR);
 // Viajes de los últimos 9 días
 const DES=['CD Norte','CD Sur','Distribuidora Oeste','CD Rosario','Distribuidora Centro','Interplanta'],ORI=['Planta Norte','Planta Sur','Interplanta'],GEN=['Operador 1','Operador 2','Operador 3'];
 const VIA=[0,1].map(d=>{const V=[];for(let k=8;k>=0;k--){const f=fq(-k);if(f.getDay()===0)continue;const N=k?Math.round((d?27:35)+az(k+d*7,21)*7):(d?9:13);for(let i=0;i<N;i++){const s=k*100+i+d*5000,ing=az(s,22)<.23,ab=new Date(+f+(6*60+(k?i/N*760:i/N*255)+az(s,23)*18)*6e4),du=45+az(s,24)*90,ci=new Date(+ab+du*6e4),L=[];for(let j=0,m=1+Math.floor(az(s,25)*3.4);j<m;j++){const l=LIN[d][Math.floor(az(s+j*7,26)*LIN[d].length)],p=Math.max(1,Math.round(26/m*(.7+az(s+j,27)*.3)));L.push({c:l.c,d:l.d,plt:p,b:p*PP[l.c].bpp,vt:l.vt,n:l.n,p:l.p,lote:l.lote})}
