@@ -2,7 +2,7 @@
 // Cada pasillo tiene su número y cualquier posición puede tener el suyo. Pallets a piso = pallets ÷ apilabilidad del producto (la Corona de 2,5 suma 1,5 arriba).
 const pzK=p=>String(p.pa).trim().toUpperCase()+'|'+String(p.id).trim().toUpperCase(),pzN=(d,n)=>RE&&RE.cpo&&RE.cpo[d]&&RE.cpo[d][n]||{},
  pzPas=(d,p)=>{const c=(pzN(d,p.n).pasillos||{})[String(p.pa).trim().toUpperCase()],g=RE&&RE.cap[d]&&RE.cap[d][p.n+'|'+p.pa];return Number(c)||g&&Number(g.capacidadPiso)||(p.capD?Math.max(1,Math.round(p.capD/2)):9)},
- pzUso=p=>suma(p.L,l=>(l.plt+(l.su>0?1:0))/((PP[l.c]||{}).ap||1)),
+ pzUso=p=>suma(p.L,l=>plR(l)/((PP[l.c]||{}).ap||1)),
  // lugares del pasillo que ocupa de verdad lo que está cargado en una sola posición (un contenedor entero de tierra, por ejemplo)
  pzLug=p=>!p.L.length?0:p.rack||p.ex||!p.piso?1:Math.max(1,Math.ceil(pzUso(p)/p.piso-.05));
 // Pone la capacidad de cada posición y de cada nave. La fija de la nave se respeta y se le suma o resta lo que cambian las posiciones puntuales.
