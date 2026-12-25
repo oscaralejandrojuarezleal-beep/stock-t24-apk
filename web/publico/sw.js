@@ -6,7 +6,7 @@
  * - a/: partes de la app armada en GitHub (cada nombre es único y no cambia nunca): se guardan la primera vez.
  * Los pedidos al servidor (Apps Script) NUNCA se guardan: siempre van directo.
  */
-var VERSION = 'v7';
+var VERSION = 'v8';
 var CASCARA = 't24-cascara-' + VERSION;
 var EXTERNOS = 't24-externos';
 var CONTENIDO = 't24-contenido';
@@ -23,7 +23,13 @@ self.addEventListener('activate', function (e) {
       return Promise.all(claves.map(function (k) {
         if (k.indexOf('t24-cascara-') === 0 && k !== CASCARA) return caches.delete(k);
       }));
-    }).then(function () { return self.clients.claim(); })
+    }).then(function () { return self.clients.claim(); }).then(function () {
+      // 25/12/2026: hasta la v7 la app nueva quedaba clavada en una copia vieja. Las que estén abiertas se recargan una sola vez, al ponerse esta versión.
+      // No se espera a que terminen: la recarga necesita que esta versión ya esté activa, y si se esperan entre sí se traba.
+      self.clients.matchAll({ type: 'window' }).then(function (l) {
+        l.filter(function (c) { return /\/prueba\/app\//.test(c.url); }).forEach(function (c) { c.navigate(c.url).catch(function () {}); });
+      });
+    })
   );
 });
 
@@ -39,6 +45,21 @@ self.addEventListener('fetch', function (e) {
 
   // Qué versión hay publicada: siempre directo a internet, nunca lo guardado.
   if (url.origin === location.origin && /\/version\.json$/.test(url.pathname)) return;
+
+  // App nueva (prueba/...): siempre lo publicado. Qué versión hay no se guarda nunca; lo demás queda guardado solo para abrir sin internet.
+  if (url.origin === location.origin && /\/prueba\//.test(url.pathname)) {
+    if (/\/version\.txt$/.test(url.pathname)) return;
+    var fija = url.origin + url.pathname;
+    e.respondWith(
+      fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }) : req).then(function (res) {
+        if (res && res.ok) { var copia = res.clone(); e.waitUntil(caches.open(CASCARA).then(function (c) { return c.put(fija, copia); }).catch(function () {})); }
+        return res;
+      }).catch(function () {
+        return caches.open(CASCARA).then(function (c) { return c.match(fija); }).then(function (g) { return g || Response.error(); });
+      })
+    );
+    return;
+  }
 
   // La app guardada.
   if (url.origin === location.origin && /\/app\.html$/.test(url.pathname)) {
