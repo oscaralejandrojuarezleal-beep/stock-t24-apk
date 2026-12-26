@@ -22,3 +22,4 @@ body.con #li,body.con #tr,body.con nav{display:none}#hoja{flex:none;width:100%;h
 @media(min-width:900px){#hoja{height:430px}}
 .pis{display:flex;align-items:center;gap:12px;padding:5px 0;border-bottom:1px solid var(--l)}.pis span{flex:1}.pis button:first-child{width:46px;padding:0}
 .med{white-space:pre-wrap;word-break:break-word;font:12px/1.45 ui-monospace,Menlo,monospace;background:#08130f;border:1px solid var(--l);border-radius:12px;padding:10px;margin:4px 0 8px;user-select:text;-webkit-user-select:text}
+.ch.le button{font-size:19px;min-height:46px;margin:0;border-radius:12px}.ch .co{border-radius:50%;width:38px;min-height:38px}.co.act{box-shadow:0 0 0 2px var(--f),0 0 0 4px var(--a)}.est{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.gri.est canvas{aspect-ratio:288/110;background:linear-gradient(135deg,#5b6b78,#2b3a45)}
