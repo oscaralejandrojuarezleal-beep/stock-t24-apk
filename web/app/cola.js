@@ -42,7 +42,8 @@ async function mandaQ1(){let solo=0;const D=new Map;
   catch(e){const m=e.av||e.message||'';if(e.r&&SIGUE[e.r.status]){const o=B[0];sacaQ(I);OPS=OPS.filter(x=>x.oid!==o.oid);reaplica(o.d);SIGUE[e.r.status](e.r,o);continue}
    if(e.duda){errQ='Con demora';if(!navigator.onLine)break;await pausa(5000);if(++mandaQ.n>5){mandaQ.n=0;break}continue}// no contestó: se reintenta con el mismo número
    if(!e.r&&!e.av&&++mandaQ.n<=3){await pausa(3000);continue}
-   if(/sesi[oó]n|dispositivo/i.test(m)){errQ='Sin sesión';avisa('No se pudo mandar',`${m}\n\nTus cambios quedan guardados en este equipo. Cerrá sesión, volvé a entrar y se mandan solos.`);break}
+   // «cambió en otro dispositivo» no es un problema de sesión: abajo se pide la versión actual y se prueba otra vez
+   if(/sesi[oó]n|dispositivo/i.test(m)&&!/cambi[oó] en otro dispositivo/i.test(m)){errQ='Sin sesión';avisa('No se pudo mandar',`${m}\n\nTus cambios quedan guardados en este equipo. Cerrá sesión, volvé a entrar y se mandan solos.`);break}
    if(/lock|bloqueo del script|tiempo de espera|demasiad|simult|eliminaci[oó]n administrativa en curso/i.test(m)&&++mandaQ.n<=8){await pausa(3000);continue}
    if(e.r&&B[0].t==='VIAJE_GUARDAR'&&!detV.has(B[0].oid)&&!/^(INGRESO|EGRESO|PRE_DESPACHO)$/.test(B[0].accion)){detV.add(B[0].oid);continue}// puede ser solo la revisión: se pregunta y se prueba una vez más
    if(B.length>1){const id=(m.match(/ID (APPN_\w+)/)||[])[1],x=id&&B.find(o=>o.oid===id);if(x)fallaQ(x,m,D);else solo=B.length;continue}
