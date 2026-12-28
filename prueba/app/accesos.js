@@ -1,7 +1,7 @@
 // ACCESOS DE ARRIBA: siempre los mismos y en el mismo orden (todos los menús), girando despacio.
 // Lo mueve la placa de video con una sola animación: no corre nada por cuadro. Con el mouse encima se frena; rueda, arrastre o flechas lo llevan para los dos lados.
 let giNA=null,giNM=0,giNV='',giNS='',giNT=0,giNU=0,giNW=0;const giNX=26,/* píxeles por segundo */giNQ=matchMedia('(prefers-reduced-motion:reduce)');
-function navP(){const n=$('#nav'),L=GRP.flatMap(g=>Object.values(MEN).filter(m=>m.g===g&&!m.oc)),s=L.map(m=>m.id+m.n).join(),act=vista==='despachos'?'ingresos':vista;
+function navP(){const n=$('#nav'),L=GRP.flatMap(g=>Object.values(MEN).filter(m=>m.g===g&&!m.oc)),s=L.map(m=>m.id+m.n).join(),act=vista==='despachos'?'ingresos':semL().length>1&&semL().some(([k])=>k===vista)?semP():vista;semB();
  if(s!==giNS||!$('.nvt',n)){giNS=s;const h=c=>L.map(m=>`<button data-v="${m.id}" ${c?'tabindex="-1" aria-hidden="true"':''}>${m.n}</button>`).join('');n.innerHTML=`<button class="nvf" data-p="-1" aria-label="Accesos anteriores">‹</button><div class="nvw"><div class="nvt">${h(0)}${h(1)}</div></div><button class="nvf" data-p="1" aria-label="Accesos siguientes">›</button>`;
   const w=$('.nvw',n),t=$('.nvt',n);giNA=null;let x0=null,mo=0;
   $$('.nvt button',n).forEach(b=>{b.onclick=()=>{if(!mo)ir(b.dataset.v)};b.onfocus=()=>{if(!b.matches(':focus-visible'))return;giNF(1);w.scrollLeft=0;giNPone(b.offsetLeft-w.clientWidth/2+b.offsetWidth/2)}});
