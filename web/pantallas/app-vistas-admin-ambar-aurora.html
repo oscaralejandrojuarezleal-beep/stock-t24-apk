@@ -309,6 +309,9 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     PED={k:k,p:p};return p;
   }
   window.t24DtAdelantar_=function(input){var dt=String(input&&input.value||'').replace(/\D/g,''),dep=depDt();if(!dt||(RES.dt===dt&&RES.dep===dep)||dtLocal(dt).length)return;pedirDt(input,dep,dt);};
+  // 28/12/2026: se pregunta mientras se escribe, apenas la DT parece completa (8 números o más y 0,7 s sin tocar), sin esperar a salir del campo.
+  var ESC=0;
+  window.t24DtEscribe_=function(input){clearTimeout(ESC);if(String(input.value||'').replace(/\D/g,'').length<8)return;ESC=setTimeout(function(){if(document.contains(input))window.t24DtAdelantar_(input);},700);};
   window.t24DtReservar_=function(input,boton){
     var dt=String(input&&input.value||'').replace(/\D/g,''),dep=depDt();
     if(!dt||(RES.dt===dt&&RES.dep===dep&&Date.now()-RES.t<1200000))return Promise.resolve(true);
@@ -336,6 +339,7 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     if(edita)f.querySelector('#t24drSeguir').textContent='Guardar los cambios ›';
     f.querySelector('#t24drMas').onclick=function(){fila();};
     f.querySelector('#t24drDt').addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'');validar();});
+    f.querySelector('#t24drDt').addEventListener('input',function(){window.t24DtEscribe_(this);});
     f.querySelector('#t24drDt').addEventListener('change',function(){window.t24DtAdelantar_(this);});
     f.querySelector('#t24drDt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drPat').focus();}});
     f.querySelector('#t24drPat').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drNCods').focus();}});
@@ -928,6 +932,7 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
       '</div><div class="t24ri-pie"><span class="t24ri-res"></span><span style="display:flex;gap:8px"><button type="button" class="sec" id="t24riNo">Cancelar</button><button type="button" class="pri" id="t24riSeguir" disabled>Seguir →</button></span></div></div>';
     document.body.appendChild(f);
     window.T24_RI_ACTIVO_=true;
+    f.querySelector('#t24riDt').addEventListener('input',function(){if(window.t24DtEscribe_)t24DtEscribe_(this);});
     f.querySelector('#t24riDt').addEventListener('change',function(){if(window.t24DtAdelantar_)t24DtAdelantar_(this);});
     var lista=f.querySelector('.t24ri-lista');grupo(lista);f.querySelector('#t24riDt').focus();
     f.addEventListener('input',function(e){var t=e.target;if(t.id==='t24riDt'||t.classList.contains('cod'))t.value=String(t.value||'').replace(/\D/g,'');if(t.classList.contains('vto'))fmtVto(t);if(t.classList.contains('cant'))t.value=String(t.value||'').replace(/[^\d.,]/g,'');validar(f);});

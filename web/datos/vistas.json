@@ -1,5 +1,5 @@
 {
- "version": "|2026-12-28T18:05:01.586Z",
+ "version": "|2026-12-28T23:35:01.240Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -25,7 +25,7 @@
   "app-trabajo-sin-conexion": "20c921607eae2e99",
   "app-trabajo-sin-conexion-pendientes-operativos": "4f4446eb720f04e3",
   "app-trabajo-sin-conexion-rescate": "13d7f0b5552a47a1",
-  "app-vistas-admin-ambar-aurora": "8ae731ae0df996ec",
+  "app-vistas-admin-ambar-aurora": "8729129acf784d0c",
   "app-vistas-futurista": "9a7649bfcbdc60a8",
   "autoelevadoristas-viajes": "ff8b5246172f92dd",
   "base-operativa-actualizar": "c8bb22e2e7c54c24",
@@ -36,7 +36,7 @@
   "circuito-camiones-proyeccion-conciliacion": "aa5b5ff26aacb496",
   "circuito-camiones-proyeccion-conciliacion-tablas": "f022bb18391ced56",
   "circuito-camiones-proyeccion-masiva": "4826c598f7b3fa57",
-  "cliente-transporte-apk": "f2742cc9c722c596",
+  "cliente-transporte-apk": "dd10b8833a06e619",
   "configuraciones": "e085c6cb175e6c2b",
   "configuraciones-control-dispositivos": "66f1ccfc67ee85af",
   "configuraciones-control-dispositivos-equipo": "85b8d3c6fa543f3d",

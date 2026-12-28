@@ -76,6 +76,33 @@
       .catch(function () {});
   }
 
+  /* ---------- Recordatorio ----------
+   * Android baja la versión nueva, ya la anota como instalada y pregunta UNA vez. Si ese cartel se perdió, o se tocó
+   * "Después" y la app quedó abierta, no volvía a avisar. La página recuerda con cuál abrió: si hace 10 minutos que
+   * hay otra bajada, lo vuelve a ofrecer (y como mucho una vez por hora). No consulta al servidor. */
+  var abiertaCon = '', otraDesde = 0;
+  function bajada() {
+    try {
+      return String((android && typeof android.buildLocal === 'function' && android.buildLocal()) || '');
+    } catch (e) {
+      return '';
+    }
+  }
+  abiertaCon = bajada();
+  setInterval(function () {
+    var b = bajada();
+    if (!abiertaCon || !b || b === abiertaCon) {
+      otraDesde = 0;
+      return;
+    }
+    var ahora = Date.now();
+    if (!otraDesde) otraDesde = ahora;
+    if (ahora - otraDesde < 10 * 60 * 1000 || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+    otraDesde = ahora + 50 * 60 * 1000;
+    botonDescartado = false;
+    mostrarBotonActualizar(b);
+  }, 20000);
+
   /* ---------- Botón "hay una versión nueva" ---------- */
 
   var botonDescartado = false;
