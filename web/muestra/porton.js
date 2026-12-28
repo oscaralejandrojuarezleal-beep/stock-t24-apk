@@ -1,10 +1,10 @@
 // Presentación al abrir la app nueva: el portón del muelle. Atrás ya está la app cargando; el semáforo pasa a verde cuando llegaron los datos y el portón sube.
-// No agrega espera: sube a los 2,3 segundos si los datos están, y a los 3,6 como mucho. Un toque lo abre enseguida. No se repite dentro de los 10 minutos.
+// No agrega espera: sube a los 2,3 segundos si los datos están, y a los 3,6 como mucho. Un toque lo abre enseguida. No se repite dentro de los 10 minutos, salvo que la app se haya reiniciado por una versión nueva.
 const ptListo=()=>{try{return !window.T24_REAL||!falta(vista).length&&!$('#carga')}catch(e){return true}},ptK='T24_PORTON',
  ptHola=()=>{const h=new Date().getHours();return h>=6&&h<13?'Buen día':h>=13&&h<20?'Buenas tardes':'Buenas noches'},
  ptDato=()=>{try{if(!ptListo())return'';const p=pltT(dep),k=capT(dep),c=new Set(crit().map(x=>x.c)).size;return[...(k?[[pct(p,k),'ocupación']]:[]),[F(p),'pallets'],[F(c),c===1?'SKU crítico':'SKU críticos']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}catch(e){return''}};
 let ptYa=0;
-function portonEntra(){if(ptYa)return;ptYa=1;try{if(navigator.webdriver||Date.now()-sessionStorage.getItem(ptK)<6e5)return}catch(e){}porton()}
+function portonEntra(){if(ptYa)return;ptYa=1;try{if(!window.T24_REINICIO&&(navigator.webdriver||Date.now()-sessionStorage.getItem(ptK)<6e5))return}catch(e){}porton()}
 function porton(){
  if($('.pto-pt'))return;const n=RE&&RE.nombre?RE.nombre():'Oscar',q=matchMedia('(prefers-reduced-motion:reduce)').matches,o=document.createElement('div'),f=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:"long"}).replace(",","");
  try{sessionStorage.setItem(ptK,Date.now())}catch(e){}

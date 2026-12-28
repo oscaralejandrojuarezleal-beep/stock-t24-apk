@@ -20,6 +20,8 @@ writeFileSync(join(SAL, "index.html"), irA("app/")); mkdirSync(join(SAL, "muestr
   writeFileSync(i, h.replace(/(src|href)="([\w]+\.(js|css))"/g, `$1="$2?v=${n}"`).replace("<head>", () => `<head><script>window.MV="${n}";window.T24_REAL=1;window.T24_API_URL=${JSON.stringify(cfg.api)};window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\\/[^/]*$/,'')</script><script src="prueba.js?v=${n}"></script>`)
     // Todo en un solo archivo: antes eran 25 pedidos cada vez que se abría
     .replace(/<script src="([\w-]+\.js)\?v=[^"]*"><\/script>/g, (_, a) => `<script>${readFileSync(join(M, a), "utf8").replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}\n</script>`)
-    .replace(/<link rel="stylesheet" href="([\w-]+\.css)\?v=[^"]*">/g, (_, a) => `<style>${readFileSync(join(M, a), "utf8")}</style>`)); writeFileSync(join(M, "version.txt"), n);
+    .replace(/<link rel="stylesheet" href="([\w-]+\.css)\?v=[^"]*">/g, (_, a) => `<style>${readFileSync(join(M, a), "utf8")}</style>`)
+    // Las letras van adentro: si se piden a internet, con mala señal la app se queda esperando sin dibujar nada
+    .replace(/url\(([\w-]+\.woff2)\)/g, (_, a) => `url(data:font/woff2;base64,${readFileSync(join(M, a)).toString("base64")})`)); writeFileSync(join(M, "version.txt"), n);
 }
 console.log("App nueva armada · versión " + readFileSync(join(SAL, "app", "version.txt"), "utf8"));
