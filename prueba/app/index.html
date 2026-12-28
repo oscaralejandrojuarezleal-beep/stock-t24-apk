@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.MV="6a18bb562a";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
+<html lang="es"><head><script>window.MV="3d2552fde3";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
  * 1) Guardado aparte: la prueba comparte dirección (github.io) con la app real, así que todo lo que guarda en el equipo
  *    lleva otro nombre. Nada de lo que se toque acá puede pasar a la app real, ni al revés.
  * 2) Solo lectura: al servidor pasan únicamente las consultas de la lista LEER. Todo lo demás se frena acá.
@@ -269,7 +269,7 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 
 .lotc{display:block;width:fit-content;margin:5px 0 6px;padding:4px 10px;border-radius:8px;background:#f4c544;color:#1c1500;font:600 14px Inter,sans-serif}.lotc b,.ep>div .lotc b{display:inline;font-weight:800;font-size:15.5px;letter-spacing:.02em}.lota{margin:6px 0}
 .desp :is(.nov div,.luz::before,.est,.pul){animation-play-state:paused!important}
-#wli .pz,#ali .anc,.fm{content-visibility:auto;contain-intrinsic-size:auto 120px}#wli .pz{contain-intrinsic-size:auto 210px}
+#ali .anc,.fm{content-visibility:auto;contain-intrinsic-size:auto 120px}
 .es{isolation:isolate}/* las tarjetas de la rueda nunca tapan la barra de abajo */
 
 /* Portón de la presentación */
@@ -474,12 +474,13 @@ const PT={kx:['De qué se compone el KXMIL','BULTOS'],ro:['De dónde sale la rot
 const cmp=(k,a,b)=>{if(b==null)return'—';const x=k.v(a)-k.v(b);if(!isFinite(x))return'—';const bien=(x>=0)===!!k.mejor;return`<span class="${Math.abs(x)<10**-k.d/2?'':bien?'me':'ro'}">${x>0?'+':x<0?'−':''}${F(Math.abs(x),k.d)}${k.u?' pp':''}</span>`};
 const tools=()=>{const n=LPE[modo]||1,v=desP();return`<div class="tools"><div class="seg">${[['mes','Mes'],['tri','Trimestre'],['sem','Semestre'],['anio','Año']].map(([v,t])=>`<button data-mo="${v}" class="${v===modo?'on':''}">${t}</button>`).join('')}</div>${modo==='anio'?`<div class="paso"><b>${txP()}</b></div>`:`<div class="paso"><button data-pm="-1" ${v<n?'disabled':''} aria-label="Anterior">‹</button><b>${txP()}</b><button data-pm="1" ${v+n>UM?'disabled':''} aria-label="Siguiente">›</button></div>`}<span class="sp"></span><button class="b x" data-rep>Descargar ↓</button></div>${modo==='mes'?`<div class="chs mesq">${MES.slice(0,UM+1).map((m,i)=>`<button data-qm="${i}" class="${i===mes?'on':''}">${m}</button>`).join('')}</div>`:''}`};
 // Al redibujar, la posición que se estaba tocando queda quieta en su lugar aunque lo de arriba cambie de alto.
+/* El alto que se reserva para que la pantalla no salte se devuelve apenas la persona se mueve: nunca queda un vacío abajo */let suS=0;const suel=m=>{if(suS)suS();let t=0;const f=()=>{clearTimeout(t);if(!m.style.minHeight)return suS();t=setTimeout(()=>{m.style.minHeight='';suS()},140)};suS=()=>{suS=0;clearTimeout(t);removeEventListener('scroll',f)};addEventListener('scroll',f,{passive:true})};
 let ancT=0,ancF=0;addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-pk]');if(c)ancT=c.dataset.pk},true);
-const ancSu=()=>{if(ancF)ancF()},redib=()=>{ancSu();const y=scrollY,m=$('#m'),ve=c=>{const b=c.getBoundingClientRect();return b.bottom>60&&b.top<innerHeight},bus=k=>k&&m.querySelector(`[data-pk="${CSS.escape(k)}"]`);let c=y>4&&bus(ancT);if(c&&!ve(c))c=0;if(!c&&y>4)c=$$('[data-pk]',m).find(ve);const k=c&&c.dataset.pk,t0=c&&c.getBoundingClientRect().top;
+const ancSu=()=>{if(ancF)ancF()},redib=()=>{ancSu();if(suS)suS();const y=scrollY,m=$('#m'),ve=c=>{const b=c.getBoundingClientRect();return b.bottom>60&&b.top<innerHeight},bus=k=>k&&m.querySelector(`[data-pk="${CSS.escape(k)}"]`);let c=y>4&&bus(ancT);if(c&&!ve(c))c=0;if(!c&&y>4)c=$$('[data-pk]',m).find(ve);const k=c&&c.dataset.pk,t0=c&&c.getBoundingClientRect().top;
  if(!k){m.style.minHeight='';dibujaVista();if(Math.abs(scrollY-y)>1)scrollTo(0,y);return}
  m.style.minHeight=m.offsetHeight+'px';dibujaVista();const fija=()=>{const e=bus(k);if(!e)return Math.abs(scrollY-y)>1&&scrollTo({top:y,behavior:'instant'});const d=e.getBoundingClientRect().top-t0;if(Math.abs(d)>1)scrollBy({top:d,behavior:'instant'})};fija();
- /* si la página quedó más corta, se deja el alto justo para que no salte */const jus=()=>{m.style.minHeight=Math.max(0,Math.ceil(scrollY+innerHeight-(m.getBoundingClientRect().top+scrollY)))+'px'};
- const o=new ResizeObserver(fija);[...m.children].forEach(e=>o.observe(e));const EV=['touchstart','wheel','pointerdown','keydown'],ti=setTimeout(()=>ancSu(),1500);ancF=()=>{ancF=0;clearTimeout(ti);o.disconnect();EV.forEach(v=>removeEventListener(v,ancSu,true));jus()};EV.forEach(v=>addEventListener(v,ancSu,true));requestAnimationFrame(()=>requestAnimationFrame(()=>{if(ancF){jus();fija()}}))};
+ /* si la página quedó más corta, se deja el alto justo para que no salte */const jus=()=>{m.style.minHeight=Math.max(0,Math.ceil(scrollY+innerHeight-(m.getBoundingClientRect().top+scrollY)-(document.documentElement.scrollHeight-(m.getBoundingClientRect().bottom+scrollY))))+'px'};
+ const o=new ResizeObserver(fija);[...m.children].forEach(e=>o.observe(e));const EV=['touchstart','wheel','pointerdown','keydown'],ti=setTimeout(()=>ancSu(),1500);ancF=()=>{ancF=0;clearTimeout(ti);o.disconnect();EV.forEach(v=>removeEventListener(v,ancSu,true));jus();suel(m)};EV.forEach(v=>addEventListener(v,ancSu,true));requestAnimationFrame(()=>requestAnimationFrame(()=>{if(ancF){jus();fija()}}))};
 function comunes(){$$('[data-mo]').forEach(b=>b.onclick=()=>{modo=b.dataset.mo;redib()});$$('[data-pm]').forEach(b=>b.onclick=()=>{const n=LPE[modo]||1;mes=Math.max(0,Math.min(UM,desP()+n*+b.dataset.pm));redib()});$$('[data-qm]').forEach(b=>b.onclick=()=>{mes=+b.dataset.qm;redib()});$$('[data-rep]').forEach(b=>b.onclick=()=>abrir())}
 // ---------- KPI's ----------
 let TJ=[];const OC={},oculta=i=>OC[vista+kp+'-'+i]||(OC[vista+kp+'-'+i]=new Set());
