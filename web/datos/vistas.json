@@ -1,5 +1,5 @@
 {
- "version": "|2026-12-28T13:25:01.229Z",
+ "version": "|2026-12-28T15:35:01.947Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -113,7 +113,7 @@
   "ingresos-egresos-editar-viaje": "554bec3960237e25",
   "ingresos-egresos-enviar-registro": "7a0e44f5543b146d",
   "ingresos-egresos-formulario": "1a5f4ae5942c9e10",
-  "ingresos-egresos-historico": "0dd240534e37f965",
+  "ingresos-egresos-historico": "70ccdb51d47f6522",
   "ingresos-egresos-historico-del-dia": "8b0c97b0fc032b5d",
   "ingresos-egresos-historico-eliminaciones-admin": "6fec71a5aca659c8",
   "ingresos-egresos-items-productos": "97029580b87dde15",

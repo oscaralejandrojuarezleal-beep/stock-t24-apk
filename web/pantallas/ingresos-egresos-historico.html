@@ -203,7 +203,9 @@ function buscarHistoricoIngresosEgresos(){
   if(codigo&&!String(r.codigo||'').includes(codigo))return false;
   return true;
  });
- if(dt&&!rows.length&&arguments[0]!==true)return buscarHistoricoIngresosEgresos(true);
+ // Sin datos en el equipo: por DT, o por fecha que no sea la de hoy, se consulta el histórico del servidor.
+ const fechaHoy=typeof t24HistFechaNorm_==='function'?t24HistFechaNorm_(movIeFechaHoyTexto_()):movIeFechaHoyTexto_();
+ if(!rows.length&&arguments[0]!==true&&(dt||(fechaNormal&&fechaNormal!==fechaHoy))){renderHistoricoIngresosEgresos(rows);return buscarHistoricoIngresosEgresos(true);}
  renderHistoricoIngresosEgresos(rows);
  if(!cache&&typeof t24HistDiaKey_==='function')try{localStorage.removeItem(t24HistDiaKey_(dep,fechaNormal));}catch(e){}
  if(estado){estado.dataset.t24LocalVisible='1';estado.className='alert alert-light border small py-2 mb-2';estado.textContent=rows.length+' líneas · '+(cache?'foto diaria y cambios locales':'vista local provisional hasta la foto global')+' · '+dep;}
