@@ -16,7 +16,7 @@ const limQ=d=>{const n=OPS.length;OPS=OPS.filter(o=>!(o.q&&COL.test(o.t)&&o.d===
 function limQ2(){const n=OPS.length;OPS=OPS.filter(o=>!(o.q&&o.ok&&(vinoQ(o)||Date.now()-o.ok>DIA)));if(n===OPS.length)return;escH();[0,1].forEach(d=>{if(LAY[d].length)reaplica(d)});guardaOps();pide()}
 const layQ0=FU.layout[1];FU.layout[1]=async(d,f)=>{const t=Date.now(),v=await layQ0(d,f);layT[d]=t;limQ(d);return v};
 const opQ0=op;
-op=async function(L,msg){L=[].concat(L);if(!L.length)return;const rap=esAdm(USU)&&L.every(o=>(COT.test(nomQ(o))||FIJO.test(nomQ(o)))&&!o.fin&&!o.sig&&!o.inf);
+op=async function(L,msg){L=[].concat(L);if(!L.length)return;const rap=entraN(USU)&&L.every(o=>(COT.test(nomQ(o))||FIJO.test(nomQ(o)))&&!o.fin&&!o.sig&&!o.inf);
  if(!rap){if(leeQ().length){avisar('Terminando de guardar lo anterior…');await Promise.race([mandaQ(),pausa(45000)]);if(leeQ().length)return avisa('Falta guardar lo anterior',`Hay ${leeQ().length} cambios sin mandar${navigator.onLine?'':' porque no hay señal'}. Se mandan solos; probá de nuevo en un momento.`)}return opQ0(L,msg)}
  const g=Date.now()+'_'+gop++,N0=L.map(({lim,...o},i)=>({...o,d:dep,g,oid:'APPN_'+g+'_'+i,ts0:Date.now()+i,us:usN(),q:1,srv:1}));
  try{for(const o of N0)if(COL.test(o.t))await arma(o)}catch(e){return avisa('No se pudo hacer',`${OPT[N0[0].t](N0[0])}\n\n${e.av||e.message}`)}
