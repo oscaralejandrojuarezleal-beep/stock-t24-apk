@@ -74,7 +74,7 @@ ENVI.generarReporteFrescuraPreparadoApp=()=>conDeb([['prepararBaseAjustadaReport
 ENVI.enviarMailCriticos=()=>({varios:[['generarCriticosPreparadoApp',[]],['enviarMailCriticos',[]]]});
 /* listo: el archivo se acaba de armar en el paso anterior, no se arma dos veces */ENVI.fefoEnviarMailApp=p=>p.listo?[{deposito:p.deposito}]:({varios:[['fefoGenerarCsvApp',[{deposito:p.deposito}]],['fefoEnviarMailApp',[{deposito:p.deposito}]]]});
 ENVI.subcatCargarApp=()=>[{ctx:cxT()}];ENVI.fefoGenerarAnalisisApp=p=>[{deposito:p.deposito,semanas:12,estado:'TODOS',codigo:''}];
-ENVI.rmEnviarHistoricoRoturasMail=p=>[{deposito:p.deposito,desde:'01/01/'+HOY.getFullYear(),hasta:'',tipo:'TODOS',codigo:''}];
+ENVI.rmEnviarHistoricoRoturasMail=p=>[{deposito:p.deposito,desde:p.desde||'01/01/'+HOY.getFullYear(),hasta:p.hasta||'',tipo:p.tipo||'TODOS',codigo:p.codigo||''}];
 ENVI.enviarMailConfiabilidadGraficoWeb=p=>{const{conRoturas,...q}=p,c=['enviarMailConfiabilidadGraficoWeb',[{cantidadAnios:2,...q}]];return{varios:conRoturas?[c,['rmEnviarHistoricoRoturasMail',ENVI.rmEnviarHistoricoRoturasMail(p)]]:[c]}};
 // Período del circuito, con los mismos nombres que usa el servidor
 const perCC=(a,b)=>{const A=new Date(a+'T12:00'),B=new Date(b+'T12:00'),f=new Date(A.getFullYear(),A.getMonth()+1,0).getDate(),m=a.slice(0,7)===b.slice(0,7),x=A.getDate(),y=B.getDate(),t=Math.round((B-A)/864e5)===6&&A.getDay()===1?'SEMANA':m&&(x===1&&y===15||x===16&&y===f)?'QUINCENA':m&&x===1&&y===f?'MES':'RANGO';return{tipoPeriodo:t,fechaReferencia:t==='RANGO'?a+'|'+b:a}},mesCC=()=>[isoD(new Date(HOY.getFullYear(),HOY.getMonth(),1)),isoD(HOY)];
