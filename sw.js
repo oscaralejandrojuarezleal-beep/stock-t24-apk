@@ -50,14 +50,16 @@ self.addEventListener('fetch', function (e) {
   if (url.origin === location.origin && /\/prueba\//.test(url.pathname)) {
     if (/\/version\.txt$/.test(url.pathname)) return;
     var fija = url.origin + url.pathname;
-    e.respondWith(
-      fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }) : req).then(function (res) {
-        if (res && res.ok) { var copia = res.clone(); e.waitUntil(caches.open(CASCARA).then(function (c) { return c.put(fija, copia); }).catch(function () {})); }
-        return res;
-      }).catch(function () {
-        return caches.open(CASCARA).then(function (c) { return c.match(fija); }).then(function (g) { return g || Response.error(); });
-      })
-    );
+    var red = fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }) : req).then(function (res) {
+      if (res && res.ok) { var copia = res.clone(); e.waitUntil(caches.open(CASCARA).then(function (c) { return c.put(fija, copia); }).catch(function () {})); }
+      return res;
+    });
+    var guardada = function () { return caches.open(CASCARA).then(function (c) { return c.match(fija); }); };
+    // 28/12/2026: con señal que no responde no se queda esperando: a los 4 segundos abre lo guardado (si hay) y sigue bajando por detrás.
+    e.respondWith(new Promise(function (ok) {
+      var t = setTimeout(function () { guardada().then(function (g) { if (g) ok(g); }).catch(function () {}); }, 4000);
+      red.then(function (r) { clearTimeout(t); ok(r); }, function () { clearTimeout(t); guardada().then(function (g) { ok(g || Response.error()); }, function () { ok(Response.error()); }); });
+    }));
     return;
   }
 
