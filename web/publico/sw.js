@@ -23,13 +23,7 @@ self.addEventListener('activate', function (e) {
       return Promise.all(claves.map(function (k) {
         if (k.indexOf('t24-cascara-') === 0 && k !== CASCARA) return caches.delete(k);
       }));
-    }).then(function () { return self.clients.claim(); }).then(function () {
-      // 25/12/2026: hasta la v7 la app nueva quedaba clavada en una copia vieja. Las que estén abiertas se recargan una sola vez, al ponerse esta versión.
-      // No se espera a que terminen: la recarga necesita que esta versión ya esté activa, y si se esperan entre sí se traba.
-      self.clients.matchAll({ type: 'window' }).then(function (l) {
-        l.filter(function (c) { return /\/prueba\/app\//.test(c.url); }).forEach(function (c) { c.navigate(c.url).catch(function () {}); });
-      });
-    })
+    }).then(function () { return self.clients.claim(); })
   );
 });
 
