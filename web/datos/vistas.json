@@ -1,5 +1,5 @@
 {
- "version": "|2026-12-28T15:35:01.947Z",
+ "version": "|2026-12-28T15:50:09.106Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -42,10 +42,10 @@
   "configuraciones-control-dispositivos-equipo": "85b8d3c6fa543f3d",
   "configuraciones-links-publicos": "1c2d83146e02336f",
   "configuraciones-rb-contenedor": "fc42e3f495f63821",
-  "control-operativo": "224f59f95e3ccede",
+  "control-operativo": "e2a87341ab07ddbd",
   "control-operativo-autoelevadores": "67391eba7f47a799",
   "control-operativo-checklist-excel": "736d721d0f318642",
-  "control-operativo-configuracion": "3ae1d52d8a7070ae",
+  "control-operativo-configuracion": "7012a374976eb2f6",
   "control-operativo-cumplimiento-e-historico": "4f2f7c04cab3175c",
   "control-operativo-extintores": "ee19fc615c894cfc",
   "control-operativo-formulario-publico": "24c680302cbf09c4",
