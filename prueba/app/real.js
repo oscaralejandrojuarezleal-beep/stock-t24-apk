@@ -240,7 +240,7 @@ delete MEN.ingreso;document.head.insertAdjacentHTML('beforeend','<style>#nt{disp
 // Si en este equipo ya estaba abierta la sesión de ADMIN, se usa esa misma y no pide la clave de nuevo.
 try{const u=JSON.parse(localStorage.getItem(SK)||'null'),v=JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO')||'null');if(esAdm(u)&&u._hasta>Date.now())USU=u;else if(esAdm(v)&&v._deviceId&&v._deviceSessionToken&&(!v._recordarHasta||v._recordarHasta>Date.now()))USU=v}catch(e){}
 const pinta0=pinta;pinta=function(){if(!USU){if(!$('#ent'))entrada();return}pinta0();/* la galaxia muestra los dos depósitos */if(['layout','saludo'].includes(vista)||!salYa&&salVig()&&!salVisto())trae('layout',1-dep);if(!salYa&&salVig()&&!salVisto()){trae('sal',0);trae('pmv',0);salEntra()}};
-document.fonts.ready.then(()=>pinta());
+Promise.race([document.fonts.ready,new Promise(z=>setTimeout(z,500))]).then(()=>pinta());
 // Mientras está a la vista, refresca lo que venció. Los viajes y el layout, cada minuto o dos.
 setInterval(()=>{if(USU&&!document.hidden&&navigator.onLine){carga();linea()}},30000);
 
@@ -249,7 +249,7 @@ setInterval(()=>{if(USU&&!$('#carga')&&!$('#ent')&&!window.__fon&&!falta(vista).
 {const l=$('#linea');l.style.cursor='pointer';l.title='Ver qué hay guardado en este equipo';l.tabIndex=0;l.setAttribute('role','button');l.onclick=()=>USU&&verGua();l.onkeydown=e=>{if(e.key==='Enter')l.click()}}
 
 // Si se abrió con una copia vieja porque la señal era lenta, se avisa y se actualiza con un toque
-setInterval(()=>{let o='';try{o=window.T24_EN_APP&&parent.T24_NUEVA_OTRA}catch(e){}if(!o||o===window.MVV||$('#nvv')||!libre())return;const b=document.createElement('button');b.id='nvv';b.className='b x';b.textContent='Hay una versión nueva · Actualizar';b.style.cssText='position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));box-shadow:0 10px 34px #000a';b.onclick=()=>{try{parent.T24_NUEVA_OTRA='';parent.T24_NUEVA_REABRIR()}catch(e){parent.T24_NUEVA_CERRAR()}};document.body.append(b)},4000);
+setInterval(()=>{let o='';try{o=window.T24_EN_APP&&parent.T24_NUEVA_OTRA}catch(e){}if(!o||o===window.MVV||$('#nvv')||!libre())return;const b=document.createElement('button');b.id='nvv';b.className='b x';b.textContent='Hay una versión nueva · Actualizar';b.style.cssText='position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));box-shadow:0 10px 34px #000a';b.onclick=async()=>{b.disabled=true;b.textContent='Actualizando…';let ok=0;try{ok=await parent.T24_NUEVA_REABRIR()}catch(e){}if(ok===false){b.disabled=false;b.textContent='No se pudo bajar · Reintentar'}};document.body.append(b)},4000);
 
 // Portal de Empleados: se abre encima, con el pase de Stock, igual que en la clásica
 async function abrePortal(){const b=$('#poa');if(b){b.disabled=true;b.textContent='Abriendo…'}try{const r=await srv0('GP_obtenerUrlPortalApp',USU);if(!r||!r.url)throw new Error('El servidor no devolvió la dirección.');const o=document.createElement('div');o.className='ov por2';o.innerHTML=`<header><b>Portal de Empleados</b><button class="b s">Cerrar</button></header><iframe title="Portal de Empleados" allow="camera; clipboard-write; fullscreen"></iframe>`;$('button',o).onclick=()=>o.remove();$('iframe',o).src=r.url;document.body.append(o)}catch(e){avisa('No se pudo abrir el Portal',e.message)}if(b){b.disabled=false;b.textContent='Abrir el Portal'}}

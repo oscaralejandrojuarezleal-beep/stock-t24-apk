@@ -18,6 +18,11 @@
   var apk = !!window.T24Android || window.T24_NUEVA_MARCO;
   if (!apk) { if (BASE.indexOf(location.origin + '/') === 0) location.href = BASE; else window.open(BASE, '_blank'); return; }
   if (document.getElementById('t24NuevaMarco')) return;
+  // Marca de «la nueva está abierta»: si la app se recarga para actualizarse, la clásica la ve y vuelve a abrir la nueva sola.
+  var KM = 'T24_NUEVA_ABIERTA', reinicio = window.T24_NUEVA_LISTA || '', auto = yo && yo.getAttribute('data-auto') === '1';
+  window.T24_NUEVA_LISTA = '';
+  function marca(si) { try { if (si) localStorage.setItem(KM, JSON.stringify({ t: Date.now(), tema: tema })); else localStorage.removeItem(KM); } catch (e) {} }
+  function destapa() { var t = document.getElementById('t24NuevaTapa'); if (t) t.remove(); }
   // Lo que en la APK hace Android: descargar, compartir e imprimir
   function puente(w) {
     w.history.pushState = function (a, b, h) { window.history.pushState({ t24n: h }, ''); };
@@ -37,20 +42,20 @@
   // La app queda guardada en el equipo: se pregunta el número de versión (10 letras) y solo si cambió se baja de nuevo
   var LL = 'https://t24.nueva/app', CA = window.caches ? caches.open('t24-app-nueva').catch(function () { return null; }) : Promise.resolve(null);
   function tarde(p, ms) { return new Promise(function (a, b) { var t = setTimeout(function () { b(0); }, ms); p.then(function (x) { clearTimeout(t); a(x); }, function (e) { clearTimeout(t); b(e); }); }); }
-  function texto(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+  function texto(u) { if (navigator.onLine === false) return Promise.reject(0); return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
   function bajar(c) { return texto(BASE + '?a=' + Date.now()).then(function (h) { if (h.indexOf('T24_REAL=1') < 0) throw 0; if (c) c.put(LL, new Response(h)).catch(function () {}); return h; }); }
-  CA.then(function (c) {
+  (reinicio ? Promise.resolve(reinicio) : CA.then(function (c) {
     return (c ? c.match(LL).then(function (r) { return r ? r.text() : ''; }).catch(function () { return ''; }) : Promise.resolve('')).then(function (g) {
       if (!g) return bajar(c);
       var v = (g.match(/window\.MV="([^"]*)"/) || [])[1];
       // Si la señal es lenta se abre la guardada, pero la revisión sigue: cuando llega la nueva queda guardada y se ofrece actualizar.
       var pide = texto(BASE + 'version.txt?a=' + Date.now()).then(function (n) { return n.trim() === v ? g : bajar(c); }), yaVieja = 0;
       pide.then(function (h) { if (yaVieja && h !== g) window.T24_NUEVA_OTRA = (h.match(/window\.MV="([^"]*)"/) || [])[1]; }).catch(function () {});
-      return tarde(pide, 3500).catch(function () { yaVieja = 1; return g; });
+      return tarde(pide, 2000).catch(function () { yaVieja = 1; return g; });
     });
-  }).then(function (h) {
+  })).then(function (h) {
     h = h.replace(/(src|href)="([\w-]+\.(?:js|css|woff2|png|svg)[^"]*)"/g, '$1="' + BASE + '$2"').replace(/url\(([\w-]+\.woff2)\)/g, 'url(' + BASE + '$1)')
-      .replace(/window\.MV="[^"]*"/, 'window.MV="";window.MVV="' + ((h.match(/window\.MV="([^"]*)"/) || [])[1] || '') + '";window.T24_EN_APP=1;parent.T24_NUEVA_PUENTE(window)')
+      .replace(/window\.MV="[^"]*"/, 'window.MV="";window.MVV="' + ((h.match(/window\.MV="([^"]*)"/) || [])[1] || '') + '";window.T24_EN_APP=1;' + (reinicio || auto ? 'window.T24_REINICIO=1;' : '') + 'parent.T24_NUEVA_PUENTE(window)')
       .replace(/window\.T24_PRUEBA_BASE=location[^<]*?(?=<\/script>)/, 'window.T24_PRUEBA_BASE=' + JSON.stringify(BASE.replace(/app\/$/, '')));
     var m = document.createElement('iframe'), so = document.body.style.overflow; m.id = 't24NuevaMarco'; m.title = 'Stock T24, app nueva'; m.allow = 'clipboard-write; web-share; fullscreen';
     m.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#06120d';
@@ -65,9 +70,21 @@
     window.addEventListener('popstate', atras, true);
     var ps = window.history.pushState; window.history.pushState = function (s) { if (s && s.t24n) { act = s.t24n; s.t24s = sid; } return ps.apply(this, arguments); };
     window.history.pushState({ t24n: '#inicio' }, '');
-    window.T24_NUEVA_CERRAR = function () { window.removeEventListener('popstate', atras, true); delete window.history.pushState; document.body.style.overflow = so; m.remove(); };
-    window.T24_NUEVA_REABRIR = function () { window.T24_NUEVA_CERRAR(); var x = document.createElement('script'); x.src = BASE + 'abrir.js?a=' + Date.now(); x.setAttribute('data-tema', tema); document.head.appendChild(x); };
+    var late = setInterval(function () { marca(1); }, 4000), alIrse = function () { marca(1); }; marca(1); window.addEventListener('pagehide', alIrse);
+    function sacar() { clearInterval(late); window.removeEventListener('pagehide', alIrse); window.removeEventListener('popstate', atras, true); delete window.history.pushState; document.body.style.overflow = so; m.remove(); }
+    window.T24_NUEVA_CERRAR = function () { sacar(); marca(0); };
+    // Actualizar = reiniciar la nueva. Lo que está en pantalla no se saca hasta tener la versión nueva entera bajada; si no baja, se sigue como estaba.
+    window.T24_NUEVA_REABRIR = function () {
+      return CA.then(function (c) {
+        return Promise.all([tarde(bajar(c), 60000), tarde(texto(BASE + 'abrir.js?a=' + Date.now()), 60000)]);
+      }).then(function (r) {
+        if (r[1].indexOf('t24NuevaMarco') < 0) throw 0;
+        try { localStorage.setItem('T24_ABRIR_NUEVA', r[1]); } catch (e) {}
+        sacar(); window.T24_NUEVA_OTRA = ''; window.T24_NUEVA_LISTA = r[0];
+        var x = document.createElement('script'); x.setAttribute('data-tema', tema); x.textContent = r[1]; document.head.appendChild(x); x.remove(); return true;
+      }).catch(function () { return false; });
+    };
     document.body.appendChild(m); document.body.style.overflow = 'hidden';
-    var d = m.contentDocument; d.open(); d.write(h); d.close();
-  }).catch(function () { avisar('No se pudo abrir la app nueva. Revisá la señal y probá de nuevo.'); });
+    var d = m.contentDocument; d.open(); d.write(h); d.close(); destapa();
+  }).catch(function () { destapa(); marca(0); avisar('No se pudo abrir la app nueva. Revisá la señal y probá de nuevo.'); });
 })();
