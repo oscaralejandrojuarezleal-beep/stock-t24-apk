@@ -15,10 +15,24 @@
   function soloAdmin(){try{var u=window.usuarioActivo||{};return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_()&&String(u.clave||u.usuario||'').trim().toUpperCase()==='ADMIN';}catch(e){return false;}}
   // Lo que abre la app nueva está en GitHub: web/app/abrir.js
   var GA='T24_ABRIR_NUEVA';
-  function correrTexto(tx,tema){var s=document.createElement('script');s.setAttribute('data-tema',tema);s.textContent=tx;document.head.appendChild(s);s.remove();}
+  // 28/12/2026: si la app se recargó para actualizarse mientras ADMIN estaba en la nueva, se vuelve a abrir la nueva sola.
+  // La marca la pone web/app/abrir.js cada 4 segundos mientras la nueva está abierta; vale 90 segundos y se borra al volver a la clásica.
+  // Si ya se reabrió dos veces en 5 minutos no insiste, así siempre se puede llegar a la clásica.
+  var VOLVER=null,KM='T24_NUEVA_ABIERTA',KV='T24_NUEVA_VUELTAS';
+  function destapar(){var t=document.getElementById('t24NuevaTapa');if(t)t.remove();}
+  try{var mk=JSON.parse(localStorage.getItem(KM)||'null'),us=JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO')||'null');localStorage.removeItem(KM);
+    var vu=JSON.parse(localStorage.getItem(KV)||'[]').filter(function(t){return Date.now()-t<300000;});
+    if(window.T24Android&&mk&&Date.now()-mk.t<90000&&us&&String(us.clave||us.usuario||'').trim().toUpperCase()==='ADMIN'&&vu.length<2){
+      VOLVER=mk.tema==='claro'?'claro':'oscuro';vu.push(Date.now());localStorage.setItem(KV,JSON.stringify(vu));
+      var ta=document.createElement('div');ta.id='t24NuevaTapa';ta.setAttribute('role','status');ta.textContent='Reiniciando la app…';
+      ta.style.cssText='position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;background:#06120d;color:#f2f9f6;font:600 17px system-ui,sans-serif';
+      document.body.appendChild(ta);setTimeout(function(){VOLVER=null;destapar();},12000);
+    }}catch(e){VOLVER=null;destapar();}
+  function volver(){if(VOLVER&&soloAdmin()&&!volver.ya){volver.ya=1;window.t24AbrirNueva_(VOLVER);}}
+  function correrTexto(tx,tema){var s=document.createElement('script');s.setAttribute('data-tema',tema);if(VOLVER)s.setAttribute('data-auto','1');VOLVER=null;s.textContent=tx;document.head.appendChild(s);s.remove();}
   window.t24AbrirNueva_=function(tema){if(!soloAdmin())return;var base=window.T24_NUEVA_BASE||B,ya=0;
-    function guardado(){if(ya)return;ya=1;var g='';try{g=localStorage.getItem(GA)||'';}catch(e){}if(g)return correrTexto(g,tema);alert('No se pudo abrir la app nueva. Revisá la conexión.');}
-    var t=setTimeout(guardado,4000);
+    function guardado(){if(ya)return;ya=1;var g='';try{g=localStorage.getItem(GA)||'';}catch(e){}if(g)return correrTexto(g,tema);destapar();alert('No se pudo abrir la app nueva. Revisá la conexión.');}
+    if(navigator.onLine===false)return guardado();var t=setTimeout(guardado,2000);
     fetch(base+'abrir.js?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(x){clearTimeout(t);if(x.indexOf('t24NuevaMarco')<0)throw 0;try{localStorage.setItem(GA,x);}catch(e){}if(ya)return;ya=1;correrTexto(x,tema);}).catch(function(){clearTimeout(t);guardado();});};
   // Arriba, pegado al botón de wifi: el mismo lugar que tiene en la app nueva
   function pintar(){
@@ -33,6 +47,7 @@
   function envolver(nombre){var f=window[nombre];if(typeof f!=='function'||f.__t24Nueva)return;var n=function(){var r=f.apply(this,arguments);try{pintar();}catch(e){}return r;};n.__t24Nueva=true;window[nombre]=n;}
   function enganchar(){envolver('aplicarPerfilVisual');envolver('mostrarLogin');try{pintar();}catch(e){}}
   enganchar();document.addEventListener('DOMContentLoaded',enganchar);setTimeout(enganchar,1500);
+  if(VOLVER){if(document.readyState==='complete')volver();else window.addEventListener('load',function(){setTimeout(volver,50);});setTimeout(volver,2500);}
 })();
 </script>
 
