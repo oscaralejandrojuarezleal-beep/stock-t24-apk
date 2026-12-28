@@ -675,7 +675,9 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
     f.addEventListener('click',function(e){if(e.target===f)f.remove();});
     f.querySelector('#t24fiSi').onclick=function(){
       var g=function(i){var x=String(f.querySelector(i).value||'').trim().toUpperCase();return x||FALTA;};
-      var nuevo=Object.assign({},v,{patente:g('#t24fiPat'),ol:g('#t24fiOl'),origenDestino:g('#t24fiOri'),ultimaActualizacion:new Date().toLocaleString('es-AR')});
+      // 28/12/2026: se parte del viaje como está AHORA (pudo confirmarse mientras se escribía), no de cuando se abrió el cartel
+      var act=null;try{act=t24IELocalDetalle_(d,id);}catch(e){}
+      var nuevo=Object.assign({},act||v,{patente:g('#t24fiPat'),ol:g('#t24fiOl'),origenDestino:g('#t24fiOri'),ultimaActualizacion:new Date().toLocaleString('es-AR')});
       if(typeof t24IELocalGuardar_!=='function'||!t24IELocalGuardar_(d,'CORRECCION_DATOS',nuevo))return;
       f.remove();try{if(typeof logViajesRefrescarAbiertos_==='function')logViajesRefrescarAbiertos_();}catch(e){}
       setTimeout(marcar,200);

@@ -255,6 +255,9 @@ function t24IEGlobalConfirmar_(dep,confirmaciones){
  cambia=true;
  }
  }
+ db.propias=db.propias||{};
+ Object.keys(db.propias).forEach(k=>{if(Date.now()-Number(db.propias[k].fecha||0)>4*86400000)delete db.propias[k];});
+ db.propias[id]={op:String(r.operacionId),rev:Number(r.revisionViaje)||0,fecha:Date.now()};
  db.confirmaciones[id]={
  operacionId:String(r.operacionId),
  revisionViaje:Number(r.revisionViaje)||0,
@@ -430,7 +433,15 @@ function t24IELocalGuardar_(dep,accion,viaje,referencia){
  dep=String(dep||logViajeDepositoActual_()).trim().toUpperCase();accion=String(accion||'EDICION').toUpperCase();
  const copia=viaje?JSON.parse(JSON.stringify(viaje)):null,dt=t24IELocalDt_(copia||referencia),id=String(copia?.viajeId||referencia?.viajeId||'').trim();
  if(!id){if(accion==='ANULAR')movT24AvisoIE_('No se puede anular una DT sin VIAJE_ID exacto.');return false;}
- const db=t24IELocalBase_(dep),ahora=Date.now();
+ const db=t24IELocalBase_(dep),ahora=Date.now(),operacionId='IE_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
+ // 28/12/2026: si la pantalla se abrió antes de que el JSON confirmara el guardado anterior de ESTE equipo, la copia
+ // traía la revisión vieja y se rechazaba como "cambió en otro dispositivo". Solo se actualiza si la copia parte
+ // exactamente de ese guardado propio; si otro equipo la cambió después, se sigue rechazando.
+ if(copia){
+ const propia=db.propias?.[id];
+ if(propia&&copia.opLocal&&copia.opLocal===propia.op&&(Number(copia.revisionViaje||copia.revision)||0)<propia.rev){copia.revisionViaje=propia.rev;copia.revision=propia.rev;}
+ copia.opLocal=operacionId;
+ }
  if(accion!=='ANULAR'&&(db.eventos||[]).some(e=>String(e.viajeId||'')===id&&e.estado==='CONFLICTO')){
  t24IEConflictoOfrecerDescarte_(dep,id);return false;
  }
@@ -443,7 +454,6 @@ function t24IELocalGuardar_(dep,accion,viaje,referencia){
  if(dt&&db.eliminadosDt[dt]&&String(db.eliminadosDt[dt].viajeId||'').trim()===id)delete db.eliminadosDt[dt];
  }
  const stock=referencia&&referencia.stock&&['INGRESO','EGRESO','DESPACHO'].includes(accion)?JSON.parse(JSON.stringify(referencia.stock)):null;
- const operacionId='IE_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
 db.eventos.push({operacionId,viajeId:id,accion,fecha:new Date().toISOString(),viaje:copia,referencia:referencia||null,estado:'SOLO_LOCAL',stock,stockEstado:stock?'ESPERANDO_LAYOUT_LOCAL':''});
  try{
  const json=JSON.stringify(db),key='T24_IE_OPERATIVO_V1_'+dep;
