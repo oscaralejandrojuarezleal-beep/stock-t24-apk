@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.MV="15664a10f3";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
+<html lang="es"><head><script>window.MV="17dabd95e0";window.T24_REAL=1;window.T24_API_URL="https://script.google.com/macros/s/AKfycbwqzbbx6GfSuEy-WbwyNfVb--T3Gnru87hpetct_S53qsCtn7QcMngn4mNoip8e4nS-/exec";window.T24_PRUEBA_BASE=location.href.split(/[?#]/)[0].replace(/app\/[^/]*$/,'')</script><script>/* Resguardo de la PRUEBA de Stock T24 en GitHub. Corre antes que todo lo demás.
  * 1) Guardado aparte: la prueba comparte dirección (github.io) con la app real, así que todo lo que guarda en el equipo
  *    lleva otro nombre. Nada de lo que se toque acá puede pasar a la app real, ni al revés.
  * 2) Solo lectura: al servidor pasan únicamente las consultas de la lista LEER. Todo lo demás se frena acá.
@@ -3546,7 +3546,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>.calcu{position:fixed;inset
 })();
 
 </script><script>// REPORTES SEMANALES: Derrame, paletas CHEP y FEFO en un solo menú, como en la clásica. Cada uno sigue siendo su pantalla; arriba se cambia de uno a otro.
-const SEMN=[['derrame','Derrame'],['chep','CHEP'],['fefosem','FEFO']],semL=()=>SEMN.filter(([k])=>MEN[k]),semP=()=>(semL()[0]||[])[0];
+const SEMN=[['derrame','Derrame'],['chep','CHEP'],['fefosem','FEFO']],semL=()=>SEMN.filter(([k])=>MEN[k]&&(typeof prvSi!=='function'||prvSi(k))),semP=()=>(semL()[0]||[])[0];
 semL().forEach(([k],i)=>{if(i)MEN[k].oc=1});
 if(semL().length>1)Object.assign(MEN[semP()],{n:'Reportes semanales',al:'derrame paletas chep fefo semanal informe ejecutivo'});
 function semB(){let b=$('#semb');const L=semL();if(L.length<2||!L.some(([k])=>k===vista)){if(b)b.remove();return}
@@ -4302,37 +4302,50 @@ document.head.insertAdjacentHTML('beforeend','<style>.qrt{margin-top:12px;border
 
 </script><script>// QUIÉN ENTRA A LA APP NUEVA Y QUÉ VE. ADMIN ve todo. Los demás ven los mismos menús que tienen en la clásica (salen de su perfil, que se maneja en
 // Configuraciones › Usuarios), en su depósito, y mandan solo lo que esos menús mandan. El servidor vuelve a controlar cada pedido con la sesión de cada uno.
-const PRV_MENU={FRESCURA:'layout',BUSQUEDA_STOCK:'busqueda',INGRESOS_EGRESOS:'ingresos',MAPA_ESTIBAS:'mapa',ROTURAS:'roturas',HISTORICO_ROTURAS:'histrot',REPORTE_FRESCURA:'repfrescura',FRENTES_ESTIBA:'frentes'},
+// Cada menú de Configuraciones › Usuarios y las pantallas que abre en la nueva. Lo que se tilda ahí es lo que se ve: acá no se elige nada.
+const PRV_MENU={DASHBOARD:'inicio resumen',FRESCURA:'layout',ANALISIS_FRESCURA:'analisis',REPORTE_FRESCURA:'repfrescura',CRITICOS:'criticos',RED_BULL:'rbfrescura rbhist',FEFO:'fefosem',BUSQUEDA_STOCK:'busqueda',DESPACHO_INGRESO:'',INGRESOS_EGRESOS:'ingresos',
+  VIAJES_PREPARAR:'preparar',MAPA_ESTIBAS:'mapa',MOVIMIENTOS_PRODUCTO:'movimientos',STOCK_MENU:'stock histstock',TRAZABILIDAD:'trazabilidad',ROTURAS:'roturas',HISTORICO_ROTURAS:'histrot',DERRAME:'derrame',KPIS:'kpis resumen feforot',KXMIL:'kxmil',KPI_CONFIABILIDAD:'confiabilidad',
+  INVENTARIOS:'inventarios pendientes',DIFERENCIAS_INVENTARIO:'difinv',PENDIENTES:'chep',FRENTES_ESTIBA:'frentes',CIRCUITO_CAMIONES:'circuito',CIRCUITO_CONCILIACION:'circuito',CONTROL_OPERATIVO:'control novedades',LAYOUT_ADMIN:'admlayout',ENVIOS_REPORTES:'envios',ACTUALIZAR_BASE:'base',AUDITORIA:'actividad',CONFIG:'config'},
  // En la clásica los tienen todos los usuarios
  PRV_TODOS=['retiros','fretiros','criticos','circuito','revisiones'],
- PRV_FN={layout:'GUARDAR_POSICION ELIMINAR_POSICION MOVER_ESTIBA ROTULO',busqueda:'busquedaStockDescargarLayoutCompletoApp',ingresos:'VIAJE_GUARDAR VIAJE_BORRAR descargarIngresosEgresosExcelApp t24IncidenciaRegistrarApp dtReservarApp dtSoltarApp',mapa:'',
-  roturas:'guardarRoturaOperativaUnica guardarRoturaIncidenteIPUnica ingRotIPEnviarParte rmEvidenciaGuardarApp',histrot:'rmGuardarBultosRotosMenu rmEvidenciaGuardarApp ingRotIPEnviarParte rmEnviarHistoricoRoturasMail',repfrescura:'descargarReporteFrescuraDepositoApp frescuraCsvFefoApp',
-  frentes:'generarPdfFrentesEstiba enviarMailFrentesEstiba ROTULO',retiros:'retirosAccionApp',fretiros:'retirosEnviarSolicitudPublico',criticos:'critAccionGuardarApp critAccionBorrarApp',revisiones:'revAccionApp GUARDAR_POSICION ELIMINAR_POSICION',
-  circuito:'ccPermDecidirApp ccDescargarExcelPeriodoApp ccReporteEnviarSeleccionApp ccGuardarProyeccionMasivaApp ccSubirCsvCircuitoApp ccActualizarSoloComparacionesApp'},
- // Botones de esos menús que en la clásica son de ADMIN
- PRV_NO={layout:['excel del momento'],mapa:['editar plano','cuánto entra a piso','cambiar cuánto entra'],repfrescura:['enviar por mail','actualizar el reporte','actualizar solo este depósito'],criticos:['enviar revisión'],
-  ingresos:['histórico completo','aprobar eliminación','rechazar eliminación','traer solicitudes de otros','cerrar viajes viejos','cerrar precargas sin movimiento','marcar resuelto']};
+ // Qué manda cada pantalla (nombre entero o comienzo). El servidor además controla lo que es solo de ADMIN.
+ PRV_FN={layout:'GUARDAR_POSICION ELIMINAR_POSICION MOVER_ESTIBA ROTULO',busqueda:'busquedaStockDescargarLayoutCompletoApp',ingresos:'VIAJE_GUARDAR VIAJE_BORRAR descargarIngresosEgresosExcelApp t24IncidenciaRegistrarApp',
+  roturas:'guardarRotura ingRotIPEnviarParte rmEvidenciaGuardarApp',histrot:'rmGuardarBultosRotosMenu rmEvidenciaGuardarApp ingRotIPEnviarParte rmEnviarHistoricoRoturasMail',repfrescura:'descargarReporteFrescuraDepositoApp frescuraCsvFefoApp',
+  frentes:'generarPdfFrentesEstiba enviarMailFrentesEstiba ROTULO',retiros:'retirosAccionApp',fretiros:'retirosEnviarSolicitudPublico',criticos:'critAccion',revisiones:'revAccionApp GUARDAR_POSICION ELIMINAR_POSICION',
+  circuito:'ccPermDecidirApp ccDescargarExcelPeriodoApp ccReporteEnviarSeleccionApp ccGuardarProyeccionMasivaApp ccSubirCsvCircuitoApp ccActualizarSoloComparacionesApp',
+  analisis:'ANALISIS prepararYEnviarRevisionFrescuraCriticosApp actualizarStockLayoutAnalisisFrescuraSeguroApp',rbfrescura:'descargarExcelRedBullApp enviarMailRedBull enviarMailArchivoFuenteRedBull guardarFechaCorteRoturaRedBullApp eliminarFechaCorteRoturaRedBullApp',rbhist:'descargarHistoricoRedBullExcelApp enviarMailHistoricoRedBullWeb',
+  fefosem:'fefo',movimientos:'movExcelDescargarApp movPalletsMovidosExcelApp enviarMailMovimientos crearProductosNuevosMovimientosApp',stock:'stockMenuGuardarCambios crearProductoMaestroNuevoJson guardarProductoMaestroJson',histstock:'csa descargarStockHistoricoMesApp',trazabilidad:'trazabilidad',
+  derrame:'generarDerrameApp consultarDerrameApp guardarPreparacionDerrameApp guardarYEnviarDerrameApp marcarDerrameFisicoEnviadoApp reactivarDerrameApp rds',kpis:'kpiFefo actualizarKpiOperativosWeb',feforot:'kpiFefo',kxmil:'kxmilCmqGuardarApp enviarMailKxmilWeb',confiabilidad:'guardarConfiabilidadHistoricoWeb procesarConfiabilidadKpi enviarMailConfiabilidadGraficoWeb',
+  inventarios:'INV_ RECUENTO_ invSelGuardarApp invResumenLayoutMovimientosApp obtenerInventarioPreparadoDescargaApp enviarInventarioPorMailApp enviarRecuentoInventarioPorMailApp actualizarInventarioSinLimpiarApp reiniciarPendientesInventarioDepositoApp layoutDescargarAhoraApp revEnviarApp GUARDAR_POSICION ELIMINAR_POSICION',
+  pendientes:'pgn rbjMarcarApp rbjArranqueApp modificarPendienteApp',difinv:'t24b',chep:'guardarPaletasSemanaApp guardarYEnviarReportePaletasApp',control:'CO_ coAuto',novedades:'CO_',admlayout:'layoutAdmin froCapGuardar',envios:'enviar prepararYEnviar generarReporteFrescuraPreparadoApp guardarConfigMailsGrupoApp',base:'actualizar sapSubirExcelApp',actividad:'pendOp'},
+ // Botones que en la clásica son de ADMIN o de otro menú (se muestran si tiene ese permiso)
+ PRV_NO={layout:[['excel del momento','INVENTARIOS']],mapa:[['editar plano','LAYOUT_ADMIN'],['cuánto entra a piso','LAYOUT_ADMIN'],['cambiar cuánto entra','LAYOUT_ADMIN']],repfrescura:[['enviar por mail','ENVIOS_REPORTES'],['actualizar el reporte','ACTUALIZAR_BASE'],['actualizar solo este depósito','ACTUALIZAR_BASE']],criticos:[['enviar revisión','ANALISIS_FRESCURA']],
+  ingresos:['histórico completo','aprobar eliminación','rechazar eliminación','traer solicitudes de otros','cerrar viajes viejos','cerrar precargas sin movimiento','marcar resuelto'].map(x=>[x,''])};
 let PRV=null;
-const prvLibre=()=>!USU||esAdm(USU),prvSi=v=>prvLibre()||!PRV||PRV.v.has(v),puedeFN=n=>prvLibre()||!!PRV&&PRV.fn.has(n);
-function prvArma(){if(PRV||prvLibre())return;const M=[...new Set((USU.menus||[]).map(m=>PRV_MENU[m]).filter(Boolean))];PRV={v:new Set([...M,...PRV_TODOS]),d:String(USU.deposito||'').toUpperCase()==='ESCOBAR 2'?1:0,visto:new Set};
- PRV.fn=new Set([...PRV.v].flatMap(v=>(PRV_FN[v]||'').split(' ')).concat('cambiarClavePropiaApp','medGuardarApp').filter(Boolean));PRV.ini=['layout','ingresos','busqueda','repfrescura','retiros'].find(v=>PRV.v.has(v));
- for(const k in MEN)if(!PRV.v.has(k))MEN[k].oc=1;for(const k in NEC)if(!PRV.v.has(k))delete NEC[k];if(NEC.ingresos)NEC.ingresos='';if('revisiones'in NEC)NEC.revisiones='';dep=PRV.d;
+const prvLibre=()=>!USU||esAdm(USU),prvSi=v=>prvLibre()||!PRV||PRV.v.has(v),puedeFN=n=>prvLibre()||!!PRV&&PRV.fn.some(f=>n.startsWith(f));
+function prvArma(){if(PRV||prvLibre())return;const T0=USU.menus||[],tie=m=>T0.includes(m),M=T0.flatMap(m=>(PRV_MENU[m]||'').split(' ')).filter(v=>MEN[v]);PRV={v:new Set([...M,...PRV_TODOS]),dos:USU.puedeCambiarDeposito===true,d:String(USU.deposito||'').toUpperCase()==='ESCOBAR 2'?1:0,visto:new Set};
+ PRV.fn=[...new Set([...PRV.v].flatMap(v=>(PRV_FN[v]||'').split(' ')).concat('cambiarClavePropiaApp','medGuardarApp').filter(Boolean))];PRV.ini=['inicio','layout','ingresos','busqueda','repfrescura','retiros'].find(v=>PRV.v.has(v))||[...PRV.v][0];
+ for(const k in MEN)if(!PRV.v.has(k))MEN[k].oc=1;/* los reportes semanales van juntos en un menú: el primero que tenga es el que se muestra */{const Q=SEMN.map(x=>x[0]).filter(k=>PRV.v.has(k));if(Q.length){MEN[Q[0]].oc=0;if(Q.length>1)MEN[Q[0]].n='Reportes semanales'}}for(const k in NEC)if(!PRV.v.has(k))delete NEC[k];if(NEC.ingresos)NEC.ingresos='';const inv=tie('INVENTARIOS');if('revisiones'in NEC&&!inv)NEC.revisiones='';dep=PRV.d;
  // Revisiones: solo las que le mandaron, como «Mis revisiones» de la clásica
- MEN.revisiones.n='Mis revisiones';const f0=MEN.revisiones.f;MEN.revisiones.f=d=>{const r=f0(d);r.acc=r.acc.slice(-2);r.bl=r.bl.slice(0,1);return r};
- document.head.insertAdjacentHTML('beforeend','<style>#dep,#nov{display:none!important}</style>');document.documentElement.dataset.pm='1';
- const mira=()=>{const N=PRV_NO[vista]||[],t=b=>b.textContent.replace(/\s+/g,' ').trim().toLowerCase();document.querySelectorAll('#m button,dialog button,.ov button').forEach(b=>{const no=N.some(x=>t(b).startsWith(x))||b.dataset.ir&&!prvSi(b.dataset.ir);if(no&&!b.hidden){b.hidden=true;b.style.display='none'}})};
+ if(!inv){MEN.revisiones.n='Mis revisiones';const f0=MEN.revisiones.f;MEN.revisiones.f=d=>{const r=f0(d);r.acc=r.acc.slice(-2);r.bl=r.bl.slice(0,1);return r}}
+ document.head.insertAdjacentHTML('beforeend',`<style>${PRV.dos?'':'#dep,'}#nov{display:none!important}</style>`);document.documentElement.dataset.pm='1';
+ const mira=()=>{const N=PRV_NO[vista]||[],t=b=>b.textContent.replace(/\s+/g,' ').trim().toLowerCase();document.querySelectorAll('#m button,dialog button,.ov button').forEach(b=>{const no=N.some(([x,m])=>t(b).startsWith(x)&&!(m&&tie(m)))||b.dataset.ir&&!prvSi(b.dataset.ir);if(no&&!b.hidden){b.hidden=true;b.style.display='none'}})};
  new MutationObserver(()=>{cancelAnimationFrame(PRV.r);PRV.r=requestAnimationFrame(mira)}).observe(document.body,{childList:true,subtree:true});
  // Aviso de una revisión nueva, en cualquier menú
- const avisaR=()=>{const R=RV2[PRV.d],yo=R&&R.usuario,N=R?R.items.filter(r=>r.a===yo&&r.e>=0&&r.e<2&&!PRV.visto.has(r.id)):[];let b=$('#pmr');if(!N.length||vista==='revisiones'){if(b)b.remove();if(vista==='revisiones')N.forEach(r=>PRV.visto.add(r.id));return}if(b)return;
+ const avisaR=()=>{const R=RV2[dep],yo=R&&R.usuario,N=R?R.items.filter(r=>r.a===yo&&r.e>=0&&r.e<2&&!PRV.visto.has(r.id)):[];let b=$('#pmr');if(!N.length||vista==='revisiones'){if(b)b.remove();if(vista==='revisiones')N.forEach(r=>PRV.visto.add(r.id));return}if(b)return;
   b=document.createElement('div');b.id='pmr';b.setAttribute('role','status');b.innerHTML=`<p><b>${esH(TI(N[0].por))} te mandó una revisión</b><span>${N[0].c.length} ${N[0].c.length===1?'código':'códigos'}${N.length>1?` y ${N.length-1} más`:''}</span></p><button class="b x">Abrir</button><button class="b" aria-label="Más tarde">✕</button>`;const[x,z]=b.querySelectorAll('button');x.onclick=()=>{b.remove();ir('revisiones')};z.onclick=()=>{N.forEach(r=>PRV.visto.add(r.id));b.remove()};document.body.append(b)};
  document.head.insertAdjacentHTML('beforeend','<style>#pmr{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));margin:auto;max-width:520px;display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--m);border-radius:18px;background:var(--x0b1c17);color:var(--t);box-shadow:0 14px 40px #0009}#pmr p{flex:1;margin:0;display:grid;gap:2px}#pmr span{color:var(--s);font-size:13.5px}#pmr .b{min-height:44px}</style>');
- const busca=()=>{if(document.hidden||!navigator.onLine)return avisaR();Promise.resolve(rvTrae(PRV.d,1)).then(avisaR,()=>{})};PRV.avisa=avisaR;setTimeout(busca,2500);setInterval(busca,20000)}
+ const busca=()=>{if(document.hidden||!navigator.onLine)return avisaR();Promise.resolve(rvTrae(dep,1)).then(avisaR,()=>{})};PRV.avisa=avisaR;setTimeout(busca,2500);setInterval(busca,20000)}
 const prvIr=ir;ir=function(v){if(!prvSi(v))return avisar('Ese menú no está en tu usuario');return prvIr(v)};
 // Lo del otro depósito no se pide
-const prvTr=trae;trae=function(f,d,z){if(!prvLibre()&&PRV&&FU[f]&&!FU[f][2]&&d!==PRV.d)return Promise.resolve();return prvTr(f,d,z)};
-const prvPi=pinta;pinta=function(){if(USU)prvArma();if(PRV){dep=PRV.d;if(!prvSi(vista)){vista=PRV.ini;history.replaceState(null,'','#'+vista)}}const r=prvPi();if(PRV&&PRV.avisa)PRV.avisa();return r};
+const prvTr=trae;trae=function(f,d,z){if(!prvLibre()&&PRV&&FU[f]&&!FU[f][2]&&d!==PRV.d&&!PRV.dos)return Promise.resolve();return prvTr(f,d,z)};
+const prvPi=pinta;pinta=function(){if(USU)prvArma();if(PRV){if(!PRV.dos)dep=PRV.d;if(!prvSi(vista)){vista=PRV.ini;history.replaceState(null,'','#'+vista)}}const r=prvPi();if(PRV&&PRV.avisa)PRV.avisa();return r};
 const prvNo=novedades;novedades=function(){if(PRV)return;return prvNo()};
 if(USU)prvArma();
+// Si en Configuraciones le cambiaron los menús o el depósito, se aplica al abrir, sin volver a ingresar
+setTimeout(async()=>{if(!PRV||!navigator.onLine||window.T24_EN_APP/* ahí ya lo trae la clásica */)return;try{const r=await srv0('usuariosConfigMiPerfilApp',ctx()),p=r&&r.status==='OK'&&r.perfil;if(!p)return;const k=u=>JSON.stringify([[...(u.menus||[])].sort(),u.deposito,!!u.puedeCambiarDeposito,u.rol]);if(k(p)===k(USU)||sessionStorage.getItem('T24_PRV')===k(p))return;
+ sessionStorage.setItem('T24_PRV',k(p));Object.assign(USU,p);localStorage.setItem(SK,JSON.stringify(USU));localStorage.setItem('T24_USUARIO_ACTIVO',JSON.stringify(USU));
+ /* se vuelve a abrir con lo nuevo cuando no hay nada a medio hacer */const va=()=>{if(!libre()||leeQ().length)return setTimeout(va,3000);location.reload()};va()}catch(e){}},4000);
 
 </script><script>// BARRA DE ABAJO: Menús, Buscar, depósito y Subir siempre a mano, sin tener que volver arriba. En el celular está fija; en tablet y PC aparece al bajar.
 (()=>{const ic=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`,

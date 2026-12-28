@@ -1,5 +1,5 @@
 // REPORTES SEMANALES: Derrame, paletas CHEP y FEFO en un solo menú, como en la clásica. Cada uno sigue siendo su pantalla; arriba se cambia de uno a otro.
-const SEMN=[['derrame','Derrame'],['chep','CHEP'],['fefosem','FEFO']],semL=()=>SEMN.filter(([k])=>MEN[k]),semP=()=>(semL()[0]||[])[0];
+const SEMN=[['derrame','Derrame'],['chep','CHEP'],['fefosem','FEFO']],semL=()=>SEMN.filter(([k])=>MEN[k]&&(typeof prvSi!=='function'||prvSi(k))),semP=()=>(semL()[0]||[])[0];
 semL().forEach(([k],i)=>{if(i)MEN[k].oc=1});
 if(semL().length>1)Object.assign(MEN[semP()],{n:'Reportes semanales',al:'derrame paletas chep fefo semanal informe ejecutivo'});
 function semB(){let b=$('#semb');const L=semL();if(L.length<2||!L.some(([k])=>k===vista)){if(b)b.remove();return}
