@@ -257,6 +257,29 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     if(lista.length===1&&typeof t24ViajeEditorAbrirViajeId_==='function'){var b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm ms-1';b.textContent='Abrir viaje';
       b.onclick=function(){var fo=input.closest('.t24dr-fondo,.t24ri-fondo');if(fo)fo.remove();t24ViajeEditorAbrirViajeId_(String(v.viajeId),typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'',true);};av.appendChild(b);}
   };
+  // 28/12/2026: al continuar se le pregunta al servidor si la DT está libre (mira también las viejas y las que otro está
+  // cargando ahora) y queda reservada para este equipo. Sin señal o si tarda más de 8 segundos se sigue con el control
+  // local de siempre: al guardar, el servidor vuelve a controlar.
+  var RES={dep:'',dt:'',t:0};
+  function llamarDt(fn,dep,dt){return new Promise(function(ok,mal){
+    if(navigator.onLine===false||typeof google==='undefined'||!google.script||!google.script.run)return mal(new Error('sin conexión'));
+    google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn]({ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,dt:dt});});}
+  window.t24DtSoltar_=function(){var a=RES;if(!a.dt)return;RES={dep:'',dt:'',t:0};if(dtExiste(a.dt).length)return;llamarDt('dtSoltarApp',a.dep,a.dt).catch(function(){});};
+  window.t24DtReservar_=function(input,boton,idAviso){
+    var dt=String(input&&input.value||'').replace(/\D/g,''),dep=typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'';
+    if(!dt||(RES.dt===dt&&RES.dep===dep&&Date.now()-RES.t<1200000))return Promise.resolve(true);
+    var txt=boton.textContent;boton.disabled=true;boton.textContent='Verificando DT…';input.readOnly=true;
+    var fin=function(){boton.textContent=txt;boton.disabled=false;input.readOnly=false;};
+    return Promise.race([llamarDt('dtReservarApp',dep,dt),new Promise(function(_,mal){setTimeout(function(){mal(new Error('demora'));},8000);})]).then(function(x){
+      fin();if(!document.contains(input)){if(x&&x.libre===true)llamarDt('dtSoltarApp',dep,dt).catch(function(){});return false;}
+      if(!x||x.status!=='OK')return true;
+      if(x.libre){if(RES.dt&&RES.dt!==dt)window.t24DtSoltar_();RES={dep:dep,dt:dt,t:Date.now()};return true;}
+      var av=document.getElementById(idAviso);if(!av){av=document.createElement('div');av.id=idAviso;input.insertAdjacentElement('afterend',av);}
+      av.style.cssText='font-size:.8rem;font-weight:800;margin-top:4px;color:#b3412f';
+      av.textContent=x.motivo==='EN_CURSO'?'⚠️ ESTA DT LA ESTÁ CARGANDO '+(x.usuario==='ADMIN'?'OSCAR':x.usuario||'OTRO EQUIPO')+(x.minutos?' (hace '+x.minutos+' min)':' ahora')+'. No la cargues de nuevo.':'⚠️ ESTA DT YA ESTÁ CARGADA — '+String(x.viaje&&x.viaje.tipo||'')+(x.viaje&&x.viaje.estado?' / '+x.viaje.estado:'')+'. Buscala en el histórico.';
+      input.classList.add('falta');input.focus();return false;
+    },function(e){fin();console.warn('Reserva de DT:',e&&e.message||e);return document.contains(input);});
+  };
   function abrirPaso1(){
     // 22/12/2026: abrir desde el botón empieza limpio (no trae la DT ni los códigos del despacho anterior). "Volver al paso 1" sí conserva.
     if(!R.volver){R.dt='';R.pat='';R.nCods='';R.pedido=[];}
@@ -282,8 +305,8 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     var nIn=f.querySelector('#t24drNCods');
     nIn.addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'').slice(0,2);ajustarFilas(Number(this.value)||0);});
     nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var c=document.querySelector('#t24drLista .t24dr-cod');if(c)c.focus();}});
-    f.querySelector('#t24drCancelar').onclick=cerrarPaso1;
-    f.querySelector('#t24drSeguir').onclick=continuar;
+    f.querySelector('#t24drCancelar').onclick=function(){cerrarPaso1();if(!edita)window.t24DtSoltar_();};
+    f.querySelector('#t24drSeguir').onclick=function(){var b=this;window.t24DtReservar_(document.getElementById('t24drDt'),b,'t24drDtAviso').then(function(ok){if(ok)continuar();});};
     (R.pedido.length&&R.volver?R.pedido:[{}]).forEach(function(p){fila(p);});
     if(edita){R.nCods='';nIn.value='';}
     R.volver=false;validar();
@@ -495,7 +518,7 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     document.body.appendChild(f);
     f.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){f.remove();var id=b.dataset.b;if(!id)return;var o=document.getElementById(id);if(o)o.click();};});
   }
-  function salir(){var m=modulo();R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.pat='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
+  function salir(){var m=modulo();var dtFin=R.dt;setTimeout(function(){if(RES.dt&&RES.dt===String(dtFin||'').replace(/\D/g,''))window.t24DtSoltar_();},1500);R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.pat='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
   setInterval(function(){if(R.activo)refrescar(false,0);},700);
   window.addEventListener('resize',function(){if(R.activo)refrescar(false,0);});
   document.addEventListener('hidden.bs.modal',function(e){if(e.target&&e.target.id==='modalSugerirDespachoLog'&&R.activo)salir();},true);
@@ -720,6 +743,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
   function intento(e){
     var v=e&&e.viaje||{},por={},filas=[];
     ['lineas','filas','items','plan','detalle'].forEach(function(k){if(Array.isArray(v[k]))filas=filas.concat(v[k]);});
+    if(!filas.length&&Array.isArray(v.rows))filas=v.rows;
     filas.forEach(function(x){if(!x||typeof x!=='object')return;var d=Array.isArray(x.datos)?x.datos:null;
       var c=String(x.codigo||(d&&d[10])||'').trim();if(!c)return;var p=Number(x.pallets||x.cantPallets||(d&&d[13]))||0,b=Number(x.totalBultos||x.bultos||(d&&d[15]))||0;
       var g=por[c]||(por[c]={p:0,b:0});g.p+=p;g.b+=b;});
@@ -729,6 +753,24 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
   }
   function dispositivo(){var u=navigator.userAgent||'';return /Android/i.test(u)?'Android':/iPhone|iPad/i.test(u)?'iPhone':/Windows/i.test(u)?'PC Windows':/Mac/i.test(u)?'Mac':'otro';}
   function correr(fn,req){return new Promise(function(ok,mal){if(typeof google==='undefined'||!google.script||!google.script.run){mal(new Error('sin conexión'));return;}google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](req);});}
+  // 28/12/2026: un guardado que el servidor no aceptó se avisa acá mismo, con lo que había cargado, hasta que lo cierren.
+  function avisarRechazo(regs){
+    if(!regs.length)return;
+    var c=document.getElementById('t24RechazoAviso');
+    if(!c){c=document.createElement('div');c.id='t24RechazoAviso';c.setAttribute('role','alert');
+      c.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;z-index:2200;background:#fff;color:#14241f;border:2px solid #d62f3d;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:14px 16px;max-height:60vh;overflow:auto;font-size:.9rem';
+      var h=document.createElement('div');h.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800;color:#b3202d;font-size:1rem';h.textContent='⚠️ No se guardó';
+      var b=document.createElement('button');b.type='button';b.textContent='Entendido';b.style.cssText='border:0;border-radius:9px;padding:9px 14px;background:#d62f3d;color:#fff;font-weight:800';b.onclick=function(){c.remove();};h.appendChild(b);c.appendChild(h);document.body.appendChild(c);}
+    var A={INGRESO:'el ingreso',EGRESO:'el egreso',DESPACHO:'el despacho',CONTROL:'el control',CIERRE:'el cierre',EDICION:'la edición',CORRECCION_DATOS:'la info completada',REAPERTURA:'la reapertura'};
+    regs.forEach(function(x){var d=document.createElement('div');d.style.cssText='border-top:1px solid #e3ebf0;margin-top:10px;padding-top:8px';
+      var q=document.createElement('b');q.textContent='DT '+(x.dt||'-')+' · '+(A[x.accion]||x.accion);d.appendChild(q);
+      var m=/pertenece a otro/i.test(x.motivo)?'Esa DT ya estaba cargada en otro viaje. Buscala en el histórico.':/cambi[oó] en otro/i.test(x.motivo)?'Otro equipo cambió este viaje antes. Volvé a abrirlo y cargá de nuevo lo último.':x.motivo;
+      var p=document.createElement('div');p.textContent=m;d.appendChild(p);
+      var i=document.createElement('div');i.style.cssText='font-size:.8rem;color:#5f7284';i.textContent='Lo que habías cargado: '+x.intento;d.appendChild(i);c.appendChild(d);});
+  }
+  // Apenas el servidor rechaza algo se registra y se avisa (antes se esperaba hasta un minuto y medio).
+  function envolverConfirmar(){var o=window.t24IEGlobalConfirmar_;if(typeof o!=='function'||o.__t24rech)return;
+    var w=function(dep,conf){var r=o.apply(this,arguments);if(Array.isArray(conf)&&conf.some(function(x){return String(x&&x.estado||'').toUpperCase()==='CONFLICTO';}))setTimeout(registrar,800);return r;};w.__t24rech=true;window.t24IEGlobalConfirmar_=w;}
   var enCurso=false;
   async function registrar(){
     if(enCurso)return;enCurso=true;
@@ -743,6 +785,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
         var regs=conf.map(function(e){return {operacionId:String(e.operacionId||((e.viajeId||'')+'|'+(e.fecha||''))),viajeId:String(e.viajeId||''),dt:String(e.viaje&&e.viaje.dt||e.referencia&&e.referencia.cabecera&&e.referencia.cabecera.dt||''),accion:String(e.accion||''),fechaIntento:String(e.fecha||''),motivo:String(e.detalle||'El viaje cambió en otro dispositivo; no se sobrescribió'),intento:intento(e),usuario:String(u.nombre||u.usuario||u.clave||''),dispositivo:dispositivo()};});
         var r=await correr('t24IncidenciaRegistrarApp',{ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,registros:regs});
         if(!r||r.status!=='OK'||!Array.isArray(r.ids))continue;
+        avisarRechazo(regs.filter(function(x){return r.ids.indexOf(x.operacionId)>=0;}));
         var ok={};r.ids.forEach(function(x){ok[x]=true;});
         // releer por si cambió mientras se enviaba
         try{db=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
@@ -759,7 +802,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
     }catch(e){console.warn('T24 incidencias historial:',e);}
     finally{enCurso=false;}
   }
-  function iniciar(){envolverLista();try{var d=typeof logViajeDepositoActual_==='function'?logViajeDepositoActual_():'';if(d&&typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(d);}catch(e){}}
+  function iniciar(){envolverLista();envolverConfirmar();try{var d=typeof logViajeDepositoActual_==='function'?logViajeDepositoActual_():'';if(d&&typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(d);}catch(e){}}
   iniciar();document.addEventListener('DOMContentLoaded',iniciar);setTimeout(iniciar,2000);
   setTimeout(registrar,8000);setInterval(registrar,90000);window.addEventListener('online',function(){setTimeout(registrar,3000);});
   window.t24IncidenciasRegistrarAhora_=registrar;
@@ -855,7 +898,10 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
       else if(t.classList.contains('masVto')){var ls=t.parentNode.querySelector('.lins');ls.insertAdjacentHTML('beforeend',linHtml());ls.lastElementChild.querySelector('.cant').focus();validar(f);}
       else if(t.classList.contains('quitarLin')){var ls2=t.closest('.lins');if(ls2.children.length>1)t.closest('.t24ri-lin').remove();validar(f);}
       else if(t.classList.contains('quitarGrupo')){if(lista.children.length>1)t.closest('.t24ri-grupo').remove();validar(f);}
-      else if(t.id==='t24riNo'||t===f)f.remove();
+      else if(t.id==='t24riNo'||t===f){f.remove();if(window.t24DtSoltar_)t24DtSoltar_();}
+      else if(t.id==='t24riSeguir'&&!t.disabled&&window.t24DtReservar_&&!t.dataset.dtOk){
+        t24DtReservar_(f.querySelector('#t24riDt'),t,'t24riDtAviso').then(function(ok){if(!ok||!document.contains(t))return;t.dataset.dtOk='1';t.click();delete t.dataset.dtOk;});
+      }
       else if(t.id==='t24riSeguir'&&!t.disabled){
         R.dt=String(f.querySelector('#t24riDt').value||'').trim();R.pat=String(f.querySelector('#t24riPat').value||'').trim().toUpperCase();R.unidad=f.querySelector('#t24riUni').value;R.grupos=[];
         f.querySelectorAll('.t24ri-grupo').forEach(function(g){var c=String(g.querySelector('.cod').value||'').trim();g.querySelectorAll('.t24ri-lin').forEach(function(l){R.grupos.push({codigo:c,cant:Number(String(l.querySelector('.cant').value||'').replace(',','.'))||0,vto:l.querySelector('.vto').value});});});
@@ -867,6 +913,9 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
   async function cargarEnPrecarga(){
     try{if(String((document.getElementById('cmbTipoMov')||{}).value||'')!=='INGRESO'&&typeof seleccionarTipoMovimientoLogistica_==='function')seleccionarTipoMovimientoLogistica_('INGRESO');}catch(e){}
     try{await movAbrirModalIngreso_('PRECARGA');}catch(e){}
+    // Si cierra la precarga sin guardar, la DT vuelve a quedar libre (si la guardó, ya figura en los viajes y no se toca).
+    var cer=window.movCerrarModalIngreso_;
+    if(typeof cer==='function'&&!cer.__t24dt){var w=function(){var s=cer.apply(this,arguments);if(window.t24DtSoltar_)setTimeout(window.t24DtSoltar_,1500);return s;};w.__t24dt=true;window.movCerrarModalIngreso_=w;}
     var form=document.getElementById('movFormularioOperacionLog');if(!form||form.dataset.modoIngreso!=='PRECARGA')return;
     poner(document.getElementById('txtDt'),R.dt);
     poner(document.getElementById('txtPatente'),R.pat||'');
