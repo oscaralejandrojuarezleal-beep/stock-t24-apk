@@ -161,3 +161,5 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 @media(max-width:560px){.ctd{padding-left:0}.cth{gap:10px;align-items:start}.ctn b{font-size:17px}.ctn span{font-size:13px}.ctt b{font-size:19px}.ctf{gap:7px;grid-template-columns:46px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 32px}.ctf input{padding:0 7px;font-size:16px}.ctm{flex:1}.ctm button{flex:1}}
 :root[data-tema=claro] .ctm .on{color:#fff}:root[data-tema=claro] .ctk[aria-pressed=true]::after{border-color:#fff}
 @media(max-width:560px){.ctt{max-width:112px;font-size:13px}}
+
+.v .cab .pi{min-width:0;white-space:normal}.g.h>*{min-width:0}
