@@ -16,7 +16,7 @@ function prvArma(){if(PRV||prvLibre())return;const M=[...new Set((USU.menus||[])
  PRV.fn=new Set([...PRV.v].flatMap(v=>(PRV_FN[v]||'').split(' ')).concat('cambiarClavePropiaApp','medGuardarApp').filter(Boolean));PRV.ini=['layout','ingresos','busqueda','repfrescura','retiros'].find(v=>PRV.v.has(v));
  for(const k in MEN)if(!PRV.v.has(k))MEN[k].oc=1;for(const k in NEC)if(!PRV.v.has(k))delete NEC[k];if(NEC.ingresos)NEC.ingresos='';if('revisiones'in NEC)NEC.revisiones='';dep=PRV.d;
  // Revisiones: solo las que le mandaron, como «Mis revisiones» de la clásica
- MEN.revisiones.n='Mis revisiones';const f0=MEN.revisiones.f;MEN.revisiones.f=d=>{const r=f0(d);r.acc=r.acc.slice(-1);r.bl=r.bl.slice(0,1);return r};
+ MEN.revisiones.n='Mis revisiones';const f0=MEN.revisiones.f;MEN.revisiones.f=d=>{const r=f0(d);r.acc=r.acc.slice(-2);r.bl=r.bl.slice(0,1);return r};
  document.head.insertAdjacentHTML('beforeend','<style>#dep,#nov{display:none!important}</style>');document.documentElement.dataset.pm='1';
  const mira=()=>{const N=PRV_NO[vista]||[],t=b=>b.textContent.replace(/\s+/g,' ').trim().toLowerCase();document.querySelectorAll('#m button,dialog button,.ov button').forEach(b=>{const no=N.some(x=>t(b).startsWith(x))||b.dataset.ir&&!prvSi(b.dataset.ir);if(no&&!b.hidden){b.hidden=true;b.style.display='none'}})};
  new MutationObserver(()=>{cancelAnimationFrame(PRV.r);PRV.r=requestAnimationFrame(mira)}).observe(document.body,{childList:true,subtree:true});
