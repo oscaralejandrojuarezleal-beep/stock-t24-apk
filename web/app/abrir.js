@@ -1,11 +1,11 @@
-// Abre la app nueva desde la clásica (web o APK). Lo carga el botón «Nueva», que solo ve ADMIN.
+// Abre la app nueva desde la clásica (web o APK). Lo carga el botón «Nueva», que ven solo los usuarios habilitados.
 // En la APK los links se van a Chrome: por eso se dibuja acá mismo, en un marco del mismo origen, con la sesión ya abierta.
 (function () {
   'use strict';
   var BASE = 'https://oscaralejandrojuarezleal-beep.github.io/stock-t24-apk/prueba/app/', P = 'PRUEBA_RO|', yo = document.currentScript, ov = window.T24_NUEVA_BASE;
   if (ov) BASE = ov;
   var u = window.usuarioActivo || {};
-  if (String(u.clave || u.usuario || '').trim().toUpperCase() !== 'ADMIN') return;
+  if (['ADMIN', 'JOEL'].indexOf(String(u.clave || u.usuario || '').trim().toUpperCase()) < 0) return;
   var tema = yo && yo.getAttribute('data-tema') === 'claro' ? 'claro' : 'oscuro';
   function sesion() {
     try {

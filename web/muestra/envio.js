@@ -122,7 +122,7 @@ con('viajesColgadoResolverApp viajesCerrarPrecargasPendientesApp rdsHistoricoExc
 con('layoutDescargarAhoraApp invResumenLayoutMovimientosApp frescuraCsvFefoApp generarPdfFrentesEstiba',p=>[p]);
 con('modificarPendienteApp pendOpAplicarSolucionApp',p=>[{usuario:usN(),...p}]);
 con('actualizarReporteFrescuraWebApp enviarTodosLosReportesProgramados',()=>[]);
-ENVI.busquedaStockDescargarLayoutCompletoApp=p=>[{deposito:p.deposito,rol:'ADMIN',depositoUsuario:'',puedeCambiarDeposito:true}];
+ENVI.busquedaStockDescargarLayoutCompletoApp=p=>{const u=US0(),a=String(u.clave).toUpperCase()==='ADMIN';return[{deposito:p.deposito,rol:a?'ADMIN':u.rol,depositoUsuario:a?'':u.deposito,puedeCambiarDeposito:a||!!u.puedeCambiarDeposito}]};
 con('CO_guardarLimpiezaDepositoPublicoApp',p=>[p]);
 con('actualizarStockLayoutAnalisisFrescuraSeguroApp',p=>[p]);
 ENVI.actualizarReporteFrescuraDepositoApp=p=>({fn:'actualizarReporteFrescuraDepositoApp',args:[{perfil:US0().clave,rol:US0().rol,deposito:p.deposito}]});
