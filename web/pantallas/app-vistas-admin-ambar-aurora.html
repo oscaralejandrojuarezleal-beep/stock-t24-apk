@@ -1,4 +1,4 @@
-<!-- app-vistas-admin-ambar-aurora (22/12/2026): botón "App nueva" (sólo ADMIN), indicadores de KPI, precargas nuevas y QR.
+<!-- app-vistas-admin-ambar-aurora (22/12/2026): botón "App nueva" (ADMIN y JOEL), indicadores de KPI, precargas nuevas y QR.
      Las vistas Clara y Oscura de la clásica se sacaron por pedido de Oscar: la visual nueva es la app nueva (GitHub, web/app).
      El archivo conserva el nombre para no tocar quién lo incluye. -->
 <style id="t24-app-nueva">
@@ -12,7 +12,10 @@
   // Preferencias de las vistas viejas: ya no se usan
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('T24_TEMA_')===0)localStorage.removeItem(k);});}catch(e){}
   window.t24TemaActual_=function(){return 'clasica';};
-  function soloAdmin(){try{var u=window.usuarioActivo||{};return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_()&&String(u.clave||u.usuario||'').trim().toUpperCase()==='ADMIN';}catch(e){return false;}}
+  // Quién puede abrir la app nueva (28/12/2026: ADMIN y JOEL). Cada uno ve en la nueva sus mismos menús. También está en GitHub: web/app/abrir.js y real.js
+  var NUEVOS=['ADMIN','JOEL'];
+  function quien(u){return String(u&&(u.clave||u.usuario)||'').trim().toUpperCase();}
+  function soloAdmin(){try{return NUEVOS.indexOf(quien(window.usuarioActivo))>=0;}catch(e){return false;}}
   // Lo que abre la app nueva está en GitHub: web/app/abrir.js
   var GA='T24_ABRIR_NUEVA';
   // 28/12/2026: si la app se recargó para actualizarse mientras ADMIN estaba en la nueva, se vuelve a abrir la nueva sola.
@@ -22,7 +25,7 @@
   function destapar(){var t=document.getElementById('t24NuevaTapa');if(t)t.remove();}
   try{var mk=JSON.parse(localStorage.getItem(KM)||'null'),us=JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO')||'null');localStorage.removeItem(KM);
     var vu=JSON.parse(localStorage.getItem(KV)||'[]').filter(function(t){return Date.now()-t<300000;});
-    if(window.T24Android&&mk&&Date.now()-mk.t<90000&&us&&String(us.clave||us.usuario||'').trim().toUpperCase()==='ADMIN'&&vu.length<2){
+    if(window.T24Android&&mk&&Date.now()-mk.t<90000&&us&&NUEVOS.indexOf(quien(us))>=0&&vu.length<2){
       VOLVER=mk.tema==='claro'?'claro':'oscuro';vu.push(Date.now());localStorage.setItem(KV,JSON.stringify(vu));
       var ta=document.createElement('div');ta.id='t24NuevaTapa';ta.setAttribute('role','status');ta.textContent='Reiniciando la app…';
       ta.style.cssText='position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;background:#06120d;color:#f2f9f6;font:600 17px system-ui,sans-serif';
