@@ -45,7 +45,7 @@
   var dep = String(q.get('dep') || '').toUpperCase().trim();
   var tipo = String(q.get('tipo') || '').toUpperCase().replace(/[^A-Z0-9_]/g, '');
   // Versión de cada formulario publicada en GitHub: la completa armar-formularios.mjs al publicar. Vacío = se pide a Apps Script.
-  var VERSIONES = {"roturas":"U2We2CQjw8gYHp0w","retiros":"sHRDh2CkstSZVvX3","contenedor":"RIHFsLZfw3QiPZ7e","control":"K2MmivzTrR1LlV19"};
+  var VERSIONES = {"roturas":"SXuQEGFoBqoHMnHL","retiros":"lyArg6D8PDAq1C0G","contenedor":"LxKpny6SZX6VC7Nk","control":"uaFHzsIi1wFT8QGt"};
   var clave = 'formulario-' + form + (tipo ? '-' + tipo : '') + (dep ? '-' + dep.replace(/\s+/g, '_') : '');
   var archivo = form === 'novedad' ? 'control' : form, version = VERSIONES[archivo] || '';
   var nombres = { roturas: 'Roturas', retiros: 'Solicitud de retiros', contenedor: 'Rotura de contenedores', control: 'Control operativo', novedad: 'Novedades' };
