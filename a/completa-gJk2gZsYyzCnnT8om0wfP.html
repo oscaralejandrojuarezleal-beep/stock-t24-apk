@@ -6913,6 +6913,7 @@ if (Array.isArray(posiciones._orden) && posiciones._orden.length > 0) {
                 ? `<button class="btn btn-sm btn-danger py-0 px-2 fw-bold rounded-pill" onclick="vaciarZonaXAdmin_('${nave}','${pasillo}','${posicion}')">🗑 Vaciar X</button>`
                 : ""
             }
+            ${articulosValidos.length ? '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold rounded-pill t24cp-btn">Copiar</button>' : ''}
             <button class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold rounded-pill" onclick="abrirModalCarga('${nave}', '${pasillo}', '${posicion}')">＋ Agregar</button>
           </div>
         </div>
@@ -6983,6 +6984,7 @@ if (Array.isArray(posiciones._orden) && posiciones._orden.length > 0) {
   const t24Cont = document.getElementById('contenedor-frescura');
   t24Cont.innerHTML = html;
   t24Cont.querySelectorAll('input[data-indet="1"]').forEach(i => { i.indeterminate = true; });
+  if (typeof t24CpMarcar_ === 'function') t24CpMarcar_(nave, pasillo);
 }
 
 let calcFrescuraCampoActivo = "";
@@ -7162,6 +7164,101 @@ function t24RotuloVtoIso_(v) {
   m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return y + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2); }
   return v;
 }
+</script>
+
+<style id="t24-copiar-pegar-css">
+@media(pointer:coarse){.t24cp-btn{display:none!important}#contenedor-frescura [data-layout-posicion]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+.t24cp-on [data-layout-posicion]{cursor:pointer}.t24cp-on [data-layout-posicion] .card-body{pointer-events:none}.t24cp-on [data-layout-posicion] .card-header button,.t24cp-on [data-layout-posicion] .card-body button{display:none!important}
+.t24cp-on [data-layout-posicion] .card-header::after{content:"";width:26px;height:26px;border:2px solid #7b8b99;border-radius:8px;flex:none}
+.t24cp-on [data-layout-posicion].t24cp-sel{outline:3px solid #0d6efd}.t24cp-on .t24cp-sel .card-header::after{content:"✓";background:#0d6efd;border-color:#0d6efd;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.t24cp-on .t24cp-ori{outline:2px dashed #0d6efd;cursor:default}.t24cp-on .t24cp-ori .card-header::after{content:"Copiada";width:auto;height:auto;border:0;color:#0d6efd;font-weight:700;font-size:.8rem}
+#t24cpBarra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));z-index:1045;display:flex;gap:8px;align-items:center;padding:10px 10px 10px 16px;border-radius:14px;background:#fff;color:#14241f;border:2px solid #0d6efd;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+#t24cpBarra p{flex:1;min-width:0;margin:0;line-height:1.25}#t24cpBarra p b{display:block}#t24cpBarra p span{display:block;font-size:.82rem;color:#51636f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#t24cpBarra button{min-height:44px;font-weight:700}
+#t24cpDlg{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw - 24px));max-height:88vh;color:#14241f;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.45)}#t24cpDlg::backdrop{background:rgba(5,20,15,.6)}#t24cpDlg>div{padding:18px}#t24cpDlg h5{font-weight:800;margin:0 0 10px}
+.t24cp-l{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e1e8ec;padding:9px 0}.t24cp-l small{display:block;color:#51636f}.t24cp-l label{display:flex;gap:7px;align-items:center;min-height:44px;font-size:.88rem;font-weight:600;white-space:nowrap}.t24cp-l input{width:20px;height:20px}
+.t24cp-b{display:flex;gap:8px;margin-top:14px}.t24cp-b button{flex:1;min-height:46px;font-weight:700}
+</style>
+<script>
+// ---------------------------------------------------------------- Layout: copiar y pegar estibas (28/12/2026)
+// Celular: dejar apretada una posición. Computadora: botón Copiar o clic derecho. Después se tocan una o más y se pega.
+// Pegar SUMA stock: cada línea pegada es un alta nueva por el mismo camino que «Agregar» (mismos controles de vencimiento,
+// funciona sin conexión). Al pegar, cancelar o cambiar de depósito el portapapeles se vacía.
+(function(){
+  var C=null,DES=null,RUTA={n:'',p:''},ultimo=0;
+  function dep(){return typeof depositoFrescuraActivo==='function'?depositoFrescuraActivo():'';}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function num(v){return Number(String(v==null?'':v).replace(',','.'))||0;}
+  function arts(k){return t24RotuloArts_(k[0],k[1],k[2]);}
+  function pal(l){return l.reduce(function(s,a){return s+t24PalletsFisicos_(a);},0);}
+  function cant(a){return num(a.cantPallets)+(num(a.cantPallets)===1?' pallet':' pallets')+(num(a.bultos)?' + '+num(a.bultos)+' sueltos':'');}
+  function vto(a){var v=t24RotuloVtoIso_(a.vencimientoClave||a.vencimiento),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return v?' · vence '+(m?m[3]+'/'+m[2]+'/'+m[1].slice(2):v):' · sin vencimiento';}
+  function aviso(t){if(typeof window.t24Toast==='function')window.t24Toast(t);else alert(t);}
+  function dialogo(html){var d=document.getElementById('t24cpDlg');if(d)d.remove();d=document.createElement('dialog');d.id='t24cpDlg';d.innerHTML='<div>'+html+'</div>';document.body.appendChild(d);d.addEventListener('close',function(){d.remove();});d.showModal();return d;}
+  function quitarBarra(){var b=document.getElementById('t24cpBarra');if(b)b.remove();}
+  window.t24CpMarcar_=function(n,p){if(n!==undefined)RUTA={n:String(n),p:String(p)};
+    if(C&&(C.dep!==dep()||Date.now()-C.t>600000))C=null;
+    var cont=document.getElementById('contenedor-frescura');if(cont)cont.classList.toggle('t24cp-on',!!C);
+    Array.prototype.forEach.call(document.querySelectorAll('#contenedor-frescura [data-layout-posicion]'),function(e){var k=JSON.stringify([RUTA.n,RUTA.p,e.dataset.layoutPosicion]);e.classList.toggle('t24cp-sel',!!C&&!!C.sel[k]);e.classList.toggle('t24cp-ori',!!C&&C.k===k);});
+    if(!C){if(!DES)quitarBarra();return;}
+    var b=document.getElementById('t24cpBarra');
+    if(!b||DES){if(DES)DES();quitarBarra();b=document.createElement('div');b.id='t24cpBarra';b.innerHTML='<p aria-live="polite"><b></b><span></span></p><button type="button" class="btn btn-outline-secondary" data-no>Cancelar</button><button type="button" class="btn btn-primary" data-si>Pegar</button>';document.body.appendChild(b);b.querySelector('[data-no]').onclick=soltar;b.querySelector('[data-si]').onclick=confirmar;}
+    var c=Object.keys(C.sel).length;b.querySelector('b').textContent=c?c+(c===1?' elegida':' elegidas'):'Tocá dónde pegar';
+    b.querySelector('span').textContent=C.l.length>1?C.l.length+' líneas de '+C.pos:C.l[0].codigo+' · '+cant(C.l[0]);b.querySelector('[data-si]').disabled=!c;};
+  function soltar(){C=null;t24CpMarcar_();}
+  function menu(pos){var k=[RUTA.n,RUTA.p,pos],l=arts(k);if(!l.length)return aviso('Está vacía: no hay nada para copiar');
+    var d=dialogo('<h5>Posición '+esc(pos)+'</h5>'+l.map(function(a,i){return '<div class="t24cp-l"><div><b>'+esc(a.descripcion)+'</b><small>'+esc(a.codigo+vto(a))+(a.lote?' · lote '+esc(a.lote):'')+' · '+cant(a)+'</small></div>'+(l.length>1?'<button type="button" class="btn btn-outline-primary btn-sm" data-i="'+i+'">Copiar</button>':'')+'</div>';}).join('')+
+      '<div class="t24cp-b"><button type="button" class="btn btn-primary" data-t>'+(l.length>1?'Copiar las '+l.length+' líneas':'Copiar')+'</button><button type="button" class="btn btn-outline-secondary" data-x>Cancelar</button></div>');
+    function copiar(x){d.close();ultimo=0;C={dep:dep(),k:JSON.stringify(k),pos:pos,l:x.map(function(a){return Object.assign({},a);}),sel:{},t:Date.now()};t24CpMarcar_();}
+    d.querySelector('[data-x]').onclick=function(){d.close();};d.querySelector('[data-t]').onclick=function(){copiar(l);};
+    Array.prototype.forEach.call(d.querySelectorAll('[data-i]'),function(b){b.onclick=function(){copiar([l[+b.dataset.i]]);};});}
+  function elegir(pos){var k=JSON.stringify([RUTA.n,RUTA.p,pos]);if(k===C.k)return aviso('Es la que copiaste: elegí otra');C.t=Date.now();if(C.sel[k])delete C.sel[k];else C.sel[k]=1;t24CpMarcar_();}
+  function confirmar(){var c=C;if(!c)return;var P=Object.keys(c.sel).map(function(x){return JSON.parse(x);});if(!P.length)return;var una=c.l.length===1,a0=c.l[0],eran=P.map(function(k){return arts(k).length;});
+    var d=dialogo('<h5>Pegar estiba</h5><b>'+(una?esc(a0.descripcion):c.l.length+' líneas de '+esc(c.pos))+'</b>'+(una?'<small class="d-block text-muted">'+esc(a0.codigo+vto(a0))+(a0.lote?' · lote '+esc(a0.lote):'')+'</small><div class="row g-2 my-1"><label class="col-6 small fw-bold">Pallets en cada una<input class="form-control" data-p inputmode="decimal" value="'+num(a0.cantPallets)+'"></label><label class="col-6 small fw-bold">Sueltos en cada una<input class="form-control" data-s inputmode="numeric" value="'+num(a0.bultos)+'"></label></div>':'')+
+      '<div class="mt-2">'+P.map(function(k,i){var l=arts(k),q={};l.forEach(function(a){q[a.codigo]=1;});q=Object.keys(q);return '<div class="t24cp-l"><div><b>Nave '+esc(k[0])+' · '+esc(k[2])+'</b><small>'+(l.length?'Ya tiene '+pal(l)+(pal(l)===1?' pallet':' pallets')+' de '+(q.length===1?esc(q[0]):q.length+' códigos'):'Libre')+'</small></div>'+(l.length?'<label><input type="checkbox" data-o="'+i+'">Agregar igual</label>':'')+'</div>';}).join('')+'</div>'+
+      '<p class="fw-bold mt-2 mb-0" data-r></p><small class="text-muted">Suma stock nuevo. No lo saca de '+esc(c.pos)+'.</small><div class="t24cp-b"><button type="button" class="btn btn-primary" data-t>Pegar</button><button type="button" class="btn btn-outline-secondary" data-x>Volver</button></div>');
+    var si=d.querySelector('[data-t]'),ip=d.querySelector('[data-p]'),is=d.querySelector('[data-s]');
+    function van(){return P.filter(function(k,i){var o=d.querySelector('[data-o="'+i+'"]');return !o||o.checked;});}
+    function lin(){if(!una)return c.l;var p=resolverCampoCalculadoraFrescura_(ip.value,true),s=resolverCampoCalculadoraFrescura_(is.value,true);if(!p.ok||!s.ok)return null;return [Object.assign({},a0,{cantPallets:p.vacio?0:p.valor,bultos:s.vacio?0:s.valor})];}
+    function hay(l){return !!l&&l.every(function(a){return num(a.cantPallets)>0||num(a.bultos)>0||(!una&&num(a.totalBultos)>0);});}
+    function pinta(){var v=van(),l=lin(),r=d.querySelector('[data-r]');si.disabled=!v.length||!hay(l);si.textContent=v.length?'Pegar en '+v.length:'Pegar';
+      r.textContent=!l?'Revisá la cantidad':(Math.round(l.reduce(function(s,a){return s+num(a.cantPallets);},0)*v.length*100)/100)+' pallets'+(l.some(function(a){return num(a.bultos);})?' + '+l.reduce(function(s,a){return s+num(a.bultos);},0)*v.length+' sueltos':'')+' en '+v.length+(v.length===1?' posición':' posiciones');}
+    d.addEventListener('input',pinta);d.addEventListener('change',pinta);pinta();d.querySelector('[data-x]').onclick=function(){d.close();};
+    si.onclick=async function(){var v=van(),l=lin();if(C!==c||c.dep!==dep()||!v.length||!hay(l))return;
+      var oc=P.filter(function(k,i){return !eran[i]&&arts(k).length;});if(oc.length){d.close();aviso(oc.map(function(k){return k[2];}).join(', ')+': la ocuparon recién');return confirmar();}
+      si.disabled=true;d.close();
+      var base=typeof leerBaseMaestroLocalFrescura_==='function'?leerBaseMaestroLocalFrescura_():{},L=[];
+      // mismo control de vencimiento que la carga a mano, una vez por producto (no por posición)
+      for(var i=0;i<l.length;i++){var a=l[i],iso=t24RotuloVtoIso_(a.vencimientoClave||a.vencimiento),f=await validarFechaCargaFrescura_(String(a.codigo),iso,true,{});if(!f||f.ok!==true)return;
+        var m=base[String(a.codigo)]||{};L.push({codigo:String(a.codigo),descripcion:a.descripcion||'',vencimiento:iso,tieneLote:!!a.lote,lote:a.lote||'',cantPorPallet:num(a.cantPorPallet)||num(m.cantPorPallet)||num(m.bultosPorPallet),cantPallets:num(a.cantPallets),bultos:num(a.bultos),categoria:a.categoria||m.categoria||'',rotulo:String(a.rotulo||'').trim().toUpperCase()==='SI'?'SI':'',bloqueado:f.forzarBloqueado===true||a.bloqueado==='SI'?'SI':'',permitirVencimientoLibre:true,aceptaFechaCritica:f.aceptaFechaCritica===true,_f:f.forzarBloqueado===true});}
+      if(C!==c)return;C=null;var H=[],falla='';
+      for(var j=0;j<v.length&&!falla;j++)for(var n=0;n<L.length;n++){var x=Object.assign({deposito:c.dep,nave:v[j][0],pasillo:v[j][1],posicion:v[j][2],filaFrescura:'',idLocalLayout:crearIdLocalLayoutCliente_(),idLineaLayout:crearIdLineaLayoutCliente_(),modoLayout:'ALTA'},L[n]);if(x._f)x.bloqueoPorFecha=true;delete x._f;
+        try{await window.guardarPendienteLocal('GUARDAR_POSICION',x);layoutAplicarGuardadoLocalRapido_(x);H.push(x);}catch(e){falla=e&&e.message||String(e);break;}}
+      repintar();if(H.length)sincronizar();if(falla)alert('❌ No se pudo pegar todo: '+falla);if(H.length)deshacer(H,v);};}
+  function repintar(){var y=window.scrollY;if(RUTA.n&&tarjetaVisible())try{mostrarPosiciones(RUTA.n,RUTA.p);}catch(e){}else t24CpMarcar_();window.scrollTo(0,y);}
+  function tarjetaVisible(){return !!document.querySelector('#contenedor-frescura [data-layout-posicion]');}
+  function sincronizar(){if(typeof actualizarContadorPendientes==='function')Promise.resolve(actualizarContadorPendientes()).catch(function(){});if(typeof estaOperativoOnline==='function'&&estaOperativoOnline()&&typeof programarSincronizacionAutomaticaOffline_==='function')programarSincronizacionAutomaticaOffline_(150);}
+  function deshacer(H,v){quitarBarra();var b=document.createElement('div');b.id='t24cpBarra';var U=v.filter(function(k){return H.some(function(x){return x.nave===k[0]&&x.pasillo===k[1]&&x.posicion===k[2];});});
+    b.innerHTML='<p role="status"><b>Pegado en '+U.length+(U.length===1?' posición':' posiciones')+'</b><span>'+esc(U.map(function(k){return k[2];}).join(', '))+'</span></p><button type="button" class="btn btn-outline-primary">Deshacer</button>';document.body.appendChild(b);
+    var t=setTimeout(function(){if(DES)DES();},12000);DES=function(){clearTimeout(t);DES=null;b.remove();};
+    b.querySelector('button').onclick=async function(){DES();if(dep()!==H[0].deposito)return aviso('Volvé al depósito donde pegaste para deshacerlo');
+      for(var i=0;i<H.length;i++){var x=H[i],q={deposito:x.deposito,nave:x.nave,pasillo:x.pasillo,posicion:x.posicion,codigo:x.codigo,filaFrescura:'',idLocalLayout:x.idLocalLayout,idLineaLayout:x.idLineaLayout,vencimiento:x.vencimiento};
+        try{await window.guardarPendienteLocal('ELIMINAR_POSICION',q);}catch(e){alert('No se pudo deshacer todo: '+(e&&e.message||e));break;}
+        var g=((dbLayout[x.nave]||{})[x.pasillo]||{});if(Array.isArray(g[x.posicion]))g[x.posicion]=g[x.posicion].filter(function(z){return !esMismoItemLayoutCliente_(z,q);});}
+      if(typeof guardarLayoutLocalDeposito==='function')Promise.resolve(guardarLayoutLocalDeposito(dbLayout,H[0].deposito)).catch(function(){});
+      repintar();sincronizar();};}
+  // Dejar apretado, clic derecho, botón y toques
+  var tm=0,x0=0,y0=0;function no(){clearTimeout(tm);tm=0;}
+  function car(e){return e.target&&e.target.closest&&e.target.closest('#contenedor-frescura [data-layout-posicion]');}
+  function abrir(c){no();if(C||Date.now()-ultimo<900||document.querySelector('#t24cpDlg,.modal.show'))return;ultimo=Date.now();try{if(navigator.vibrate)navigator.vibrate(18);}catch(e){}menu(c.dataset.layoutPosicion);}
+  document.addEventListener('pointerdown',function(e){no();var c=car(e);if(!c||e.pointerType==='mouse'||e.target.closest('input,label'))return;x0=e.clientX;y0=e.clientY;tm=setTimeout(function(){abrir(c);},480);},true);
+  document.addEventListener('pointermove',function(e){if(tm&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>12)no();},true);
+  ['pointerup','pointercancel','scroll'].forEach(function(v){document.addEventListener(v,no,{capture:true,passive:true});});
+  document.addEventListener('contextmenu',function(e){var c=car(e);if(!c||e.target.closest('input,label'))return;e.preventDefault();if(!C)abrir(c);},true);
+  document.addEventListener('click',function(e){var c=car(e);if(!c)return;var b=e.target.closest('.t24cp-btn');if(!C&&b){e.preventDefault();e.stopPropagation();ultimo=0;return abrir(c);}
+    if(Date.now()-ultimo<900){e.preventDefault();e.stopPropagation();return;}if(!C)return;e.preventDefault();e.stopPropagation();elegir(c.dataset.layoutPosicion);},true);
+  // si sale del layout, no queda nada copiado
+  setInterval(function(){if(!C)return;var s=document.getElementById('contenedor-frescura');if(C.dep!==dep()||!s||!s.offsetParent)soltar();},1500);
+})();
 </script>
 </div><div id="sec-busqueda-stock" class="seccion"><!-- busqueda-stock: pantalla (estructura visual + código que se ejecuta al abrirla). Origen: Busqueda_Stock -->
 <style>
@@ -15517,6 +15614,9 @@ function t24IEGlobalConfirmar_(dep,confirmaciones){
  cambia=true;
  }
  }
+ db.propias=db.propias||{};
+ Object.keys(db.propias).forEach(k=>{if(Date.now()-Number(db.propias[k].fecha||0)>4*86400000)delete db.propias[k];});
+ db.propias[id]={op:String(r.operacionId),rev:Number(r.revisionViaje)||0,fecha:Date.now()};
  db.confirmaciones[id]={
  operacionId:String(r.operacionId),
  revisionViaje:Number(r.revisionViaje)||0,
@@ -15692,7 +15792,15 @@ function t24IELocalGuardar_(dep,accion,viaje,referencia){
  dep=String(dep||logViajeDepositoActual_()).trim().toUpperCase();accion=String(accion||'EDICION').toUpperCase();
  const copia=viaje?JSON.parse(JSON.stringify(viaje)):null,dt=t24IELocalDt_(copia||referencia),id=String(copia?.viajeId||referencia?.viajeId||'').trim();
  if(!id){if(accion==='ANULAR')movT24AvisoIE_('No se puede anular una DT sin VIAJE_ID exacto.');return false;}
- const db=t24IELocalBase_(dep),ahora=Date.now();
+ const db=t24IELocalBase_(dep),ahora=Date.now(),operacionId='IE_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
+ // 28/12/2026: si la pantalla se abrió antes de que el JSON confirmara el guardado anterior de ESTE equipo, la copia
+ // traía la revisión vieja y se rechazaba como "cambió en otro dispositivo". Solo se actualiza si la copia parte
+ // exactamente de ese guardado propio; si otro equipo la cambió después, se sigue rechazando.
+ if(copia){
+ const propia=db.propias?.[id];
+ if(propia&&copia.opLocal&&copia.opLocal===propia.op&&(Number(copia.revisionViaje||copia.revision)||0)<propia.rev){copia.revisionViaje=propia.rev;copia.revision=propia.rev;}
+ copia.opLocal=operacionId;
+ }
  if(accion!=='ANULAR'&&(db.eventos||[]).some(e=>String(e.viajeId||'')===id&&e.estado==='CONFLICTO')){
  t24IEConflictoOfrecerDescarte_(dep,id);return false;
  }
@@ -15705,7 +15813,6 @@ function t24IELocalGuardar_(dep,accion,viaje,referencia){
  if(dt&&db.eliminadosDt[dt]&&String(db.eliminadosDt[dt].viajeId||'').trim()===id)delete db.eliminadosDt[dt];
  }
  const stock=referencia&&referencia.stock&&['INGRESO','EGRESO','DESPACHO'].includes(accion)?JSON.parse(JSON.stringify(referencia.stock)):null;
- const operacionId='IE_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
 db.eventos.push({operacionId,viajeId:id,accion,fecha:new Date().toISOString(),viaje:copia,referencia:referencia||null,estado:'SOLO_LOCAL',stock,stockEstado:stock?'ESPERANDO_LAYOUT_LOCAL':''});
  try{
  const json=JSON.stringify(db),key='T24_IE_OPERATIVO_V1_'+dep;
@@ -60275,11 +60382,11 @@ function t24MostrarModalSkuNuevos_(){const anterior=document.getElementById("t24
 
 function t24BuscarSimilarSku_(idx,valor){const box=document.getElementById("t24SkuRes_"+idx),q=t24NormSku_(valor);if(!box)return;if(!q){box.innerHTML="";return;}const palabras=q.split(" ").filter(Boolean),r=[];T24_CATALOGO_SIMILARES_.forEach(function(p){if(!palabras.every(function(w){return p._q.indexOf(w)>=0;}))return;let s=0,dc=t24NormSku_(p.descripcion),cc=t24NormSku_(p.codigo);if(cc===q)s+=1000;if(dc===q)s+=900;if(dc.indexOf(q)===0)s+=600;else if(p._q.indexOf(q)>=0)s+=300;if(cc.indexOf(q)===0)s+=250;r.push({p:p,s:s});});r.sort(function(a,b){return b.s-a.s||a.p.descripcion.localeCompare(b.p.descripcion);});box.innerHTML=r.slice(0,8).map(function(o){const p=o.p;return '<button type="button" class="list-group-item list-group-item-action py-2" onclick="t24ElegirSimilarSku_('+idx+',\''+t24EscSku_(p.codigo)+'\')"><div class="fw-bold">'+t24EscSku_(p.codigo)+' · '+t24EscSku_(p.descripcion)+'</div><div class="small text-muted">BPP '+t24EscSku_(p.cantP)+' · '+t24EscSku_(p.inventario||"SIN CATEGORÍA")+(p.vidaUtil!==null&&p.vidaUtil!==undefined?' · Vida útil '+t24EscSku_(p.vidaUtil)+' días':'')+'</div></button>';}).join("")||'<div class="small text-muted p-2">Sin coincidencias.</div>';}
 
-function t24ElegirSimilarSku_(idx,codigo){const item=T24_NUEVOS_MOV_SKU_[idx],p=T24_CATALOGO_SIMILARES_.find(function(x){return String(x.codigo)===String(codigo);});if(!item||!p)return;item.codigoSimilar=p.codigo;item.inventario=String(p.inventario||"");item.cantP=Number(p.cantP)||null;item.apilabilidad=p.apilabilidad===null||p.apilabilidad===undefined?null:Number(p.apilabilidad);const categorias=Array.from(new Set(T24_CATALOGO_SIMILARES_.map(function(x){return String(x.inventario||"").trim();}).filter(Boolean))).sort();const opciones=categorias.map(function(c){return'<option value="'+t24EscSku_(c)+'"'+(c===item.inventario?' selected':'')+'>'+t24EscSku_(c)+'</option>';}).join("");const sel=document.getElementById("t24SkuSel_"+idx),estado=document.getElementById("t24SkuEstado_"+idx),res=document.getElementById("t24SkuRes_"+idx);if(sel)sel.innerHTML='<div class="alert alert-success py-2 mb-2"><b>Similar:</b> '+t24EscSku_(p.codigo)+' · '+t24EscSku_(p.descripcion)+'</div><div class="row g-2"><div class="col-md-6"><label class="form-label small fw-bold mb-1">Categoría</label><select class="form-select form-select-sm" onchange="T24_NUEVOS_MOV_SKU_['+idx+'].inventario=this.value">'+opciones+'</select></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Bultos/pallet</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.cantP===null?"":item.cantP)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].cantP=this.value?Number(this.value):null"></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Apilabilidad</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.apilabilidad===null?"":item.apilabilidad)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].apilabilidad=this.value?Number(this.value):null"></div></div><div class="small text-muted mt-2">Los valores vienen del similar. Modificalos solamente si este SKU cambia físicamente.</div>';if(estado){estado.className="badge bg-success align-self-start";estado.innerText="Listo";}if(res)res.innerHTML="";const btn=document.getElementById("t24BtnCrearSkuNuevos");if(btn)btn.disabled=!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;});}
+function t24ElegirSimilarSku_(idx,codigo){const item=T24_NUEVOS_MOV_SKU_[idx],p=T24_CATALOGO_SIMILARES_.find(function(x){return String(x.codigo)===String(codigo);});if(!item||!p)return;item.codigoSimilar=p.codigo;item.inventario=String(p.inventario||"");item.subCategoria=String(p.subCategoria||"");item.cantP=Number(p.cantP)||null;item.apilabilidad=p.apilabilidad===null||p.apilabilidad===undefined?null:Number(p.apilabilidad);const categorias=Array.from(new Set(T24_CATALOGO_SIMILARES_.map(function(x){return String(x.inventario||"").trim();}).filter(Boolean))).sort();const opciones=categorias.map(function(c){return'<option value="'+t24EscSku_(c)+'"'+(c===item.inventario?' selected':'')+'>'+t24EscSku_(c)+'</option>';}).join("");const sel=document.getElementById("t24SkuSel_"+idx),estado=document.getElementById("t24SkuEstado_"+idx),res=document.getElementById("t24SkuRes_"+idx);if(sel)sel.innerHTML='<div class="alert alert-success py-2 mb-2"><b>Similar:</b> '+t24EscSku_(p.codigo)+' · '+t24EscSku_(p.descripcion)+'</div><div class="row g-2"><div class="col-md-6"><label class="form-label small fw-bold mb-1">Categoría</label><select class="form-select form-select-sm" onchange="T24_NUEVOS_MOV_SKU_['+idx+'].inventario=this.value">'+opciones+'</select></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Bultos/pallet</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.cantP===null?"":item.cantP)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].cantP=this.value?Number(this.value):null"></div><div class="col-md-3"><label class="form-label small fw-bold mb-1">Apilabilidad</label><input type="number" step="any" min="0.0001" class="form-control form-control-sm" value="'+t24EscSku_(item.apilabilidad===null?"":item.apilabilidad)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].apilabilidad=this.value?Number(this.value):null"></div><div class="col-md-6"><label class="form-label small fw-bold mb-1">Subcategoría</label><input class="form-control form-control-sm" list="t24SubcatLista" autocomplete="off" value="'+t24EscSku_(item.subCategoria)+'" oninput="T24_NUEVOS_MOV_SKU_['+idx+'].subCategoria=this.value"><datalist id="t24SubcatLista">'+Array.from(new Set(T24_CATALOGO_SIMILARES_.map(function(x){return String(x.subCategoria||"").trim();}).filter(function(x){return x&&!/\d|vidrio/i.test(x);}))).sort().map(function(x){return'<option value="'+t24EscSku_(x)+'">';}).join("")+'</datalist></div></div><div class="small text-muted mt-2">Los valores vienen del similar. Modificalos solamente si este SKU cambia físicamente.</div>';if(estado){estado.className="badge bg-success align-self-start";estado.innerText="Listo";}if(res)res.innerHTML="";const btn=document.getElementById("t24BtnCrearSkuNuevos");if(btn)btn.disabled=!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;});}
 
 function t24CerrarModalSkuNuevos_(cancelar){const m=document.getElementById("t24ModalSkuNuevos");if(m)m.remove();if(cancelar){const btn=document.getElementById("btnActualizarBaseOperativa"),estado=document.getElementById("estadoActualizacionBase");if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(estado){estado.className="alert alert-secondary small";estado.innerText="Actualización cancelada antes de modificar la base.";}}}
 
-function t24CrearSkuNuevosYContinuar_(){if(!T24_NUEVOS_MOV_SKU_.length||!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;}))return;const invalido=T24_NUEVOS_MOV_SKU_.find(function(x){return!String(x.inventario||"").trim()||!(Number(x.cantP)>0)||!(Number(x.apilabilidad)>0);});if(invalido){alert("⚠️ Revisá el código "+invalido.codigo+". Categoría, Bultos/pallet y Apilabilidad son obligatorios.");return;}const btn=document.getElementById("t24BtnCrearSkuNuevos"),estado=document.getElementById("estadoActualizacionBase");if(btn){btn.disabled=true;btn.innerText="Creando...";}if(estado){estado.className="alert alert-warning small";estado.innerText="Creando/completando "+T24_NUEVOS_MOV_SKU_.length+" SKU...";}google.script.run.withSuccessHandler(function(res){if(!res||res.status!=="OK"){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=res&&res.message?res.message:"No se pudieron crear los productos.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ "+msg);return;}t24CerrarModalSkuNuevos_(false);t24EjecutarActualizacionBaseReal_();}).withFailureHandler(function(err){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=err&&err.message?err.message:err;if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ Error creando SKU: "+msg);}).crearProductosNuevosMovimientosApp(T24_NUEVOS_MOV_SKU_.map(function(x){return{codigo:x.codigo,descripcion:x.descripcion,codigoSimilar:x.codigoSimilar,inventario:x.inventario,cantP:x.cantP,apilabilidad:x.apilabilidad};}));}
+function t24CrearSkuNuevosYContinuar_(){if(!T24_NUEVOS_MOV_SKU_.length||!T24_NUEVOS_MOV_SKU_.every(function(x){return!!x.codigoSimilar;}))return;const invalido=T24_NUEVOS_MOV_SKU_.find(function(x){return!String(x.inventario||"").trim()||!(Number(x.cantP)>0)||!(Number(x.apilabilidad)>0);});if(invalido){alert("⚠️ Revisá el código "+invalido.codigo+". Categoría, Bultos/pallet y Apilabilidad son obligatorios.");return;}const btn=document.getElementById("t24BtnCrearSkuNuevos"),estado=document.getElementById("estadoActualizacionBase");if(btn){btn.disabled=true;btn.innerText="Creando...";}if(estado){estado.className="alert alert-warning small";estado.innerText="Creando/completando "+T24_NUEVOS_MOV_SKU_.length+" SKU...";}google.script.run.withSuccessHandler(function(res){if(!res||res.status!=="OK"){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=res&&res.message?res.message:"No se pudieron crear los productos.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ "+msg);return;}t24CerrarModalSkuNuevos_(false);t24EjecutarActualizacionBaseReal_();}).withFailureHandler(function(err){if(btn){btn.disabled=false;btn.innerText="Crear y continuar";}const msg=err&&err.message?err.message:err;if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ Error creando SKU: "+msg);}).crearProductosNuevosMovimientosApp(T24_NUEVOS_MOV_SKU_.map(function(x){return{codigo:x.codigo,descripcion:x.descripcion,codigoSimilar:x.codigoSimilar,inventario:x.inventario,cantP:x.cantP,apilabilidad:x.apilabilidad,subCategoria:x.subCategoria||""};}));}
 
 function t24EjecutarActualizacionBaseReal_(){const btn=document.getElementById("btnActualizarBaseOperativa"),estado=document.getElementById("estadoActualizacionBase");iniciarVisualActualizacionBase();if(btn){btn.disabled=true;btn.innerText="⏳ Actualizando...";}if(estado){estado.className="alert alert-warning small";estado.innerText="⏳ Revisando maestro e iniciando actualización...";}google.script.run.withSuccessHandler(function(res){console.log("RESPUESTA ACTUALIZAR BASE:",res);detenerVisualActualizacionBase();if(res&&res.status==="NUEVOS_CODIGOS"){t24PrepararNuevosSku_(res);return;}if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(res&&res.status==="OK"){actualizarBarraBase(100,"FINALIZADO",res.message||"Base actualizada correctamente.");if(estado){estado.className="alert alert-success small";estado.innerText="✅ "+(res.message||"Base operativa actualizada correctamente.");}if(typeof t24RefrescarLecturasTrasBaseOperativa_==="function")t24RefrescarLecturasTrasBaseOperativa_();alert("✅ Base operativa actualizada correctamente.");return;}google.script.run.withSuccessHandler(function(est){console.log("ESTADO FINAL CONFIG_APP:",est);const finalizado=est&&est.status==="OK"&&(String(est.estado||"").toUpperCase()==="OK"||String(est.paso||"").toUpperCase()==="FINALIZADO"||Number(est.porcentaje)===100);if(finalizado){actualizarBarraBase(100,"FINALIZADO",est.detalle||"Base operativa actualizada correctamente.");if(estado){estado.className="alert alert-success small";estado.innerText="✅ Base operativa actualizada correctamente.";}if(typeof t24RefrescarLecturasTrasBaseOperativa_==="function")t24RefrescarLecturasTrasBaseOperativa_();alert("✅ Base operativa actualizada correctamente.");return;}const msg=(res&&res.message)||(est&&est.detalle)||"Error sin respuesta.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}alert("❌ "+msg);}).withFailureHandler(function(errEstado){const msg=res&&res.message?res.message:"Error sin respuesta.";if(estado){estado.className="alert alert-danger small";estado.innerText="❌ "+msg;}console.error("ERROR CONSULTANDO ESTADO FINAL:",errEstado);alert("❌ "+msg);}).obtenerEstadoActualizacionApp();}).withFailureHandler(function(err){detenerVisualActualizacionBase();if(btn){btn.disabled=false;btn.innerText="🔄 ACTUALIZAR BASE OPERATIVA";}if(estado){estado.className="alert alert-danger small";estado.innerText="❌ Error: "+(err&&err.message?err.message:err);}alert("❌ Error ejecutando actualización: "+(err&&err.message?err.message:err));}).actualizarBaseOperativaApp();}
 
@@ -61938,10 +62045,24 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function soloAdmin(){try{var u=window.usuarioActivo||{};return typeof usuarioEsAdmin_==='function'&&usuarioEsAdmin_()&&String(u.clave||u.usuario||'').trim().toUpperCase()==='ADMIN';}catch(e){return false;}}
   // Lo que abre la app nueva está en GitHub: web/app/abrir.js
   var GA='T24_ABRIR_NUEVA';
-  function correrTexto(tx,tema){var s=document.createElement('script');s.setAttribute('data-tema',tema);s.textContent=tx;document.head.appendChild(s);s.remove();}
+  // 28/12/2026: si la app se recargó para actualizarse mientras ADMIN estaba en la nueva, se vuelve a abrir la nueva sola.
+  // La marca la pone web/app/abrir.js cada 4 segundos mientras la nueva está abierta; vale 90 segundos y se borra al volver a la clásica.
+  // Si ya se reabrió dos veces en 5 minutos no insiste, así siempre se puede llegar a la clásica.
+  var VOLVER=null,KM='T24_NUEVA_ABIERTA',KV='T24_NUEVA_VUELTAS';
+  function destapar(){var t=document.getElementById('t24NuevaTapa');if(t)t.remove();}
+  try{var mk=JSON.parse(localStorage.getItem(KM)||'null'),us=JSON.parse(localStorage.getItem('T24_USUARIO_ACTIVO')||'null');localStorage.removeItem(KM);
+    var vu=JSON.parse(localStorage.getItem(KV)||'[]').filter(function(t){return Date.now()-t<300000;});
+    if(window.T24Android&&mk&&Date.now()-mk.t<90000&&us&&String(us.clave||us.usuario||'').trim().toUpperCase()==='ADMIN'&&vu.length<2){
+      VOLVER=mk.tema==='claro'?'claro':'oscuro';vu.push(Date.now());localStorage.setItem(KV,JSON.stringify(vu));
+      var ta=document.createElement('div');ta.id='t24NuevaTapa';ta.setAttribute('role','status');ta.textContent='Reiniciando la app…';
+      ta.style.cssText='position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;background:#06120d;color:#f2f9f6;font:600 17px system-ui,sans-serif';
+      document.body.appendChild(ta);setTimeout(function(){VOLVER=null;destapar();},12000);
+    }}catch(e){VOLVER=null;destapar();}
+  function volver(){if(VOLVER&&soloAdmin()&&!volver.ya){volver.ya=1;window.t24AbrirNueva_(VOLVER);}}
+  function correrTexto(tx,tema){var s=document.createElement('script');s.setAttribute('data-tema',tema);if(VOLVER)s.setAttribute('data-auto','1');VOLVER=null;s.textContent=tx;document.head.appendChild(s);s.remove();}
   window.t24AbrirNueva_=function(tema){if(!soloAdmin())return;var base=window.T24_NUEVA_BASE||B,ya=0;
-    function guardado(){if(ya)return;ya=1;var g='';try{g=localStorage.getItem(GA)||'';}catch(e){}if(g)return correrTexto(g,tema);alert('No se pudo abrir la app nueva. Revisá la conexión.');}
-    var t=setTimeout(guardado,4000);
+    function guardado(){if(ya)return;ya=1;var g='';try{g=localStorage.getItem(GA)||'';}catch(e){}if(g)return correrTexto(g,tema);destapar();alert('No se pudo abrir la app nueva. Revisá la conexión.');}
+    if(navigator.onLine===false)return guardado();var t=setTimeout(guardado,2000);
     fetch(base+'abrir.js?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(x){clearTimeout(t);if(x.indexOf('t24NuevaMarco')<0)throw 0;try{localStorage.setItem(GA,x);}catch(e){}if(ya)return;ya=1;correrTexto(x,tema);}).catch(function(){clearTimeout(t);guardado();});};
   // Arriba, pegado al botón de wifi: el mismo lugar que tiene en la app nueva
   function pintar(){
@@ -61956,6 +62077,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function envolver(nombre){var f=window[nombre];if(typeof f!=='function'||f.__t24Nueva)return;var n=function(){var r=f.apply(this,arguments);try{pintar();}catch(e){}return r;};n.__t24Nueva=true;window[nombre]=n;}
   function enganchar(){envolver('aplicarPerfilVisual');envolver('mostrarLogin');try{pintar();}catch(e){}}
   enganchar();document.addEventListener('DOMContentLoaded',enganchar);setTimeout(enganchar,1500);
+  if(VOLVER){if(document.readyState==='complete')volver();else window.addEventListener('load',function(){setTimeout(volver,50);});setTimeout(volver,2500);}
 })();
 </script>
 
@@ -62163,7 +62285,12 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
 
   // ---------------- PASO 1: código + cantidad, con validación de descripción ----------------
   // 22/12/2026: la DT del rotor se controla igual que en la carga de siempre (viajes locales + índice rápido de DT).
+  var SRV={};
   function dtExiste(dt){
+    dt=String(dt||'').replace(/\D/g,'');var l=dtLocal(dt);if(l.length)return l;
+    var s=SRV[(typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'')+'|'+dt];return s&&Date.now()-s.t<60000?[s.x]:[];
+  }
+  function dtLocal(dt){
     dt=String(dt||'').replace(/\D/g,'');if(!dt)return [];
     try{var dep=typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'';var m=new Map();
       if(typeof t24DTEntradasLocales_==='function')t24DTEntradasLocales_(dt,dep).forEach(function(x){m.set(String(x.viajeId),x);});
@@ -62176,9 +62303,45 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     var av=document.getElementById(id);if(!av){av=document.createElement('div');av.id=id;av.style.cssText='font-size:.8rem;font-weight:800;margin-top:4px';input.insertAdjacentElement('afterend',av);}
     av.replaceChildren();if(!lista.length){av.style.display='none';return;}
     av.style.display='';av.style.color='#b3412f';
-    var v=lista[0];av.appendChild(document.createTextNode(lista.length>1?'⚠️ DT DUPLICADA: ya hay '+lista.length+' viajes con esta DT. ':'⚠️ ESTA DT YA ESTÁ CARGADA — '+String(v.tipo||'')+(v.estado?' / '+v.estado:'')+' '));
-    if(lista.length===1&&typeof t24ViajeEditorAbrirViajeId_==='function'){var b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm ms-1';b.textContent='Abrir viaje';
+    var v=lista[0];av.appendChild(document.createTextNode(v.enCurso?'⚠️ ESTA DT LA ESTÁ CARGANDO '+v.enCurso+(v.minutos?' (hace '+v.minutos+' min)':' ahora')+'. No la cargues de nuevo.':v.vieja?'⚠️ ESTA DT YA ESTÁ CARGADA — '+v.tipo+(v.estado?' / '+v.estado:'')+'. Buscala en el histórico.':lista.length>1?'⚠️ DT DUPLICADA: ya hay '+lista.length+' viajes con esta DT. ':'⚠️ ESTA DT YA ESTÁ CARGADA — '+String(v.tipo||'')+(v.estado?' / '+v.estado:'')+' '));
+    if(lista.length===1&&v.viajeId&&typeof t24ViajeEditorAbrirViajeId_==='function'){var b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm ms-1';b.textContent='Abrir viaje';
       b.onclick=function(){var fo=input.closest('.t24dr-fondo,.t24ri-fondo');if(fo)fo.remove();t24ViajeEditorAbrirViajeId_(String(v.viajeId),typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'',true);};av.appendChild(b);}
+  };
+  // 28/12/2026: apenas se deja el campo DT se le pregunta al servidor si está libre (mira también las viejas y las que otro
+  // está cargando ahora) y queda reservada para este equipo; la respuesta llega mientras se cargan los códigos. Al continuar
+  // solo se espera si todavía no contestó. Sin señal o si tarda más de 9 segundos se sigue con el control local de siempre:
+  // al guardar, el servidor vuelve a controlar.
+  var RES={dep:'',dt:'',t:0},PED={k:'',p:null};
+  function depDt(){return typeof t24DTDepositoActual_==='function'?t24DTDepositoActual_():'';}
+  function llamarDt(fn,dep,dt){return new Promise(function(ok,mal){
+    if(navigator.onLine===false||typeof google==='undefined'||!google.script||!google.script.run)return mal(new Error('sin conexión'));
+    google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn]({ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,dt:dt});});}
+  window.t24DtSoltar_=function(){PED={k:'',p:null};var a=RES;if(!a.dt)return;RES={dep:'',dt:'',t:0};if(dtLocal(a.dt).length)return;llamarDt('dtSoltarApp',a.dep,a.dt).catch(function(){});};
+  // Devuelve true si se puede seguir con esa DT. Una sola consulta por DT aunque se pida dos veces.
+  function pedirDt(input,dep,dt){
+    var k=dep+'|'+dt;if(PED.k===k&&PED.p)return PED.p;
+    var p=llamarDt('dtReservarApp',dep,dt).then(function(x){
+      if(!x||x.status!=='OK'){if(PED.k===k)PED={k:'',p:null};return true;}
+      if(x.libre){
+        if(PED.k!==k||!document.contains(input)&&!R.activo&&!window.T24_RI_ACTIVO_){llamarDt('dtSoltarApp',dep,dt).catch(function(){});return true;}
+        if(RES.dt&&RES.dt!==dt){var v=RES;RES={dep:'',dt:'',t:0};if(!dtLocal(v.dt).length)llamarDt('dtSoltarApp',v.dep,v.dt).catch(function(){});}
+        RES={dep:dep,dt:dt,t:Date.now()};if(SRV[k]){delete SRV[k];if(document.contains(input))input.dispatchEvent(new Event('input',{bubbles:true}));}return true;}
+      if(PED.k===k)PED={k:'',p:null};
+      SRV[k]={t:Date.now(),x:x.motivo==='EN_CURSO'?{viajeId:'',enCurso:x.usuario==='ADMIN'?'OSCAR':x.usuario||'OTRO EQUIPO',minutos:x.minutos||0}:{viajeId:'',tipo:x.viaje&&x.viaje.tipo||'',estado:x.viaje&&x.viaje.estado||'',vieja:true}};
+      if(document.contains(input))input.dispatchEvent(new Event('input',{bubbles:true}));
+      // si el otro la suelta, se destraba sola
+      if(x.motivo==='EN_CURSO')setTimeout(function(){if(document.contains(input)&&String(input.value||'').replace(/\D/g,'')===dt&&depDt()===dep)pedirDt(input,dep,dt);},15000);
+      return false;
+    },function(e){console.warn('Reserva de DT:',e&&e.message||e);if(PED.k===k)PED={k:'',p:null};return true;});
+    PED={k:k,p:p};return p;
+  }
+  window.t24DtAdelantar_=function(input){var dt=String(input&&input.value||'').replace(/\D/g,''),dep=depDt();if(!dt||(RES.dt===dt&&RES.dep===dep)||dtLocal(dt).length)return;pedirDt(input,dep,dt);};
+  window.t24DtReservar_=function(input,boton){
+    var dt=String(input&&input.value||'').replace(/\D/g,''),dep=depDt();
+    if(!dt||(RES.dt===dt&&RES.dep===dep&&Date.now()-RES.t<1200000))return Promise.resolve(true);
+    var txt=boton.textContent;boton.disabled=true;boton.textContent='Verificando DT…';input.readOnly=true;
+    return Promise.race([pedirDt(input,dep,dt),new Promise(function(ok){setTimeout(function(){ok(true);},9000);})]).then(function(ok){
+      boton.textContent=txt;input.readOnly=false;if(ok)boton.disabled=false;else input.focus();return ok&&document.contains(input);});
   };
   function abrirPaso1(){
     // 22/12/2026: abrir desde el botón empieza limpio (no trae la DT ni los códigos del despacho anterior). "Volver al paso 1" sí conserva.
@@ -62200,13 +62363,14 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     if(edita)f.querySelector('#t24drSeguir').textContent='Guardar los cambios ›';
     f.querySelector('#t24drMas').onclick=function(){fila();};
     f.querySelector('#t24drDt').addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'');validar();});
+    f.querySelector('#t24drDt').addEventListener('change',function(){window.t24DtAdelantar_(this);});
     f.querySelector('#t24drDt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drPat').focus();}});
     f.querySelector('#t24drPat').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('#t24drNCods').focus();}});
     var nIn=f.querySelector('#t24drNCods');
     nIn.addEventListener('input',function(){this.value=String(this.value||'').replace(/\D/g,'').slice(0,2);ajustarFilas(Number(this.value)||0);});
     nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var c=document.querySelector('#t24drLista .t24dr-cod');if(c)c.focus();}});
-    f.querySelector('#t24drCancelar').onclick=cerrarPaso1;
-    f.querySelector('#t24drSeguir').onclick=continuar;
+    f.querySelector('#t24drCancelar').onclick=function(){cerrarPaso1();if(!edita)window.t24DtSoltar_();};
+    f.querySelector('#t24drSeguir').onclick=function(){var b=this;window.t24DtReservar_(document.getElementById('t24drDt'),b).then(function(ok){if(ok)continuar();});};
     (R.pedido.length&&R.volver?R.pedido:[{}]).forEach(function(p){fila(p);});
     if(edita){R.nCods='';nIn.value='';}
     R.volver=false;validar();
@@ -62418,7 +62582,7 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
     document.body.appendChild(f);
     f.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){f.remove();var id=b.dataset.b;if(!id)return;var o=document.getElementById(id);if(o)o.click();};});
   }
-  function salir(){var m=modulo();R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.pat='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
+  function salir(){var m=modulo();var dtFin=R.dt;setTimeout(function(){if(RES.dt&&RES.dt===String(dtFin||'').replace(/\D/g,''))window.t24DtSoltar_();},1500);R.activo=false;R.pedido=[];R.prev={};R.todoOk=false;if(R.giroPend){clearTimeout(R.giroPend);R.giroPend=null;}var fin=document.getElementById('t24drFin');if(fin)fin.remove();R.dt='';R.pat='';R.nCods='';R.volver=false;if(m)m.classList.remove('t24dr-on');var r=document.getElementById('t24drRotor');if(r)r.remove();tarjetas().forEach(function(t){t.classList.remove('t24dr-activo','ok','falta','error');var f=t.querySelector('.t24dr-franja');if(f)f.remove();});}
   setInterval(function(){if(R.activo)refrescar(false,0);},700);
   window.addEventListener('resize',function(){if(R.activo)refrescar(false,0);});
   document.addEventListener('hidden.bs.modal',function(e){if(e.target&&e.target.id==='modalSugerirDespachoLog'&&R.activo)salir();},true);
@@ -62598,7 +62762,9 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
     f.addEventListener('click',function(e){if(e.target===f)f.remove();});
     f.querySelector('#t24fiSi').onclick=function(){
       var g=function(i){var x=String(f.querySelector(i).value||'').trim().toUpperCase();return x||FALTA;};
-      var nuevo=Object.assign({},v,{patente:g('#t24fiPat'),ol:g('#t24fiOl'),origenDestino:g('#t24fiOri'),ultimaActualizacion:new Date().toLocaleString('es-AR')});
+      // 28/12/2026: se parte del viaje como está AHORA (pudo confirmarse mientras se escribía), no de cuando se abrió el cartel
+      var act=null;try{act=t24IELocalDetalle_(d,id);}catch(e){}
+      var nuevo=Object.assign({},act||v,{patente:g('#t24fiPat'),ol:g('#t24fiOl'),origenDestino:g('#t24fiOri'),ultimaActualizacion:new Date().toLocaleString('es-AR')});
       if(typeof t24IELocalGuardar_!=='function'||!t24IELocalGuardar_(d,'CORRECCION_DATOS',nuevo))return;
       f.remove();try{if(typeof logViajesRefrescarAbiertos_==='function')logViajesRefrescarAbiertos_();}catch(e){}
       setTimeout(marcar,200);
@@ -62641,6 +62807,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
   function intento(e){
     var v=e&&e.viaje||{},por={},filas=[];
     ['lineas','filas','items','plan','detalle'].forEach(function(k){if(Array.isArray(v[k]))filas=filas.concat(v[k]);});
+    if(!filas.length&&Array.isArray(v.rows))filas=v.rows;
     filas.forEach(function(x){if(!x||typeof x!=='object')return;var d=Array.isArray(x.datos)?x.datos:null;
       var c=String(x.codigo||(d&&d[10])||'').trim();if(!c)return;var p=Number(x.pallets||x.cantPallets||(d&&d[13]))||0,b=Number(x.totalBultos||x.bultos||(d&&d[15]))||0;
       var g=por[c]||(por[c]={p:0,b:0});g.p+=p;g.b+=b;});
@@ -62650,6 +62817,24 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
   }
   function dispositivo(){var u=navigator.userAgent||'';return /Android/i.test(u)?'Android':/iPhone|iPad/i.test(u)?'iPhone':/Windows/i.test(u)?'PC Windows':/Mac/i.test(u)?'Mac':'otro';}
   function correr(fn,req){return new Promise(function(ok,mal){if(typeof google==='undefined'||!google.script||!google.script.run){mal(new Error('sin conexión'));return;}google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](req);});}
+  // 28/12/2026: un guardado que el servidor no aceptó se avisa acá mismo, con lo que había cargado, hasta que lo cierren.
+  function avisarRechazo(regs){
+    if(!regs.length)return;
+    var c=document.getElementById('t24RechazoAviso');
+    if(!c){c=document.createElement('div');c.id='t24RechazoAviso';c.setAttribute('role','alert');
+      c.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;z-index:2200;background:#fff;color:#14241f;border:2px solid #d62f3d;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:14px 16px;max-height:60vh;overflow:auto;font-size:.9rem';
+      var h=document.createElement('div');h.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800;color:#b3202d;font-size:1rem';h.textContent='⚠️ No se guardó';
+      var b=document.createElement('button');b.type='button';b.textContent='Entendido';b.style.cssText='border:0;border-radius:9px;padding:9px 14px;background:#d62f3d;color:#fff;font-weight:800';b.onclick=function(){c.remove();};h.appendChild(b);c.appendChild(h);document.body.appendChild(c);}
+    var A={INGRESO:'el ingreso',EGRESO:'el egreso',DESPACHO:'el despacho',CONTROL:'el control',CIERRE:'el cierre',EDICION:'la edición',CORRECCION_DATOS:'la info completada',REAPERTURA:'la reapertura'};
+    regs.forEach(function(x){var d=document.createElement('div');d.style.cssText='border-top:1px solid #e3ebf0;margin-top:10px;padding-top:8px';
+      var q=document.createElement('b');q.textContent='DT '+(x.dt||'-')+' · '+(A[x.accion]||x.accion);d.appendChild(q);
+      var m=/pertenece a otro/i.test(x.motivo)?'Esa DT ya estaba cargada en otro viaje. Buscala en el histórico.':/cambi[oó] en otro/i.test(x.motivo)?'Otro equipo cambió este viaje antes. Volvé a abrirlo y cargá de nuevo lo último.':x.motivo;
+      var p=document.createElement('div');p.textContent=m;d.appendChild(p);
+      var i=document.createElement('div');i.style.cssText='font-size:.8rem;color:#5f7284';i.textContent='Lo que habías cargado: '+x.intento;d.appendChild(i);c.appendChild(d);});
+  }
+  // Apenas el servidor rechaza algo se registra y se avisa (antes se esperaba hasta un minuto y medio).
+  function envolverConfirmar(){var o=window.t24IEGlobalConfirmar_;if(typeof o!=='function'||o.__t24rech)return;
+    var w=function(dep,conf){var r=o.apply(this,arguments);if(Array.isArray(conf)&&conf.some(function(x){return String(x&&x.estado||'').toUpperCase()==='CONFLICTO';}))setTimeout(registrar,800);return r;};w.__t24rech=true;window.t24IEGlobalConfirmar_=w;}
   var enCurso=false;
   async function registrar(){
     if(enCurso)return;enCurso=true;
@@ -62664,6 +62849,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
         var regs=conf.map(function(e){return {operacionId:String(e.operacionId||((e.viajeId||'')+'|'+(e.fecha||''))),viajeId:String(e.viajeId||''),dt:String(e.viaje&&e.viaje.dt||e.referencia&&e.referencia.cabecera&&e.referencia.cabecera.dt||''),accion:String(e.accion||''),fechaIntento:String(e.fecha||''),motivo:String(e.detalle||'El viaje cambió en otro dispositivo; no se sobrescribió'),intento:intento(e),usuario:String(u.nombre||u.usuario||u.clave||''),dispositivo:dispositivo()};});
         var r=await correr('t24IncidenciaRegistrarApp',{ctx:typeof t24ContextoSesionDispositivo_==='function'?t24ContextoSesionDispositivo_():null,deposito:dep,registros:regs});
         if(!r||r.status!=='OK'||!Array.isArray(r.ids))continue;
+        avisarRechazo(regs.filter(function(x){return r.ids.indexOf(x.operacionId)>=0;}));
         var ok={};r.ids.forEach(function(x){ok[x]=true;});
         // releer por si cambió mientras se enviaba
         try{db=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
@@ -62680,7 +62866,7 @@ html[data-t24-tema="oscura"] .t24fi-caja{background:#101d2e;color:#eef4fa;border
     }catch(e){console.warn('T24 incidencias historial:',e);}
     finally{enCurso=false;}
   }
-  function iniciar(){envolverLista();try{var d=typeof logViajeDepositoActual_==='function'?logViajeDepositoActual_():'';if(d&&typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(d);}catch(e){}}
+  function iniciar(){envolverLista();envolverConfirmar();try{var d=typeof logViajeDepositoActual_==='function'?logViajeDepositoActual_():'';if(d&&typeof t24IEIncidenciasVisuales_==='function')t24IEIncidenciasVisuales_(d);}catch(e){}}
   iniciar();document.addEventListener('DOMContentLoaded',iniciar);setTimeout(iniciar,2000);
   setTimeout(registrar,8000);setInterval(registrar,90000);window.addEventListener('online',function(){setTimeout(registrar,3000);});
   window.t24IncidenciasRegistrarAhora_=registrar;
@@ -62768,6 +62954,8 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
       '<div style="font-size:.74rem;opacity:.75">Vencimiento con 2 dígitos: 150626 → 15/06/26. Mismo código con otro vencimiento: "+ vto". Otro producto: "+ código". OL y origen se completan después.</div>'+
       '</div><div class="t24ri-pie"><span class="t24ri-res"></span><span style="display:flex;gap:8px"><button type="button" class="sec" id="t24riNo">Cancelar</button><button type="button" class="pri" id="t24riSeguir" disabled>Seguir →</button></span></div></div>';
     document.body.appendChild(f);
+    window.T24_RI_ACTIVO_=true;
+    f.querySelector('#t24riDt').addEventListener('change',function(){if(window.t24DtAdelantar_)t24DtAdelantar_(this);});
     var lista=f.querySelector('.t24ri-lista');grupo(lista);f.querySelector('#t24riDt').focus();
     f.addEventListener('input',function(e){var t=e.target;if(t.id==='t24riDt'||t.classList.contains('cod'))t.value=String(t.value||'').replace(/\D/g,'');if(t.classList.contains('vto'))fmtVto(t);if(t.classList.contains('cant'))t.value=String(t.value||'').replace(/[^\d.,]/g,'');validar(f);});
     f.querySelector('#t24riUni').onchange=function(){R.unidad=this.value;validar(f);};
@@ -62776,7 +62964,10 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
       else if(t.classList.contains('masVto')){var ls=t.parentNode.querySelector('.lins');ls.insertAdjacentHTML('beforeend',linHtml());ls.lastElementChild.querySelector('.cant').focus();validar(f);}
       else if(t.classList.contains('quitarLin')){var ls2=t.closest('.lins');if(ls2.children.length>1)t.closest('.t24ri-lin').remove();validar(f);}
       else if(t.classList.contains('quitarGrupo')){if(lista.children.length>1)t.closest('.t24ri-grupo').remove();validar(f);}
-      else if(t.id==='t24riNo'||t===f)f.remove();
+      else if(t.id==='t24riNo'||t===f){window.T24_RI_ACTIVO_=false;f.remove();if(window.t24DtSoltar_)t24DtSoltar_();}
+      else if(t.id==='t24riSeguir'&&!t.disabled&&window.t24DtReservar_&&!t.dataset.dtOk){
+        t24DtReservar_(f.querySelector('#t24riDt'),t).then(function(ok){if(!ok||!document.contains(t))return;t.dataset.dtOk='1';t.click();delete t.dataset.dtOk;});
+      }
       else if(t.id==='t24riSeguir'&&!t.disabled){
         R.dt=String(f.querySelector('#t24riDt').value||'').trim();R.pat=String(f.querySelector('#t24riPat').value||'').trim().toUpperCase();R.unidad=f.querySelector('#t24riUni').value;R.grupos=[];
         f.querySelectorAll('.t24ri-grupo').forEach(function(g){var c=String(g.querySelector('.cod').value||'').trim();g.querySelectorAll('.t24ri-lin').forEach(function(l){R.grupos.push({codigo:c,cant:Number(String(l.querySelector('.cant').value||'').replace(',','.'))||0,vto:l.querySelector('.vto').value});});});
@@ -62788,6 +62979,9 @@ html[data-t24-tema="oscura"] .t24ri-caja{background:#101d2e;color:#eef4fa;border
   async function cargarEnPrecarga(){
     try{if(String((document.getElementById('cmbTipoMov')||{}).value||'')!=='INGRESO'&&typeof seleccionarTipoMovimientoLogistica_==='function')seleccionarTipoMovimientoLogistica_('INGRESO');}catch(e){}
     try{await movAbrirModalIngreso_('PRECARGA');}catch(e){}
+    // Si cierra la precarga sin guardar, la DT vuelve a quedar libre (si la guardó, ya figura en los viajes y no se toca).
+    var cer=window.movCerrarModalIngreso_;
+    if(typeof cer==='function'&&!cer.__t24dt){var w=function(){var s=cer.apply(this,arguments);if(window.t24DtSoltar_)setTimeout(window.t24DtSoltar_,1500);return s;};w.__t24dt=true;window.movCerrarModalIngreso_=w;}
     var form=document.getElementById('movFormularioOperacionLog');if(!form||form.dataset.modoIngreso!=='PRECARGA')return;
     poner(document.getElementById('txtDt'),R.dt);
     poner(document.getElementById('txtPatente'),R.pat||'');
