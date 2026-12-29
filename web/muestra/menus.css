@@ -178,3 +178,5 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 @media(min-width:901px){#wli header>.gru.uno{flex:1 1 460px}.gru.uno button{flex-wrap:nowrap}.gru.uno .grd{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gru.uno strong{white-space:nowrap}}
 .fbs{grid-column:1/-1;border:1px solid var(--r);border-radius:14px;max-height:300px;overflow:auto}.fbs[hidden]{display:none}.fbs button{display:block;width:100%;min-height:52px;padding:9px 14px;border:0;border-bottom:1px solid var(--r);background:none;color:var(--t);font:inherit;text-align:left;cursor:pointer}.fbs button:last-child{border-bottom:0}.fbs b{display:block;font-size:15px}.fbs small{color:var(--s);font-size:13px}.fbs .nota{padding:10px 14px;margin:0}
 .desl .luz::before{visibility:hidden}.desl .est,.desl .luz::before{animation-play-state:paused}
+
+.gru.uno{min-width:0}.gru.uno button{min-width:0}.gru.uno .grd{min-width:0}@media(max-width:900px){.gru.uno .grd{overflow-wrap:anywhere}}.bqp header>div,.bqp header>:first-child{min-width:0}.bqp header b{overflow-wrap:anywhere}
