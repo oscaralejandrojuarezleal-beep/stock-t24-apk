@@ -19,6 +19,20 @@ function manejarBuscadorGlobal(valor) {
   }, 90);
 }
 
+// 29/12/2026: Enter busca enseguida, cierra las sugerencias y el teclado, y deja el resultado a la vista.
+document.addEventListener("keydown", function(e) {
+  if (e.key !== "Enter" || e.isComposing || !e.target || e.target.id !== "txtBuscadorGlobal") return;
+  e.preventDefault();
+  const texto = String(e.target.value || "").trim();
+  if (!texto) return;
+  clearTimeout(temporizadorBuscadorGlobalFrescura_);
+  ocultarSugerenciasBuscadorGlobal_();
+  filtrarDepocitoGlobal(texto);
+  e.target.blur();
+  const zona = document.getElementById("contenedor-frescura");
+  if (zona && zona.getBoundingClientRect().top > window.innerHeight * 0.5) zona.scrollIntoView({ block: "start", behavior: "smooth" });
+});
+
 function mostrarSugerenciasBuscadorGlobal_(criterio) {
   const caja = document.getElementById("sugerenciasBuscadorGlobal");
   if (!caja) return;
