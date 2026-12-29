@@ -422,3 +422,80 @@ if(!vpsDt_(g('dt')))continue;
 out.push([String(g('dt')),String(g('ol')),String(g('cod')),String(g('des')),String(fe||''),g('pal'),String(g('almO')).trim(),String(g('almD')).trim(),String(g('st')),String(g('dO')),String(g('cli'))]);}
 return out;
 }
+// Hojas impresas, iguales a las de la clásica: despachos-guardar-imprimir-whatsapp.html e ingreso-manual-y-precarga.html
+function diConstruirHtmlImpresion_(cambios,cab){
+  const accion="RETIRAR";
+  const tituloHoja=window.DI_AGREGAR_VIAJE_
+    ?"FALTANTE PARA COMPLETAR LA CARGA · DT "+String(window.DI_AGREGAR_VIAJE_.dt||"")+" · "+String(window.DI_AGREGAR_VIAJE_.patente||"")
+    :"PREPARACIÓN DE DESPACHO · A CONTROLAR";
+
+  // Datos de transporte arriba, para registro.
+  let datos="<table class='transporte'><tr>"+
+    "<td><b>DT:</b> "+esH(cab.dt||"-")+"</td>"+
+    "<td><b>Patente:</b> "+esH(cab.patente||"-")+"</td>"+
+    "<td><b>OL:</b> "+esH(cab.ol||"-")+"</td>"+
+    "</tr><tr>"+
+    "<td colspan='2'><b>Cliente / destino:</b> "+esH(cab.origenDestino||"-")+"</td>"+
+    "<td><b>Fecha:</b> "+esH(new Date().toLocaleString("es-AR"))+"</td>"+
+    "</tr></table>";
+
+  let contenido="",numero=0;
+  diAgruparPorSector_(cambios).forEach(function(sec){
+    if(sec.sector.titulo)contenido+="<h2 class='sector'>🚪 "+esH(sec.sector.titulo)+"</h2>";
+    sec.codigos.forEach(function(grupo){
+      numero++;
+      let filas="";
+      const conLote=grupo.posiciones.some(function(p){return !!p.lote;});
+      grupo.posiciones.forEach(function(pos){
+        filas+="<tr>"+
+          "<td class='check'>☐</td>"+
+          "<td>"+esH(pos.nave)+"</td>"+
+          "<td>"+esH(pos.pasillo)+"</td>"+
+          "<td>"+esH(pos.posicion)+"</td>"+
+          "<td>"+esH(pos.vencimiento)+"</td>"+
+          (conLote?"<td><b>"+esH(pos.lote||"-")+"</b></td>":"")+
+          "<td class='cantidad'>"+esH(diCantidadTexto_(pos.movimiento,grupo.bpp))+"</td>"+
+        "</tr>";
+      });
+      contenido+="<section class='producto'>"+
+        "<h3>"+numero+". "+esH(grupo.codigo)+" — "+esH(grupo.descripcion)+"</h3>"+
+        "<table><thead><tr><th>OK</th><th>Nave</th><th>Pasillo</th><th>Posición</th><th>Vencimiento</th>"+(conLote?"<th>Lote</th>":"")+"<th>"+accion+"</th></tr></thead>"+
+        "<tbody>"+filas+"</tbody></table>"+
+      "</section>";
+    });
+  });
+
+  // Resumen final: total por nave.
+  const resumen=diResumenNaves_(cambios);
+  const codigos={};(cambios||[]).forEach(function(c){if(c&&c.codigo&&diMovimientoCambio_(c)>0)codigos[String(c.codigo).trim()]=true;});
+  let res="<section class='resumen'><h2>Resumen</h2><table><tbody>";
+  resumen.forEach(function(r){res+="<tr><td>Total pallets nave "+esH(r.nave)+"</td><td class='cantidad'>"+esH(diResumenNaveTexto_(r))+"</td></tr>";});
+  res+="<tr><td>Total códigos</td><td class='cantidad'>"+Object.keys(codigos).length+"</td></tr></tbody></table></section>";
+
+  return(
+    "<!DOCTYPE html><html><head><meta charset='UTF-8'>"+
+    "<title>"+esH(tituloHoja)+"</title>"+
+    "<style>"+
+      "@page{size:A4;margin:15mm;}"+
+      "body{font-family:Arial,sans-serif;color:#111;font-size:13px;}"+
+      "h1{margin:0 0 8px;font-size:24px;}"+
+      ".datos{margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid #111;}"+
+      ".transporte td{border:1px solid #333;padding:6px 8px;font-size:14px;}"+
+      ".sector{font-size:19px;margin:22px 0 10px;padding:6px 10px;background:#111;color:#fff;page-break-after:avoid;}"+
+      ".producto{margin-bottom:24px;page-break-inside:avoid;}"+
+      "h3{font-size:16px;margin-bottom:8px;}"+
+      "table{width:100%;border-collapse:collapse;}"+
+      "th,td{border:1px solid #333;padding:8px;text-align:left;}"+
+      "th{background:#eee;}"+
+      ".check{font-size:20px;text-align:center;width:38px;}"+
+      ".cantidad{font-weight:bold;}"+
+      ".resumen{margin-top:26px;page-break-inside:avoid;}"+
+      ".resumen h2{font-size:18px;margin-bottom:8px;}"+
+    "</style></head><body>"+
+      "<div class='datos'><h1>🚚 "+esH(tituloHoja)+"</h1>"+datos+"</div>"+
+      contenido+res+
+    "</body></html>"
+  );
+}
+function movIngresoDetalleConfirmado_(cabecera,planes){const filas=[];(Array.isArray(planes)?planes:[]).forEach(function(plan){(Array.isArray(plan.pasos)?plan.pasos:[]).forEach(function(paso){filas.push({codigo:String(plan.codigo||''),descripcion:String(plan.descripcion||''),vencimiento:String(paso.vencimiento||plan.vencimiento||''),ubicacion:'N'+String(paso.nave||'-')+' · P'+String(paso.pasillo||'-')+' · '+String(paso.posicion||'-'),pallets:Number(paso.pallets)||0,bultos:Number(paso.bultos)||0,bloqueado:String(paso.bloqueado||'').toUpperCase()==='SI'});});});return filas;}
+function movIngresoHtmlConfirmado_(cabecera,planes){const cab=cabecera||{},filas=movIngresoDetalleConfirmado_(cab,planes);const esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};const rows=filas.map(function(f){return '<tr><td>☐</td><td>'+esc(f.codigo)+'</td><td>'+esc(f.descripcion)+'</td><td>'+esc(f.vencimiento)+'</td><td>'+esc(f.ubicacion)+'</td><td>'+esc(f.pallets+' pl + '+f.bultos+' b')+'</td><td>'+esc(f.bloqueado?'ROTURA BLOQUEADA EN PRI':'APTO')+'</td></tr>';}).join('');return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ingreso registrado · '+esc(cab.dt)+'</title><style>body{font:13px Arial;padding:20px;color:#111}h1{font-size:23px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:7px;text-align:left}th{background:#eee}@media print{body{padding:0}}</style></head><body><h1>INGRESO REGISTRADO · '+esc(cab.estadoViaje==='ABIERTO'?'VIAJE ABIERTO':'VIAJE CERRADO')+'</h1><p>DT '+esc(cab.dt)+' · Patente '+esc(cab.patente)+' · OL '+esc(cab.ol)+' · Viaje '+esc(cab.viajeId)+'</p><table><thead><tr><th>OK</th><th>SKU</th><th>Descripción</th><th>VTO</th><th>Ubicación</th><th>Cantidad</th><th>Estado</th></tr></thead><tbody>'+rows+'</tbody></table></body></html>';}
