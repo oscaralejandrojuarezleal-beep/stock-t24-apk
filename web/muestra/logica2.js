@@ -15,7 +15,11 @@ function movRapidoEsVacia_(nave,pasillo,posicion){if(typeof dbLayout==="undefine
 // ingreso-precarga-rapida.html
 function movRapidoReconstruirVacias_(dep){dep=movRapidoDep_(dep);const catalogo=movRapidoCatalogo_(dep);const vacias=[];if(!catalogo||!Array.isArray(catalogo.naves)){MOV_RAPIDO_VACIAS_[dep]=vacias;return vacias;}catalogo.naves.forEach(function(nave){(nave.pasillos||[]).forEach(function(pasillo){(pasillo.posiciones||[]).forEach(function(posicion){if(movRapidoEsVacia_(nave.nave,pasillo.pasillo,posicion.posicion)){vacias.push(Object.assign({nave:nave.nave,pasillo:pasillo.pasillo},posicion));}});});});MOV_RAPIDO_VACIAS_[dep]=vacias;return vacias;}
 // ingreso-precarga-rapida.html
-function movRapidoCapacidad_(dep,posicion,apilabilidad){const meta=movRapidoMetaLocal_(dep);const capacidad=meta&&meta.capacidades?meta.capacidades[String(posicion.nave||"").toUpperCase()+"|"+String(posicion.pasillo||"").toUpperCase()]:null;if(!capacidad){return null;}if(String(posicion.tipo||"").toUpperCase()==="RACK"||String(capacidad.tipo||"").toUpperCase()==="RACK"){return{tipo:"RACK",lado:1,baja:1,alta:1,pareja:2};}const base=Number(capacidad.capacidadPiso)||0;const apila=Number(apilabilidad)||0;if(base<=0||apila<=0){return null;}if(Math.abs(apila-2.5)<0.001){const baja=base*2;const alta=base*3-(movRapidoDep_(dep)==="CAMPANA"?1:0);return{tipo:"DOS_Y_MEDIO",lado:alta,baja:baja,alta:alta,pareja:baja+alta};}const lado=Math.floor(base*apila);return{tipo:"NORMAL",lado:lado,baja:lado,alta:lado,pareja:lado*2};}
+// 30/12/2026: cuánto entra en una estiba. "piramidal" y el piso propio de cada posición son datos del Layout, no reglas del depósito.
+function movEstibaCap_(base,apila,piramidal){base=Number(base)||0;apila=Number(apila)||0;if(base<=0||apila<=0)return null;const menos=piramidal?1:0;if(Math.abs(apila-2.5)<0.001){const baja=base*2,alta=base*3-menos;return{tipo:"DOS_Y_MEDIO",lado:alta,baja:baja,alta:alta,pareja:baja+alta};}const lado=Math.max(0,Math.floor(base*apila+0.000001)-(Math.abs(apila-3)<0.001?menos:0));return{tipo:"NORMAL",lado:lado,baja:lado,alta:lado,pareja:lado*2};}
+// Cuántos pallets del producto entran en una posición, según lo que tenga la de al lado. A 2,5 la media altura de arriba apoya en las dos: recién se usa cuando la otra llegó a 2.
+function movEstibaEntran_(cap,par){if(!cap)return null;if(cap.tipo!=="DOS_Y_MEDIO")return cap.lado;if(!par||par.otro||par.q<cap.baja-0.000001)return cap.baja;return Math.max(cap.baja,Math.floor(cap.pareja-par.q+0.000001));}
+function movRapidoCapacidad_(dep,posicion,apilabilidad){const meta=movRapidoMetaLocal_(dep);const N=v=>String(v||"").trim().toUpperCase(),kp=N(posicion.nave)+"|"+N(posicion.pasillo);const capacidad=meta&&meta.capacidades?meta.capacidades[kp]:null;if(!capacidad){return null;}if(N(posicion.tipo)==="RACK"||N(capacidad.tipo)==="RACK"){return{tipo:"RACK",lado:1,baja:1,alta:1,pareja:2};}const propia=meta.pisoPos&&posicion.posicion!==undefined?meta.pisoPos[kp+"|"+N(posicion.posicion)]:undefined;return movEstibaCap_(propia===undefined?capacidad.capacidadPiso:propia,apilabilidad,meta.piramidal===true);}
 // ingreso-precarga-rapida.html
 function movRapidoAlternativasLocales_(dep,disponibles,bpp,apilabilidad){
 const opciones=[];
@@ -26,7 +30,7 @@ const cap=movRapidoCapacidad_(dep,posiciones[0],apilabilidad);
 if(!cap)return;
 const doble=posiciones.length===2&&posiciones.every(p=>p.esDoble===true);
 if(posiciones.length===2&&!doble)return;
-const limites=cap.tipo==='DOS_Y_MEDIO'?(doble?[cap.alta,cap.baja]:[cap.baja]):posiciones.map(()=>cap.lado);
+const limites=cap.tipo==='DOS_Y_MEDIO'?(doble?[cap.baja,cap.alta]:[cap.baja]):posiciones.map(()=>cap.lado);
 const pasosMaximos=posiciones.map((p,i)=>({accion:'GUARDAR',nave:p.nave,pasillo:p.pasillo,posicion:p.posicion,clave:p.clave,estibaId:p.estibaId||grupo.estibaId,lado:p.lado||'',pareja:p.pareja||'',tipoUnidad:doble?'DOBLE':'INDIVIDUAL',total:Math.max(0,Math.floor((Number(limites[i])||0)*bpp))}));
 const disponible=pasosMaximos.reduce((t,p)=>t+p.total,0);
 if(disponible<=0)return;
