@@ -184,3 +184,11 @@ body,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .pbn{display:grid;gap:10px;margin:0 0 14px}.pbn .acs{margin:0}
 .bie .bus2{margin:0}.bip{margin-top:18px}.bip h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 8px}.bip h3 small{color:var(--s);font-weight:500;font-size:14px}.bis{display:grid;gap:4px 28px;margin-bottom:6px}.bis p{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px}.bis b{min-width:112px}.bip .az,.bil i.az{color:var(--x9accff,#9accff)}.bip .me,.bil i.me{color:var(--m)}.bil i{font-style:normal;font-weight:700}.bil small{font-size:13.5px}.bip .acs{margin-top:12px}@media(max-width:700px){.bis b{flex:1 1 100%}}@media(min-width:1000px){.bis{grid-template-columns:auto auto;justify-content:start}}
 .bie .bil p{display:flex;justify-content:space-between;gap:14px;align-items:baseline}.bie .bil p b{white-space:nowrap}
+/* Falta info: violeta como en la clásica. El cartel va lleno, con letra blanca (contraste 5,4) en oscura y en clara */
+.es2.falp,[data-tema=claro] .es2.falp{background:#7a4fd6;border-color:#7a4fd6;color:#fff;font-size:13.5px;font-weight:750;padding:5px 12px;border-radius:12px;white-space:normal;line-height:1.3;text-align:left}
+.fm.falr{background:rgba(155,123,234,.17);box-shadow:inset 5px 0 0 #9b7bea;border-radius:12px;padding-left:16px;padding-right:12px;grid-template-columns:minmax(0,1fr);margin:6px 0}
+.fm.falr .fv{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 12px;text-align:left}
+tr.falr>td{background:rgba(155,123,234,.17)}tr.falr>td:first-child{box-shadow:inset 5px 0 0 #9b7bea}
+[data-tema=claro] .fm.falr,[data-tema=claro] tr.falr>td{background:rgba(155,123,234,.14)}
+.pon4{display:grid;gap:8px;margin-top:18px;padding:14px;border:1px solid var(--r);border-radius:14px;font-weight:700;max-width:420px}.pon4.fal{border-color:var(--am)}
+.pon4 select{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--r);background:var(--x0b1c17);color:var(--t);font:inherit;font-size:16px}
