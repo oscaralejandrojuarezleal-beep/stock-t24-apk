@@ -38,7 +38,7 @@ const soloDatos=(modoOperacion==='MANUAL'||modoOperacion==='EGRESO_MANUAL')&&!(t
 const mueveStock=!soloDatos;
  const activo=document.getElementById('txtViajeIdLog'),idAnterior=String(activo?.value||'').trim();
  if(idAnterior&&activo.dataset.deposito&&String(activo.dataset.deposito).toUpperCase()!==d)return movT24AvisoIE_('Este viaje pertenece al depósito '+activo.dataset.deposito);
- const bloques=Array.from(document.querySelectorAll('#contenedorGridItems .card-item-logistica')),items=[],alertas=[],carteles=[];
+ const bloques=Array.from(document.querySelectorAll('#contenedorGridItems .card-item-logistica')),items=[],alertas=[],carteles=[],pasadas=[];
  for(let i=0;i<bloques.length;i++){
  const f=bloques[i],q=s=>String(f.querySelector(s)?.value||'').trim(),num=s=>normalizarNumeroMovimiento_(q(s));
  const codigo=q('.txtLogCodigoItem'),vto=q('.txtLogVtoItem'),pallets=num('.txtLogPalletsItem'),bultos=num('.txtLogBultosItem');
@@ -61,7 +61,7 @@ const mueveStock=!soloDatos;
  const chep=tipo==='INGRESO'&&f.querySelector('.chkLogChepActivo')?.checked!==true?0:num('.txtLogChepItem');
  let plan=null;
  if(tipo==='INGRESO'&&mueveStock){
- const rp=movNuevoUiObtenerPlanFila_(f);if(!rp.ok)return movT24AvisoIE_('SKU '+codigo+': '+rp.error);plan=rp.plan;
+ const rp=movNuevoUiObtenerPlanFila_(f);if(!rp.ok)return movT24AvisoIE_('SKU '+codigo+': '+rp.error);plan=rp.plan;if(rp.pasadas)pasadas.push(...rp.pasadas);
  const alerta=movIngresoEvaluarAlertaFrescura_(f,codigo,vto,pallets,bultos);if(alerta)alertas.push(alerta);
  }
  const egStockT24=tipo!=='INGRESO'&&mueveStock&&modoOperacion==='EGRESO_MANUAL'&&typeof movEgresoStockSeleccion_==='function'?movEgresoStockSeleccion_(f):null;
@@ -75,6 +75,7 @@ const mueveStock=!soloDatos;
  items.push({lineaId:t24IELocalNuevoId_(d),codigo,descripcion:String(f.querySelector('.lblDescripItem')?.textContent||f._movSkuLocal?.descripcion||'').replace(/^\s*(?:Descripción:|📦)\s*/i,'').trim(),vencimiento:egStockT24?egStockT24.vencimiento:vto,tieneLote:egStockT24?!!egStockT24.lote:tieneLote,lote:egStockT24?egStockT24.lote:lote,pallets,bultos,chep,bpp,roturaPallets,modoUbicacion:modo,naveMovimiento:nave,nave:egStockT24?egStockT24.nave:(modo==='MANUAL'?naveManual:nave),pasillo:egStockT24?egStockT24.pasillo:pasillo,posicion:egStockT24?egStockT24.posicion:posicion,posSugerida:q('.cmbSugeridasItem')||'ZONA_X_DESCARGA',fefoExacto:f.querySelector('.chkFefoExacto')?.checked!==false,planUbicacion:plan});
  if(tipo==='INGRESO'&&f.querySelector('.chkImprimirCartel')?.checked)carteles.push({indiceItem:i,cantidadCarteles:num('.txtCantidadCarteles')||1});
  }
+ if(pasadas.length&&typeof t24Confirmar==='function'&&!(await t24Confirmar(pasadas.join('\n')+'\n\n¿Lo guardás igual?',{titulo:'Hay más de lo que entra',si:'Guardar igual',no:'Corregir'})))return;
  const continuar=document.getElementById('chkViajeContinuaLog')?.checked===true;
  if(idAnterior&&!items.length){if(continuar)return movT24AvisoIE_('No hay mercadería nueva para registrar.');return logViajeCerrar_(idAnterior);}
  if(!items.length)return movT24AvisoIE_('No hay productos para registrar.');
