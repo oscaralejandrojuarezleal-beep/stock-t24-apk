@@ -589,20 +589,23 @@ html[data-t24-tema="oscura"] .t24dr-mini,html[data-t24-tema="oscura"] .t24dr-nav
 (function(){
   var IDX=null,IDX_DEP='',IDX_T=0,CARGANDO=null;
   function dep(){try{return movMapaDepActivo_();}catch(e){return 'CAMPANA';}}
-  // Arma el índice del mapa sin tocar lo que esté mostrando el Mapa de estiba (guarda y restaura su estado).
+  // Arma el índice con el MISMO layout que usa "Disponible" y lo rehace en cada consulta (2 s de memoria, para varias tarjetas juntas).
+  // 30/12/2026: antes reutilizaba el índice del Mapa de estiba, que solo se actualiza con ese menú abierto, y el cartel quedaba atrasado.
   function indice(){
     var d=dep();
-    if(IDX&&IDX_DEP===d&&Date.now()-IDX_T<60000)return Promise.resolve(IDX);
+    if(IDX&&IDX_DEP===d&&Date.now()-IDX_T<2000)return Promise.resolve(IDX);
     if(CARGANDO)return CARGANDO;
-    if(typeof MOV_MAPA_ESTADO_==='undefined'||typeof movMapaPrepararIndice_!=='function'||typeof movMapaObtenerLayout_!=='function')return Promise.resolve(null);
+    if(typeof MOV_MAPA_ESTADO_==='undefined'||typeof movMapaPrepararIndice_!=='function')return Promise.resolve(null);
     CARGANDO=(async function(){
-      var S=MOV_MAPA_ESTADO_,copia={dep:S.dep,layout:S.layout,navesDatos:S.navesDatos,indice:S.indice,resumen:S.resumen,listo:S.listo};
       try{
-        if(S.listo&&S.dep===d&&S.indice&&Object.keys(S.indice).length){IDX=S.indice;}
-        else{S.dep=d;var l=await movMapaObtenerLayout_();if(!l)return null;S.layout=l;movMapaConstruirAliasNaves_();IDX=movMapaPrepararIndice_()?S.indice:null;
-          S.dep=copia.dep;S.layout=copia.layout;S.navesDatos=copia.navesDatos;S.indice=copia.indice;S.resumen=copia.resumen;S.listo=copia.listo;}
-        IDX_DEP=d;IDX_T=Date.now();return IDX;
-      }catch(e){console.warn('estiba-etiqueta:',e);S.dep=copia.dep;S.layout=copia.layout;S.navesDatos=copia.navesDatos;S.indice=copia.indice;S.resumen=copia.resumen;S.listo=copia.listo;return null;}
+        var l=typeof diObtenerLayoutLocalRapido_==='function'?await diObtenerLayoutLocalRapido_():null;
+        if(!l||dep()!==d)return null;
+        // Desde acá no hay esperas: el estado del Mapa de estiba se presta y se devuelve igual, en el mismo paso.
+        var S=MOV_MAPA_ESTADO_,copia={dep:S.dep,layout:S.layout,navesDatos:S.navesDatos,indice:S.indice,resumen:S.resumen,listo:S.listo},r=null;
+        try{S.dep=d;S.layout=l;S.navesDatos={};movMapaConstruirAliasNaves_();r=movMapaPrepararIndice_()?S.indice:null;}
+        finally{S.dep=copia.dep;S.layout=copia.layout;S.navesDatos=copia.navesDatos;S.indice=copia.indice;S.resumen=copia.resumen;S.listo=copia.listo;}
+        IDX=r;IDX_DEP=d;IDX_T=Date.now();return IDX;
+      }catch(e){console.warn('estiba-etiqueta:',e);return null;}
       finally{CARGANDO=null;}
     })();
     return CARGANDO;
