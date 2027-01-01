@@ -75,4 +75,4 @@ function sumaQ(){const Q=leeQ(),H=hecQ(),I=new Set(Q.map(o=>o.oid)),h=new Map(H.
 sumaQ();addEventListener('storage',e=>{const k=String(e.key);if((k.endsWith(COK)||k.endsWith(COQ))&&sumaQ())pide()});
 addEventListener('online',()=>{if(miQ().length)mandaQ()});setInterval(()=>{if(USU&&navigator.onLine&&!enQ&&miQ().length)mandaQ()},8000);
 const lin0=linea;linea=function(){lin0();const n=miQ().length,e=$('#linea');if(e&&n)e.textContent=!navigator.onLine?`${n} sin mandar`:errQ==='Sin sesión'?`${n} sin mandar`:`Guardando ${n}`};
-const sal0=salir;salir=async function(){if(leeQ().length){avisar('Terminando de guardar…');await Promise.race([mandaQ(),pausa(20000)]);if(leeQ().length&&!confirm(`Hay ${leeQ().length} cambios sin mandar. Quedan en este equipo y se mandan cuando vuelvas a entrar. ¿Cerrar sesión igual?`))return}return sal0()};
+const sal0=salir;salir=async function(){if(leeQ().length){avisar('Terminando de guardar…');await Promise.race([mandaQ(),pausa(20000)]);if(leeQ().length&&!confirm(`Hay ${leeQ().length} cambios sin mandar. Quedan en este equipo y se mandan cuando vuelvas a entrar. ¿Cerrar sesión igual?`))return}return sal0()};RE.salir=()=>salir();

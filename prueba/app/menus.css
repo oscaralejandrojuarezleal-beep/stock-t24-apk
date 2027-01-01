@@ -28,7 +28,7 @@
 .papel td,.papel th{padding:6px 5px!important;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.nov div{animation:none}}
 /* saludo de enero */
-.sal{position:fixed;inset:0;z-index:60;background:radial-gradient(70% 60% at 50% 110%,#0f5b48,transparent 70%),radial-gradient(50% 45% at 15% 0,#0d3a2e,transparent),#030d0a;color:#f2f9f6;display:grid;place-items:center;text-align:center;overflow:hidden;cursor:pointer}
+.sal{position:fixed;inset:0;z-index:95;background:radial-gradient(70% 60% at 50% 110%,#0f5b48,transparent 70%),radial-gradient(50% 45% at 15% 0,#0d3a2e,transparent),#030d0a;color:#f2f9f6;display:grid;place-items:center;text-align:center;overflow:hidden;cursor:pointer}
 .sal .sk{position:absolute;right:20px;top:20px;z-index:3;color:#fff;border-color:rgba(255,255,255,.45)}.sal section{position:relative;padding:20px;width:min(1180px,100vw);animation:entra .8s cubic-bezier(.2,.9,.3,1) both}@keyframes entra{from{opacity:0;transform:translateY(26px) scale(.97)}}
 .sal h1{margin:6px 0 14px;font:300 clamp(56px,11vw,140px)/1 Grotesk,sans-serif;letter-spacing:-.06em;background:linear-gradient(100deg,#fff 20%,#8bf5dc 45%,#ffc107 60%,#fff 80%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilla 4.5s linear infinite}@keyframes brilla{from{background-position:130% 0}to{background-position:-130% 0}}.sal h1.ch{font-size:clamp(40px,7vw,84px)}
 .sal .s1{font:500 clamp(18px,2.6vw,27px)/1.3 Grotesk,sans-serif;color:#cfe9e0}.sal .s2{font-size:clamp(15px,1.8vw,19px);color:#cfe9e0;margin:22px 0}
@@ -193,3 +193,8 @@ tr.falr>td{background:rgba(155,123,234,.17)}tr.falr>td:first-child{box-shadow:in
 .pon4{display:grid;gap:8px;margin-top:18px;padding:14px;border:1px solid var(--r);border-radius:14px;font-weight:700;max-width:420px}.pon4.fal{border-color:var(--am)}
 .pon4 select{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--r);background:var(--x0b1c17);color:var(--t);font:inherit;font-size:16px}
 @media(max-width:759px){.sal .pn{bottom:calc(8px + env(safe-area-inset-bottom));gap:4px;width:calc(100vw - 28px)}.sal .pn i{flex:1;width:auto}.sal .skO{left:14px;bottom:calc(24px + env(safe-area-inset-bottom))}.sal .gxp{bottom:calc(86px + env(safe-area-inset-bottom))}}
+/* Portón: cómo entrar */
+.pto-op{margin-top:26px;animation:ptE .5s both}.pto-ptx .pto-op p{font-size:16px;margin:0 0 10px;color:#d5eee5}.pto-op div{display:flex;flex-wrap:wrap;gap:10px}.pto-op button{min-height:52px;padding:0 20px;border-radius:12px;border:2px solid #ffffff59;background:#04100cb3;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer}.pto-op button:hover{border-color:#ffc107}.pto-op button[aria-pressed=true]{background:#ffc107;border-color:#ffc107;color:#1a1400}.pto-op button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pto-f .pto-re{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0 8px;font-weight:600;cursor:pointer}.pto-re input{width:22px;height:22px;accent-color:#ffc107;margin:0}
+@media(max-width:480px){.pto-op{margin-top:14px}.pto-op button{flex:1 1 40%;padding:0 10px}.pto-ptx{transform:translateY(-58%)}}@media(max-height:620px){.pto-ptx h1{font-size:clamp(44px,9vw,90px)}.pto-pd{margin-top:12px;min-height:0}.pto-op{margin-top:12px}}
+.pto-op .pto-no{display:block;border:0;background:none;padding:0;min-height:44px;margin-top:8px;font-size:15px;font-weight:500;text-decoration:underline;text-underline-offset:4px;color:#d5eee5}

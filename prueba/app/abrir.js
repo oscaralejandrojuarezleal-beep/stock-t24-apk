@@ -5,12 +5,19 @@
   var BASE = 'https://oscaralejandrojuarezleal-beep.github.io/stock-t24-apk/prueba/app/', P = 'PRUEBA_RO|', yo = document.currentScript, ov = window.T24_NUEVA_BASE;
   if (ov) BASE = ov;
   var u = window.usuarioActivo || {};
-  if (!String(u.clave || u.usuario || '').trim()) return;
+  var HAY = !!String(u.clave || u.usuario || '').trim();
+  if (!HAY && !window.T24_ENTRA_NUEVA) return; // sin sesión solo la abre la entrada, para ingresar por el portón
   var tema = yo && yo.getAttribute('data-tema') === 'claro' ? 'claro' : 'oscuro';
   function sesion() {
     try {
-      localStorage.setItem(P + '__inicio', '1'); localStorage.setItem(P + 'T24_USUARIO_ACTIVO', JSON.stringify(u)); localStorage.removeItem(P + 'T24_APP_USUARIO');
-      if (u._deviceId) localStorage.setItem(P + 'T24_DEVICE_ID', u._deviceId); localStorage.setItem(P + 'T24_MUESTRA_TEMA', tema);
+      localStorage.setItem(P + '__inicio', '1'); var eq = u._deviceId || localStorage.getItem('T24_DEVICE_ID'); if (eq) localStorage.setItem(P + 'T24_DEVICE_ID', eq);
+      if (HAY) {
+        localStorage.removeItem(P + 'T24_SALIO'); localStorage.removeItem(P + 'T24_APP_USUARIO'); sessionStorage.removeItem(P + 'T24_APP_USUARIO');
+        // Si en la clásica no marcó «recordar», en la nueva tampoco queda
+        if (localStorage.getItem('T24_USUARIO_ACTIVO')) localStorage.setItem(P + 'T24_USUARIO_ACTIVO', JSON.stringify(u));
+        else { localStorage.removeItem(P + 'T24_USUARIO_ACTIVO'); sessionStorage.setItem(P + 'T24_APP_USUARIO', JSON.stringify(Object.assign({}, u, { _sinRec: 1, _hasta: Date.now() + 864e5 }))); }
+      }
+      localStorage.setItem(P + 'T24_MUESTRA_TEMA', tema);
     } catch (e) {}
   }
   function avisar(t) { if (typeof window.t24Toast === 'function') window.t24Toast(t); else alert(t); }
@@ -65,14 +72,16 @@
     function atras(e) {
       e.stopImmediatePropagation(); var h = e.state && e.state.t24s === sid && e.state.t24n, w = m.contentWindow;
       if (w.T24_ATRAS && !w.T24_ATRAS(h || '#inicio')) return window.history.pushState({ t24n: act }, '');
-      act = h || '#inicio'; if (!h) window.T24_NUEVA_CERRAR();
+      act = h || '#inicio';
+      // En el primer menú, «atrás» avisa; tocándolo otra vez enseguida, Android cierra la app
+      if (!h) { if (w.avisar) w.avisar('Tocá atrás otra vez para salir'); setTimeout(function () { if (m.isConnected) window.history.pushState({ t24n: act }, ''); }, 2500); }
     }
     window.addEventListener('popstate', atras, true);
     var ps = window.history.pushState; window.history.pushState = function (s) { if (s && s.t24n) { act = s.t24n; s.t24s = sid; } return ps.apply(this, arguments); };
     window.history.pushState({ t24n: '#inicio' }, '');
     var late = setInterval(function () { marca(1); }, 4000), alIrse = function () { marca(1); }; marca(1); window.addEventListener('pagehide', alIrse);
     function sacar() { clearInterval(late); window.removeEventListener('pagehide', alIrse); window.removeEventListener('popstate', atras, true); delete window.history.pushState; document.body.style.overflow = so; m.remove(); }
-    window.T24_NUEVA_CERRAR = function () { sacar(); marca(0); };
+    window.T24_NUEVA_CERRAR = function () { sacar(); marca(0); if (window.t24NuevaCerro_) setTimeout(window.t24NuevaCerro_, 0); };
     // Actualizar = reiniciar la nueva. Lo que está en pantalla no se saca hasta tener la versión nueva entera bajada; si no baja, se sigue como estaba.
     window.T24_NUEVA_REABRIR = function () {
       return CA.then(function (c) {
@@ -86,5 +95,5 @@
     };
     document.body.appendChild(m); document.body.style.overflow = 'hidden';
     var d = m.contentDocument; d.open(); d.write(h); d.close(); destapa();
-  }).catch(function () { destapa(); marca(0); avisar('No se pudo abrir la app nueva. Revisá la señal y probá de nuevo.'); });
+  }).catch(function () { destapa(); marca(0); if (window.t24NuevaFallo_) return window.t24NuevaFallo_(); avisar('No se pudo abrir la app nueva. Revisá la señal y probá de nuevo.'); });
 })();
