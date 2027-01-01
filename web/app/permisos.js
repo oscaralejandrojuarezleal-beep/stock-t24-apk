@@ -33,6 +33,6 @@ const prvPi=pinta;pinta=function(){if(USU)prvArma();if(PRV){if(!PRV.dos)dep=PRV.
 const prvNo=novedades;novedades=function(){if(PRV)return;return prvNo()};
 if(USU)prvArma();
 // Si en Configuraciones le cambiaron los menús o el depósito, se aplica al abrir, sin volver a ingresar
-setTimeout(async()=>{if(!PRV||!navigator.onLine||window.T24_EN_APP/* ahí ya lo trae la clásica */)return;try{const r=await srv0('usuariosConfigMiPerfilApp',ctx()),p=r&&r.status==='OK'&&r.perfil;if(!p)return;const k=u=>JSON.stringify([[...(u.menus||[])].sort(),u.deposito,!!u.puedeCambiarDeposito,u.rol]);if(k(p)===k(USU)||sessionStorage.getItem('T24_PRV')===k(p))return;
- sessionStorage.setItem('T24_PRV',k(p));Object.assign(USU,p);localStorage.setItem(SK,JSON.stringify(USU));localStorage.setItem('T24_USUARIO_ACTIVO',JSON.stringify(USU));
+setTimeout(async()=>{if(!PRV||!navigator.onLine)return;try{const r=await srv0('usuariosConfigMiPerfilApp',ctx()),p=r&&r.status==='OK'&&r.perfil;if(!p)return;const k=u=>JSON.stringify([[...(u.menus||[])].sort(),u.deposito,!!u.puedeCambiarDeposito,u.rol]);if(k(p)===k(USU)||sessionStorage.getItem('T24_PRV')===k(p))return;
+ sessionStorage.setItem('T24_PRV',k(p));Object.assign(USU,p);guSes(USU);
  /* se vuelve a abrir con lo nuevo cuando no hay nada a medio hacer */const va=()=>{if(!libre()||leeQ().length)return setTimeout(va,3000);location.reload()};va()}catch(e){}},4000);

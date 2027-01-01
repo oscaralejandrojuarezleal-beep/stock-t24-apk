@@ -17,3 +17,4 @@ resumenOcupacionApp
 resumenPdfApp resumenDestinatariosApp aeViajesApp aeListaApp medPanelApp
  critAccionListarApp revListarApp revGenteApp
 ccResEstadoApp
+cambiarClavePropiaApp

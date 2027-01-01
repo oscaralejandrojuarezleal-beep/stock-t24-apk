@@ -27,7 +27,7 @@
   Object.defineProperty(SP, 'length', { configurable: true, enumerable: true, get: function () { return mias(this).length; } });
   var claves = Object.keys; Object.keys = function (x) { return x instanceof Storage ? mias(x) : claves(x); };
   window.addEventListener('storage', function (e) { if (e.key !== null && e.key.indexOf(P) !== 0) e.stopImmediatePropagation(); else if (e.key) Object.defineProperty(e, 'key', { value: e.key.slice(P.length) }); }, true);
-  if (window.IDBFactory) { var ab = IDBFactory.prototype.open, bo = IDBFactory.prototype.deleteDatabase; IDBFactory.prototype.open = function (n, v) { return v === undefined ? ab.call(this, P + n) : ab.call(this, P + n, v); }; IDBFactory.prototype.deleteDatabase = function (n) { return bo.call(this, P + n); }; }
+  if (window.IDBFactory) { var ab0 = IDBFactory.prototype.open; window.T24_BASE_CLASICA = function (n) { return ab0.call(indexedDB, n); }; var ab = IDBFactory.prototype.open, bo = IDBFactory.prototype.deleteDatabase; IDBFactory.prototype.open = function (n, v) { return v === undefined ? ab.call(this, P + n) : ab.call(this, P + n, v); }; IDBFactory.prototype.deleteDatabase = function (n) { return bo.call(this, P + n); }; }
   if (window.BroadcastChannel) { var BC = window.BroadcastChannel; window.BroadcastChannel = function (n) { return new BC(P + n); }; window.BroadcastChannel.prototype = BC.prototype; }
 
   // ---------- 2) Solo lectura ----------
