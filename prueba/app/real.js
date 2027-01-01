@@ -40,8 +40,8 @@ const SK='T24_APP_USUARIO';let USU=null;const ctx=()=>({usuario:String(USU.clave
 const equipoId=()=>{let d=localStorage.getItem('T24_DEVICE_ID');if(!d){d='WEB_'+crypto.randomUUID();localStorage.setItem('T24_DEVICE_ID',d)}return d};
 function equipo(){const ua=navigator.userAgent,e=r=>r.test(ua);return{deviceId:equipoId(),tipo:e(/iPad|Tablet/i)?'TABLET':e(/Android/i)?(e(/Mobile/i)?'CELULAR':'TABLET'):e(/iPhone|iPod/i)?'CELULAR':'PC',sistema:e(/Windows/i)?'WINDOWS':e(/Android/i)?'ANDROID':e(/iPhone|iPad|iPod/i)?'IOS':e(/Mac OS X/i)?'MACOS':e(/Linux/i)?'LINUX':'DESCONOCIDO',navegador:e(/Edg\//)?'EDGE':e(/OPR\//)?'OPERA':e(/Firefox\//)?'FIREFOX':e(/Chrome\//)?'CHROME':e(/Safari\//)?'SAFARI':'OTRO',pantalla:screen.width+'x'+screen.height,zonaHoraria:Intl.DateTimeFormat().resolvedOptions().timeZone||'',userAgent:ua}}
 const esAdm=u=>!!u&&String(u.clave||u.usuario).toUpperCase()==='ADMIN',
- // Quién puede entrar a la nueva (también está en abrir.js y en la clásica: app-vistas-admin-ambar-aurora)
- NUEVOS=['ADMIN','JOEL'],entraN=u=>!!u&&NUEVOS.includes(String(u.clave||u.usuario).trim().toUpperCase());
+ // 01/01/2027: entran todos los usuarios. Cada uno ve sus menús (permisos.js) y el servidor valida su sesión.
+ entraN=u=>!!u&&!!String(u.clave||u.usuario||'').trim();
 // ---------- Cómo se arma cada dato ----------
 const prod=(c,d)=>{c=String(c);const p=PP[c]||(PP[c]={c,d:'Código '+c,cat:'Sin categoría',neg:'Sin negocio',bpp:1,vida:0});if(p.d.startsWith('Código ')&&d)PP[c]={...p,d};return PP[c]};
 function rearma(d){// listas que dependen del layout y de los viajes
