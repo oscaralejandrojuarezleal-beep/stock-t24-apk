@@ -1,5 +1,5 @@
 {
- "version": "|2027-01-01T12:45:12.083Z",
+ "version": "|2027-01-01T13:20:01.059Z",
  "h": {
   "Index": "1d2e643af3ac75c0",
   "analisis-frescura": "0028b36936dc02d0",
@@ -25,7 +25,7 @@
   "app-trabajo-sin-conexion": "20c921607eae2e99",
   "app-trabajo-sin-conexion-pendientes-operativos": "4f4446eb720f04e3",
   "app-trabajo-sin-conexion-rescate": "13d7f0b5552a47a1",
-  "app-vistas-admin-ambar-aurora": "bc2ed7cb45da7476",
+  "app-vistas-admin-ambar-aurora": "f5a56ce1a17b44dd",
   "app-vistas-futurista": "9a7649bfcbdc60a8",
   "autoelevadoristas-viajes": "ff8b5246172f92dd",
   "base-operativa-actualizar": "c8bb22e2e7c54c24",
@@ -78,7 +78,7 @@
   "estilos-kpi-confiabilidad": "25b61816066b59ed",
   "estilos-kpis": "11324ddaea59377f",
   "estilos-menu-lateral-pc-y-celular": "31e3c21538c49694",
-  "estilos-pantalla-inicio-y-login": "789a747ae0c6422c",
+  "estilos-pantalla-inicio-y-login": "73d96ccbf13d95a3",
   "estilos-pendientes-centro-operativo": "095d58c30317c08f",
   "estilos-registro-actividad": "5ce267ee65184bd0",
   "estilos-retiros-manuales": "b6643035994735d3",
