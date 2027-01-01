@@ -6,7 +6,7 @@
  * - a/: partes de la app armada en GitHub (cada nombre es único y no cambia nunca): se guardan la primera vez.
  * Los pedidos al servidor (Apps Script) NUNCA se guardan: siempre van directo.
  */
-var VERSION = 'v8';
+var VERSION = 'v9';
 var CASCARA = 't24-cascara-' + VERSION;
 var EXTERNOS = 't24-externos';
 var CONTENIDO = 't24-contenido';

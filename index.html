@@ -61,12 +61,23 @@
 
   function abrirApp() { location.replace('app.html' + location.search + location.hash); }
 
+  // 01/01/2027: se entra por el portón de la app nueva. Se va directo cuando la clásica ya confirmó que no le quedó nada por mandar
+  // (T24_CLASICA_LIMPIA) o nunca se usó en este equipo; si no, pasa por la clásica, que lo revisa. Quien eligió la clásica sigue en la clásica.
+  function porLaNueva(hay) {
+    try {
+      if (location.search || location.hash || navigator.onLine === false || localStorage.getItem('PRUEBA_RO|T24_VISTA') === 'clasica') return false;
+      if (hay && localStorage.getItem('T24_CLASICA_LIMPIA') !== '1') return false;
+    } catch (e) { return false; }
+    location.replace('prueba/app/'); return true;
+  }
+
   function iniciar() {
     mostrar('Abriendo…', false);
     esperarControl().then(function (conSw) {
       // La app guardada se busca SIEMPRE (aunque el service worker tarde en arrancar):
       // si ya se bajó en este navegador, no se vuelve a bajar.
       return T24Web.tieneApp().then(function (hay) {
+        if (porLaNueva(hay)) return;
         if (hay && conSw) return abrirApp();
         if (hay) return T24Web.abrirGuardada();
         if (navigator.onLine === false) return mostrar('La primera vez necesitás internet. Conectate y tocá Reintentar.', true);
